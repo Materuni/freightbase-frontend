@@ -1,8 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { workspaceUrl } from "@/lib/tenant";
+import { workspaceUrl, BASE_DOMAIN } from "@/lib/tenant";
 import { Button, Field } from "@/components/primitives";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
 import { IconCheck, IconArrowRight } from "@/components/icons";
@@ -17,13 +17,23 @@ function money(p: Plan) {
   return `${p.currency} ${n.toLocaleString()}`;
 }
 
+function slugifyLive(v: string) {
+  return v.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+}
+
+type SubStatus = "idle" | "checking" | "available" | "taken";
+
 export default function RegisterPage() {
   const [plans, setPlans] = useState<Plan[]>([]);
-  const [f, setF] = useState({ company_name: "", plan_code: "", admin_username: "", admin_email: "", admin_password: "" });
+  const [f, setF] = useState({ company_name: "", subdomain: "", plan_code: "", admin_username: "", admin_email: "", admin_password: "" });
+  const [subEdited, setSubEdited] = useState(false);
+  const [subStatus, setSubStatus] = useState<SubStatus>("idle");
+  const [subReason, setSubReason] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ url: string; company: string; trialEnds: string | null } | null>(null);
+  const checkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     api.get("/api/v1/plans/").then((r) => {
@@ -34,9 +44,34 @@ export default function RegisterPage() {
     }).catch(() => setPlans([]));
   }, []);
 
+  // Auto-derive the subdomain from the company name until the user edits it
+  // directly — so most people never have to think about it, but can.
+  useEffect(() => {
+    if (subEdited) return;
+    setF((prev) => ({ ...prev, subdomain: slugifyLive(prev.company_name) }));
+  }, [f.company_name, subEdited]);
+
+  useEffect(() => {
+    if (checkTimer.current) clearTimeout(checkTimer.current);
+    const sub = f.subdomain;
+    if (!sub) { setSubStatus("idle"); return; }
+    if (sub.length < 3) { setSubStatus("taken"); setSubReason("Use at least 3 characters."); return; }
+    setSubStatus("checking");
+    checkTimer.current = setTimeout(() => {
+      api.get("/api/v1/auth/check-subdomain/", { params: { value: sub } })
+        .then((r) => {
+          setSubStatus(r.data.available ? "available" : "taken");
+          setSubReason(r.data.reason || "");
+        })
+        .catch(() => { setSubStatus("idle"); });
+    }, 400);
+    return () => { if (checkTimer.current) clearTimeout(checkTimer.current); };
+  }, [f.subdomain]);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(null);
     if (f.admin_password !== confirmPassword) { setErr("Passwords don't match."); return; }
+    if (subStatus === "taken") { setErr("Choose an available workspace name."); return; }
     setBusy(true);
     try {
       const { data } = await api.post("/api/v1/auth/register/", f);
@@ -86,6 +121,33 @@ export default function RegisterPage() {
         <Field label="Company name" value={f.company_name} onChange={(e) => setF({ ...f, company_name: e.target.value })} required autoFocus />
 
         <div>
+          <span className="mb-1.5 block text-sm font-medium text-ink-600">Workspace address</span>
+          <div className="flex items-stretch overflow-hidden rounded-xl border border-ink-200 focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/10">
+            <input
+              value={f.subdomain}
+              onChange={(e) => { setSubEdited(true); setF({ ...f, subdomain: slugifyLive(e.target.value) }); }}
+              placeholder="your-company"
+              className="min-w-0 flex-1 bg-white px-3.5 py-2.5 text-sm text-ink-800 outline-none placeholder:text-ink-400"
+              required
+            />
+            <span className="flex items-center border-l border-ink-100 bg-ink-50 px-3 text-sm text-ink-400 whitespace-nowrap">
+              .{BASE_DOMAIN}
+            </span>
+          </div>
+          <div className="mt-1.5 flex items-center gap-1.5 text-xs">
+            {subStatus === "checking" && <span className="text-ink-400">Checking availability…</span>}
+            {subStatus === "available" && (
+              <span className="flex items-center gap-1 text-emerald-600">
+                <IconCheck className="h-3.5 w-3.5" /> Available — your workspace will be{" "}
+                <span className="font-semibold">{f.subdomain}.{BASE_DOMAIN}</span>
+              </span>
+            )}
+            {subStatus === "taken" && <span className="text-red-600">{subReason || "That name isn't available."}</span>}
+            {subStatus === "idle" && <span className="text-ink-400">This is the web address your team will use to sign in.</span>}
+          </div>
+        </div>
+
+        <div>
           <span className="mb-1.5 block text-sm font-medium text-ink-600">Choose a plan</span>
           {plans.length === 0 ? (
             <div className="rounded-xl border border-ink-200 px-3.5 py-3 text-sm text-ink-400">Loading plans…</div>
@@ -131,7 +193,9 @@ export default function RegisterPage() {
           <Field label="Confirm password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={8} />
         </div>
         {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{err}</p>}
-        <Button type="submit" disabled={busy || !f.plan_code} className="w-full">{busy ? "Creating…" : "Create account"}</Button>
+        <Button type="submit" disabled={busy || !f.plan_code || subStatus === "taken" || subStatus === "checking"} className="w-full">
+          {busy ? "Creating…" : "Create account"}
+        </Button>
         <p className="text-center text-xs text-ink-400">
           By creating an account you agree to our <span className="font-medium text-ink-600">Terms</span> and <span className="font-medium text-ink-600">Privacy Policy</span>.
         </p>
