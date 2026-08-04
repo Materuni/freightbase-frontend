@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+/* ── Freightbase design system v2 ────────────────────────────────────────
+   Inspired by modern East-African fintech/SaaS: confident sky blue + deep
+   navy-ink, a warm orange accent for emphasis, Plus Jakarta Sans throughout.
+   Same token names as v1 — components using bg-brand-*, text-ink-*,
+   brand-gradient etc. pick this up automatically, no component edits needed. */
+@theme {
+  --color-brand-50: #eaf7ff;
+  --color-brand-100: #d3edff;
+  --color-brand-200: #a8dbfb;
+  --color-brand-400: #2fb6f5;
+  --color-brand-500: #009cd8;
+  --color-brand-600: #0086ba;
+  --color-brand-700: #0079b8;
+
+  --color-accent-50: #fff1eb;
+  --color-accent-100: #ffe1d1;
+  --color-accent-400: #ff9466;
+  --color-accent-500: #ff6c37;
+  --color-accent-600: #e2551f;
+
+  --color-navy-500: #4a3ccb;
+  --color-navy-600: #302478;
+  --color-navy-700: #241a5e;
+
+  --color-ink-50: #f7f9fc;
+  --color-ink-100: #eef2f9;
+  --color-ink-200: #e2e8f0;
+  --color-ink-300: #c9d2e8;
+  --color-ink-400: #94a3b8;
+  --color-ink-500: #64748b;
+  --color-ink-600: #4b5680;
+  --color-ink-700: #2a3450;
+  --color-ink-800: #182448;
+  --color-ink-900: #161b2c;
+  --color-ink-950: #0b0f19;
+
+  --radius-xl: 1rem;
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--color-ink-50);
+  color: var(--color-ink-800);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Auth / marketing screens use a deep navy-ink canvas with brand glow */
+.auth-canvas {
+  background:
+    radial-gradient(1100px 600px at 8% -10%, rgba(0, 156, 216, 0.30), transparent 55%),
+    radial-gradient(900px 550px at 108% 6%, rgba(255, 108, 55, 0.16), transparent 55%),
+    radial-gradient(700px 500px at 60% 110%, rgba(74, 60, 203, 0.25), transparent 55%),
+    var(--color-ink-950);
+}
+
+.card { background: #fff; border: 1px solid var(--color-ink-200); border-radius: var(--radius-xl); }
+.brand-gradient { background: linear-gradient(135deg, var(--color-brand-400), var(--color-brand-600)); }
+.navy-gradient { background: linear-gradient(135deg, var(--color-navy-500), var(--color-navy-700)); }
+.accent-gradient { background: linear-gradient(135deg, var(--color-accent-400), var(--color-accent-600)); }
+
+.text-gradient {
+  background: linear-gradient(120deg, var(--color-brand-400), var(--color-accent-400));
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--color-ink-300); border-radius: 999px; }
