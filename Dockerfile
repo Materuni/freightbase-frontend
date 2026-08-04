@@ -5,7 +5,10 @@
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+# The extra install guards against npm skipping platform-specific optional
+# deps (npm/cli#4828) — alpine needs the musl builds of the CSS binaries.
+RUN npm ci \
+    && npm install --no-save lightningcss-linux-x64-musl @tailwindcss/oxide-linux-x64-musl
 
 # ---- builder ----
 FROM node:22-alpine AS builder
