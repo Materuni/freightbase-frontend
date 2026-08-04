@@ -1,6 +1,20 @@
+// Tenant-aware URL building, driven entirely by NEXT_PUBLIC_* env.
+//
+// Dev (docker-compose):   BASE_DOMAIN=localhost, API_PORT=8010, APP_PORT=3005
+//   → http://<sub>.localhost:3005 (UI)  /  http://<sub>.localhost:8010 (API)
+// Prod (image build args): BASE_DOMAIN=shehena.kezmak.co.tz,
+//                          API_BASE_DOMAIN=api.shehena.kezmak.co.tz, no ports
+//   → https://<sub>.shehena.kezmak.co.tz  /  https://<sub>.api.shehena.kezmak.co.tz
+//
+// The presence of a port var is what marks local dev (http); without ports we
+// assume TLS-terminating Traefik in front and emit https with no port.
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "localhost";
-const API_PORT = process.env.NEXT_PUBLIC_API_PORT || "8010";
-const APP_PORT = process.env.NEXT_PUBLIC_APP_PORT || "3000";
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_DOMAIN || BASE;
+const API_PORT = process.env.NEXT_PUBLIC_API_PORT || "";
+const APP_PORT = process.env.NEXT_PUBLIC_APP_PORT || "";
+const SCHEME = API_PORT || APP_PORT ? "http" : "https";
+const APP_SUFFIX = APP_PORT ? `:${APP_PORT}` : "";
+const API_SUFFIX = API_PORT ? `:${API_PORT}` : "";
 
 export function host(): string {
   return typeof window !== "undefined" ? window.location.hostname : "";
@@ -14,26 +28,27 @@ export function subdomain(): string | null {
   return null;
 }
 
-/** API base for the current host — same hostname, backend port. */
+/** API base for the current host — the matching subdomain on the API domain. */
 export function apiBase(): string {
-  const h = host() || BASE;
-  return `http://${h}:${API_PORT}`;
+  const sub = subdomain();
+  return `${SCHEME}://${sub ? `${sub}.` : ""}${API_BASE}${API_SUFFIX}`;
 }
 
 /** Full URL of a tenant's workspace app, given just its subdomain label. */
 export function workspaceUrl(sub: string): string {
-  return `http://${sub}.${BASE}:${APP_PORT}`;
+  return `${SCHEME}://${sub}.${BASE}${APP_SUFFIX}`;
 }
 
-/** Full URL of a tenant's workspace app, given its full domain (as returned
- * by the backend, e.g. "acme.localhost"). */
+/** Full URL of a tenant's workspace app, given the domain the backend stores.
+ * The backend's Domain rows are API hosts (e.g. "acme.api.shehena.kezmak.co.tz",
+ * or "acme.localhost" in dev) — only the first label carries the tenant. */
 export function workspaceUrlFromDomain(domain: string): string {
-  return `http://${domain}:${APP_PORT}`;
+  return workspaceUrl(domain.split(".")[0]);
 }
 
 /** The apex marketing/sign-up site, linkable from any tenant subdomain. */
 export function apexUrl(): string {
-  return `http://${BASE}:${APP_PORT}`;
+  return `${SCHEME}://${BASE}${APP_SUFFIX}`;
 }
 
 export const BASE_DOMAIN = BASE;
