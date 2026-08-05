@@ -36,6 +36,16 @@ const ROUTE_KEYWORDS: Record<string, string> = {
 };
 
 interface Workspace { tenant_id: string; tenant_name: string; domain: string; role: string; code: string; is_current: boolean; }
+interface Notif { id: string; title: string; body: string; level: string; link: string; read_at: string | null; created_at: string; }
+
+function timeAgo(iso: string) {
+  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.round(hours / 24)}d ago`;
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -48,6 +58,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [query, setQuery] = useState("");
   const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null);
   const [wsLoading, setWsLoading] = useState(false);
+  const [notifs, setNotifs] = useState<Notif[] | null>(null);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
     if (!access) { router.replace("/login"); return; }
@@ -64,6 +76,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       .catch(() => setWorkspaces([]))
       .finally(() => setWsLoading(false));
   }, [userMenuOpen, workspaces]);
+
+  const loadNotifs = () => {
+    api.get("/api/v1/notifications/")
+      .then((r) => { setNotifs(r.data.results); setUnreadCount(r.data.unread_count); })
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    if (!ready) return;
+    loadNotifs();
+    const t = setInterval(loadNotifs, 60000);
+    return () => clearInterval(t);
+  }, [ready]);
+
+  async function openNotif(n: Notif) {
+    if (!n.read_at) {
+      await api.post(`/api/v1/notifications/${n.id}/read/`).catch(() => {});
+      loadNotifs();
+    }
+    setNotifOpen(false);
+    if (n.link) router.push(n.link);
+  }
+
+  async function markAllRead() {
+    await api.post("/api/v1/notifications/read-all/").catch(() => {});
+    loadNotifs();
+  }
 
   if (!ready) return <div className="grid h-screen place-items-center text-ink-400">Loading…</div>;
 
@@ -148,13 +187,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <div className="ml-auto flex items-center gap-2">
             <div className="relative">
-              <button onClick={() => { setNotifOpen((v) => !v); setUserMenuOpen(false); }}
+              <button onClick={() => { setNotifOpen((v) => !v); setUserMenuOpen(false); if (!notifOpen) loadNotifs(); }}
                 className="grid h-10 w-10 place-items-center rounded-full text-ink-500 hover:bg-ink-50">
-                <span className="relative"><IconBell className="h-5 w-5" /><span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-accent-500" /></span>
+                <span className="relative">
+                  <IconBell className="h-5 w-5" />
+                  {unreadCount > 0 && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-accent-500" />}
+                </span>
               </button>
               {notifOpen && (
-                <div className="absolute right-0 z-20 mt-2 w-64 rounded-2xl border border-ink-100 bg-white p-4 text-sm text-ink-500 shadow-xl">
-                  You're all caught up — no new notifications.
+                <div className="absolute right-0 z-20 mt-2 w-80 rounded-2xl border border-ink-100 bg-white p-1.5 shadow-xl">
+                  <div className="flex items-center justify-between px-3 py-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-ink-400">Notifications</span>
+                    {unreadCount > 0 && (
+                      <button onClick={markAllRead} className="text-xs font-medium text-brand-600 hover:underline">
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  <div className="max-h-80 overflow-y-auto">
+                    {notifs === null && <div className="px-3 py-4 text-center text-sm text-ink-400">Loading…</div>}
+                    {notifs?.length === 0 && (
+                      <div className="px-3 py-4 text-center text-sm text-ink-400">You're all caught up — no notifications.</div>
+                    )}
+                    {notifs?.map((n) => (
+                      <button key={n.id} onClick={() => openNotif(n)}
+                        className={`block w-full rounded-xl px-3 py-2.5 text-left transition hover:bg-ink-50 ${!n.read_at ? "bg-brand-50/50" : ""}`}>
+                        <span className="flex items-start gap-2">
+                          <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${!n.read_at ? "bg-brand-500" : "bg-transparent"}`} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-semibold text-ink-800">{n.title}</span>
+                            {n.body && <span className="mt-0.5 block truncate text-xs text-ink-500">{n.body}</span>}
+                            <span className="mt-1 block text-[11px] text-ink-400">{timeAgo(n.created_at)}</span>
+                          </span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
