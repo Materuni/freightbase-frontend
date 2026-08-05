@@ -11,6 +11,9 @@ export default function BondAccounts() {
       <ResourcePage
         title="Bond accounts" subtitle="Customs security/guarantee accounts (CB3/CB4/CB6/CB8)"
         endpoint="/api/v1/bond-accounts/"
+        search={{ placeholder: "Search by account number…" }}
+        quickFilters={[{ name: "bond_type", label: "Type", options: [
+          { value: "CB3", label: "CB3" }, { value: "CB4", label: "CB4" }, { value: "CB6", label: "CB6" }, { value: "CB8", label: "CB8" }] }]}
         columns={[
           { key: "account_number", label: "Account number" },
           { key: "bond_type", label: "Type", badge: true },

@@ -1,10 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { Button, Card, Badge, Field, Select } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
-import { IconFile } from "@/components/icons";
+import { FeatureAnalytics } from "@/components/FeatureAnalytics";
+import { useAnalytics } from "@/lib/useAnalytics";
+import { IconFile, IconSearch } from "@/components/icons";
 
 interface Letter {
   id: string; reference_number: string; subject: string; sent_to_name: string; category_name: string;
@@ -24,9 +26,23 @@ export default function Letters() {
   const [rejectRow, setRejectRow] = useState<Letter | null>(null);
   const [rejectReason, setRejectReason] = useState("");
 
-  const load = () => api.get("/api/v1/letters/").then((r) => setItems(r.data.results ?? r.data)).catch(() => {});
+  const { data: analytics, loading: analyticsLoading } = useAnalytics();
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  useEffect(() => { const t = setTimeout(() => setSearch(searchInput), 300); return () => clearTimeout(t); }, [searchInput]);
+
+  const listEndpoint = useMemo(() => {
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    if (statusFilter) params.set("approval_status", statusFilter);
+    const qs = params.toString();
+    return qs ? `/api/v1/letters/?${qs}` : "/api/v1/letters/";
+  }, [search, statusFilter]);
+
+  const load = () => api.get(listEndpoint).then((r) => setItems(r.data.results ?? r.data)).catch(() => {});
+  useEffect(() => { load(); }, [listEndpoint]);
   useEffect(() => {
-    load();
     api.get("/api/v1/letter-organizations/").then((r) => setOrgs(r.data.results ?? r.data)).catch(() => {});
     api.get("/api/v1/letter-categories/").then((r) => setCategories(r.data.results ?? r.data)).catch(() => {});
   }, []);
@@ -71,6 +87,33 @@ export default function Letters() {
         </div>
       </div>
 
+      <div className="mb-6">
+        <FeatureAnalytics
+          loading={analyticsLoading}
+          tiles={analytics ? [
+            { label: "Total letters", value: analytics.letter_status.reduce((s: number, x: any) => s + x.value, 0) },
+            { label: "Pending", value: analytics.kpis.letters_pending, tone: "accent" },
+            { label: "Sent", value: analytics.kpis.letters_sent, tone: "success" },
+            { label: "Rejected", value: analytics.letter_status.find((s: any) => s.label === "rejected")?.value ?? 0 },
+          ] : []}
+          breakdown={analytics ? { title: "By status", centerLabel: "letters", data: analytics.letter_status } : undefined}
+        />
+      </div>
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
+          <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+          <input value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Search by reference, subject, content…"
+            className="w-full rounded-xl border border-ink-200 bg-white py-2.5 pl-9 pr-3 text-sm text-ink-700 outline-none placeholder:text-ink-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10" />
+        </div>
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
+          className="rounded-xl border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-700 outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10">
+          <option value="">Status: All</option>
+          <option value="pending">Pending</option><option value="approved">Approved</option>
+          <option value="rejected">Rejected</option><option value="sent">Sent</option>
+        </select>
+      </div>
+
       {actionErr && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{actionErr}</p>}
 
       <Card className="overflow-hidden">
@@ -92,7 +135,7 @@ export default function Letters() {
               {items.map((l) => (
                 <tr key={l.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
                   <td className="px-5 py-3.5">
-                    <div className="font-semibold text-ink-800">{l.reference_number}</div>
+                    <Link href={`/letters/${l.id}`} className="font-semibold text-brand-600 hover:underline">{l.reference_number}</Link>
                     <div className="text-xs text-ink-500">{l.subject || "(no subject)"}</div>
                   </td>
                   <td className="px-5 py-3.5 text-ink-700">{l.sent_to_name}</td>

@@ -1,9 +1,10 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { useList } from "@/lib/useList";
 import { Button, Card, Badge, Field, Select } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
+import { IconSearch, IconFilter } from "@/components/icons";
 
 export interface Column {
   key: string;
@@ -29,11 +30,25 @@ export interface RowAction {
   show?: (row: any) => boolean;
 }
 
+export interface QuickFilter {
+  name: string;
+  label: string;
+  options: { value: string; label: string }[];
+}
+
 export function ResourcePage({
-  title, subtitle, endpoint, columns, formFields, rowAction,
+  title, subtitle, endpoint, columns, formFields, rowAction, icon,
+  analytics, search, quickFilters,
 }: {
   title: string; subtitle: string; endpoint: string;
   columns: Column[]; formFields: FormField[]; rowAction?: RowAction;
+  icon?: React.ReactNode;
+  /** Rendered between the header and the toolbar — e.g. a stat row built from /api/v1/analytics/. */
+  analytics?: React.ReactNode;
+  /** Enables a debounced free-text search box, sent as ?search= (server-side, via each viewset's search_fields). */
+  search?: { placeholder?: string };
+  /** Renders as select dropdowns, each sent as ?<name>=<value> (server-side, via filterset_fields). */
+  quickFilters?: QuickFilter[];
 }) {
   const [actionRow, setActionRow] = useState<any | null>(null);
   const [actionForm, setActionForm] = useState<Record<string, any>>({});
@@ -50,7 +65,25 @@ export function ResourcePage({
       setActionError(typeof d === "object" ? Object.entries(d).map(([k, v]) => `${k}: ${v}`).join(" · ") : "Action failed");
     } finally { setActionSaving(false); }
   }
-  const { items, loading, error, reload } = useList(endpoint);
+
+  const [searchInput, setSearchInput] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterValues, setFilterValues] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const t = setTimeout(() => setSearchQuery(searchInput), 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
+  const queryEndpoint = useMemo(() => {
+    const params = new URLSearchParams();
+    if (searchQuery) params.set("search", searchQuery);
+    for (const [k, v] of Object.entries(filterValues)) if (v) params.set(k, v);
+    const qs = params.toString();
+    return qs ? `${endpoint}?${qs}` : endpoint;
+  }, [endpoint, searchQuery, filterValues]);
+  const filtersActive = !!searchQuery || Object.values(filterValues).some(Boolean);
+
+  const { items, loading, error, reload } = useList(queryEndpoint);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Record<string, any>>({});
   const [saving, setSaving] = useState(false);
@@ -77,11 +110,39 @@ export function ResourcePage({
     <div>
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-ink-900">{title}</h1>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">{icon && <span className="text-brand-500">{icon}</span>} {title}</h1>
           <p className="text-sm text-ink-500">{subtitle}</p>
         </div>
         <Button onClick={() => { setForm({}); setFormError(null); setOpen(true); }}>+ New</Button>
       </div>
+
+      {analytics && <div className="mb-6">{analytics}</div>}
+
+      {(search || quickFilters?.length) && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          {search && (
+            <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
+              <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+              <input value={searchInput} onChange={(e) => setSearchInput(e.target.value)}
+                placeholder={search.placeholder ?? "Search…"}
+                className="w-full rounded-xl border border-ink-200 bg-white py-2.5 pl-9 pr-3 text-sm text-ink-700 outline-none placeholder:text-ink-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10" />
+            </div>
+          )}
+          {quickFilters?.map((f) => (
+            <select key={f.name} value={filterValues[f.name] ?? ""} onChange={(e) => setFilterValues((s) => ({ ...s, [f.name]: e.target.value }))}
+              className="rounded-xl border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-700 outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10">
+              <option value="">{f.label}: All</option>
+              {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          ))}
+          {filtersActive && (
+            <button onClick={() => { setSearchInput(""); setFilterValues({}); }}
+              className="flex items-center gap-1 rounded-xl px-3 py-2.5 text-xs font-semibold text-ink-500 hover:bg-ink-100">
+              <IconFilter className="h-3.5 w-3.5" /> Clear
+            </button>
+          )}
+        </div>
+      )}
 
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
@@ -95,8 +156,11 @@ export function ResourcePage({
             <tbody>
               {loading && <tr><td colSpan={columns.length} className="px-5 py-10 text-center text-ink-400">Loading…</td></tr>}
               {error && <tr><td colSpan={columns.length} className="px-5 py-10 text-center text-red-500">{error}</td></tr>}
-              {!loading && !error && items.length === 0 &&
-                <tr><td colSpan={columns.length} className="px-5 py-10 text-center text-ink-400">Nothing here yet — create your first {title.toLowerCase().replace(/s$/, "")}.</td></tr>}
+              {!loading && !error && items.length === 0 && (
+                <tr><td colSpan={columns.length} className="px-5 py-10 text-center text-ink-400">
+                  {filtersActive ? "Nothing matches your search/filters." : `Nothing here yet — create your first ${title.toLowerCase().replace(/s$/, "")}.`}
+                </td></tr>
+              )}
               {items.map((row: any) => (
                 <tr key={row.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
                   {columns.map((c) => (

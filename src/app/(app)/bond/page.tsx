@@ -1,9 +1,13 @@
 "use client";
 import Link from "next/link";
 import { ResourcePage } from "@/components/ResourcePage";
+import { FeatureAnalytics } from "@/components/FeatureAnalytics";
+import { useAnalytics } from "@/lib/useAnalytics";
 import { IconShield } from "@/components/icons";
 
 export default function BondFiles() {
+  const { data, loading } = useAnalytics();
+
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
@@ -18,6 +22,25 @@ export default function BondFiles() {
       <ResourcePage
         title="In-bond files" subtitle="Bonded shipments in transit"
         endpoint="/api/v1/in-bond-files/"
+        icon={<IconShield className="h-5 w-5" />}
+        analytics={
+          <FeatureAnalytics
+            loading={loading}
+            tiles={data ? [
+              { label: "Total bond files", value: data.kpis.bond_files },
+              { label: "Still open", value: data.kpis.bond_files_open, tone: "accent" },
+              { label: "Chassis released", value: `${data.kpis.chassis_released}/${data.kpis.chassis_units}`, tone: "brand" },
+              { label: "Chassis exited", value: data.kpis.chassis_exited, tone: "success" },
+            ] : []}
+            breakdown={data ? { title: "By close status", centerLabel: "files", data: data.bond_close_status } : undefined}
+          />
+        }
+        search={{ placeholder: "Search by reference, B/L, TANSAD number…" }}
+        quickFilters={[
+          { name: "close_status", label: "Status", options: [{ value: "pending", label: "Pending" }, { value: "closed", label: "Closed" }] },
+          { name: "location", label: "Location", options: [
+            { value: "mikwambe", label: "Mikwambe" }, { value: "kurasini", label: "Kurasini" }, { value: "both", label: "Both" }] },
+        ]}
         columns={[
           { key: "reference_number", label: "Reference", render: (r) => (
             <Link href={`/bond/${r.id}`} className="font-semibold text-brand-600 hover:underline">{r.reference_number}</Link>

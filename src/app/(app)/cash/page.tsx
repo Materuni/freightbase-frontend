@@ -1,10 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { Button, Card, Badge, Field, Select } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
-import { IconCash } from "@/components/icons";
+import { FeatureAnalytics } from "@/components/FeatureAnalytics";
+import { useAnalytics } from "@/lib/useAnalytics";
+import { IconCash, IconSearch } from "@/components/icons";
 
 interface CashReq {
   id: string; request_number: string; description: string; category_name: string | null;
@@ -29,9 +31,23 @@ export default function CashRequests() {
   const [actionSaving, setActionSaving] = useState(false);
   const [actionErr, setActionErr] = useState<string | null>(null);
 
-  const load = () => api.get("/api/v1/cash-requests/").then((r) => setItems(r.data.results ?? r.data)).catch(() => {});
+  const { data: analytics, loading: analyticsLoading } = useAnalytics();
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  useEffect(() => { const t = setTimeout(() => setSearch(searchInput), 300); return () => clearTimeout(t); }, [searchInput]);
+
+  const listEndpoint = useMemo(() => {
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    if (statusFilter) params.set("approval_status", statusFilter);
+    const qs = params.toString();
+    return qs ? `/api/v1/cash-requests/?${qs}` : "/api/v1/cash-requests/";
+  }, [search, statusFilter]);
+
+  const load = () => api.get(listEndpoint).then((r) => setItems(r.data.results ?? r.data)).catch(() => {});
+  useEffect(() => { load(); }, [listEndpoint]);
   useEffect(() => {
-    load();
     api.get("/api/v1/cash-categories/").then((r) => setCategories(r.data.results ?? r.data)).catch(() => {});
     api.get("/api/v1/cash-service-providers/").then((r) => setProviders(r.data.results ?? r.data)).catch(() => {});
   }, []);
@@ -86,6 +102,32 @@ export default function CashRequests() {
         </div>
       </div>
 
+      <div className="mb-6">
+        <FeatureAnalytics
+          loading={analyticsLoading}
+          tiles={analytics ? [
+            { label: "Pending approval", value: analytics.kpis.cash_requests_pending, tone: "accent" },
+            { label: "Approved total", value: `TZS ${Number(analytics.kpis.cash_amount_approved).toLocaleString()}`, tone: "brand" },
+            { label: "Paid out", value: `TZS ${Number(analytics.kpis.cash_amount_paid).toLocaleString()}`, tone: "success" },
+            { label: "Deposits held", value: `TZS ${Number(analytics.kpis.container_deposits_held).toLocaleString()}` },
+          ] : []}
+          breakdown={analytics ? { title: "By approval status", centerLabel: "requests", data: analytics.cash_approval_status } : undefined}
+        />
+      </div>
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
+          <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+          <input value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Search by request # or description…"
+            className="w-full rounded-xl border border-ink-200 bg-white py-2.5 pl-9 pr-3 text-sm text-ink-700 outline-none placeholder:text-ink-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10" />
+        </div>
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
+          className="rounded-xl border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-700 outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10">
+          <option value="">Status: All</option>
+          <option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
+        </select>
+      </div>
+
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -106,7 +148,7 @@ export default function CashRequests() {
               {items.map((r) => (
                 <tr key={r.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
                   <td className="px-5 py-3.5">
-                    <div className="font-semibold text-ink-800">{r.request_number}</div>
+                    <Link href={`/cash/${r.id}`} className="font-semibold text-brand-600 hover:underline">{r.request_number}</Link>
                     <div className="text-xs text-ink-500">{r.description}{r.category_name ? ` · ${r.category_name}` : ""}</div>
                   </td>
                   <td className="px-5 py-3.5 text-ink-700">{r.requested_by_username}</td>
