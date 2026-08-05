@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import { workspaceUrlFromDomain, apexUrl } from "@/lib/tenant";
 import {
   IconGrid, IconUsers, IconTruck, IconLayers, IconFile, IconInvoice, IconFuel,
-  IconSearch, IconBell, IconChevronDown, IconCheck, IconCard, IconShield,
+  IconSearch, IconBell, IconChevronDown, IconCheck, IconCard, IconShield, IconCash,
 } from "@/components/icons";
 
 const NAV = [
@@ -17,6 +17,7 @@ const NAV = [
   { href: "/trips", label: "Trips", Icon: IconLayers },
   { href: "/clearance", label: "Clearance", Icon: IconFile },
   { href: "/bond", label: "Bond", Icon: IconShield },
+  { href: "/cash", label: "Cash", Icon: IconCash },
   { href: "/invoices", label: "Invoices", Icon: IconInvoice },
   { href: "/fuel", label: "Fuel", Icon: IconFuel },
 ];
@@ -31,6 +32,7 @@ const ROUTE_KEYWORDS: Record<string, string> = {
   trip: "/trips", trips: "/trips",
   clearance: "/clearance", file: "/clearance", files: "/clearance",
   bond: "/bond", chassis: "/bond", "in-bond": "/bond", inbond: "/bond",
+  cash: "/cash", deposit: "/cash/deposits", deposits: "/cash/deposits", container: "/cash/deposits",
   invoice: "/invoices", invoices: "/invoices",
   fuel: "/fuel",
   team: "/team", staff: "/team",
