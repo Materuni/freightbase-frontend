@@ -46,7 +46,7 @@ const TONES: Record<string, string> = {
   released: "bg-emerald-50 text-emerald-700", exited: "bg-emerald-50 text-emerald-700", approved: "bg-emerald-50 text-emerald-700", closed: "bg-emerald-50 text-emerald-700",
   draft: "bg-ink-100 text-ink-600", planned: "bg-ink-100 text-ink-600", opened: "bg-ink-100 text-ink-600",
   in_transit: "bg-brand-50 text-brand-700", on_trip: "bg-brand-50 text-brand-700", sent: "bg-brand-50 text-brand-700",
-  overdue: "bg-red-50 text-red-700", cancelled: "bg-red-50 text-red-700", rejected: "bg-red-50 text-red-700", past_due: "bg-red-50 text-red-700",
+  overdue: "bg-red-50 text-red-700", cancelled: "bg-red-50 text-red-700", rejected: "bg-red-50 text-red-700", past_due: "bg-red-50 text-red-700", failed: "bg-red-50 text-red-700",
   requested: "bg-amber-50 text-amber-700", pending: "bg-amber-50 text-amber-700", high: "bg-amber-50 text-amber-700",
   trialing: "bg-amber-50 text-amber-700", limited: "bg-amber-50 text-amber-700",
 };
