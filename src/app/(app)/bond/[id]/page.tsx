@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { Button, Card, Badge, Field } from "@/components/primitives";
+import { DocumentsPanel } from "@/components/DocumentsPanel";
 import { IconShield, IconArrowRight } from "@/components/icons";
 
 interface InBondFile {
@@ -193,6 +194,10 @@ export default function InBondFileDetail() {
           <Button type="submit" className="flex items-center justify-center gap-1">Record release <IconArrowRight className="h-3.5 w-3.5" /></Button>
         </form>
       </Card>
+
+      <div className="mt-6">
+        <DocumentsPanel appLabel="bond" modelName="inbondfile" objectId={file.id} />
+      </div>
     </div>
   );
 }
