@@ -1,0 +1,163 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { api } from "@/lib/api";
+import { Button, Card, Badge, Field, Select } from "@/components/primitives";
+import { Modal } from "@/components/Modal";
+import { IconFile } from "@/components/icons";
+
+interface Letter {
+  id: string; reference_number: string; subject: string; sent_to_name: string; category_name: string;
+  language: string; approval_status: string; created_by_username: string; letter_date: string;
+}
+interface Lookup { id: string; name: string }
+
+export default function Letters() {
+  const [items, setItems] = useState<Letter[]>([]);
+  const [orgs, setOrgs] = useState<Lookup[]>([]);
+  const [categories, setCategories] = useState<Lookup[]>([]);
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ subject: "", content: "", sent_to: "", category: "", language: "english" });
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [actionErr, setActionErr] = useState<string | null>(null);
+  const [rejectRow, setRejectRow] = useState<Letter | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+
+  const load = () => api.get("/api/v1/letters/").then((r) => setItems(r.data.results ?? r.data)).catch(() => {});
+  useEffect(() => {
+    load();
+    api.get("/api/v1/letter-organizations/").then((r) => setOrgs(r.data.results ?? r.data)).catch(() => {});
+    api.get("/api/v1/letter-categories/").then((r) => setCategories(r.data.results ?? r.data)).catch(() => {});
+  }, []);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); setSaving(true); setErr(null);
+    try {
+      await api.post("/api/v1/letters/", form);
+      setOpen(false);
+      setForm({ subject: "", content: "", sent_to: "", category: "", language: "english" });
+      load();
+    } catch (e: any) {
+      const d = e.response?.data;
+      setErr(typeof d === "object" ? Object.entries(d).map(([k, v]) => `${k}: ${v}`).join(" · ") : "Couldn't create letter.");
+    } finally { setSaving(false); }
+  }
+
+  async function act(l: Letter, action: "approve" | "sign" | "mark_sent") {
+    setActionErr(null);
+    try { await api.post(`/api/v1/letters/${l.id}/${action}/`, {}); load(); }
+    catch (e: any) { setActionErr(e.response?.data?.detail ?? "Action failed."); }
+  }
+
+  async function reject(e: React.FormEvent) {
+    e.preventDefault(); setActionErr(null);
+    try {
+      await api.post(`/api/v1/letters/${rejectRow!.id}/reject/`, { reason: rejectReason });
+      setRejectRow(null); setRejectReason(""); load();
+    } catch (e: any) { setActionErr(e.response?.data?.detail ?? "Couldn't reject."); }
+  }
+
+  return (
+    <div>
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900"><span className="text-brand-500"><IconFile /></span> Letters</h1>
+          <p className="text-sm text-ink-500">Official correspondence — approve, sign and send.</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Link href="/letters/organizations" className="text-sm font-semibold text-brand-600 hover:underline">Organizations & categories →</Link>
+          <Button onClick={() => { setErr(null); setOpen(true); }}>+ New letter</Button>
+        </div>
+      </div>
+
+      {actionErr && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{actionErr}</p>}
+
+      <Card className="overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-ink-200 bg-ink-50 text-left text-xs font-semibold uppercase tracking-wide text-ink-500">
+                <th className="px-5 py-3">Letter</th>
+                <th className="px-5 py-3">Sent to</th>
+                <th className="px-5 py-3">Category</th>
+                <th className="px-5 py-3">Status</th>
+                <th className="px-5 py-3"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.length === 0 && (
+                <tr><td colSpan={5} className="px-5 py-10 text-center text-ink-400">No letters yet.</td></tr>
+              )}
+              {items.map((l) => (
+                <tr key={l.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
+                  <td className="px-5 py-3.5">
+                    <div className="font-semibold text-ink-800">{l.reference_number}</div>
+                    <div className="text-xs text-ink-500">{l.subject || "(no subject)"}</div>
+                  </td>
+                  <td className="px-5 py-3.5 text-ink-700">{l.sent_to_name}</td>
+                  <td className="px-5 py-3.5 text-ink-700">{l.category_name}</td>
+                  <td className="px-5 py-3.5"><Badge value={l.approval_status} /></td>
+                  <td className="px-5 py-3.5 text-right">
+                    {l.approval_status === "pending" && (
+                      <div className="flex justify-end gap-2">
+                        <button onClick={() => act(l, "approve")} className="rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-100">Approve</button>
+                        <button onClick={() => { setRejectRow(l); setRejectReason(""); setActionErr(null); }} className="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100">Reject</button>
+                      </div>
+                    )}
+                    {l.approval_status === "approved" && (
+                      <div className="flex justify-end gap-2">
+                        <button onClick={() => act(l, "sign")} className="rounded-lg bg-ink-100 px-3 py-1.5 text-xs font-semibold text-ink-600 hover:bg-ink-200">Sign</button>
+                        <button onClick={() => act(l, "mark_sent")} className="rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-100">Mark sent</button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Modal open={open} onClose={() => setOpen(false)} title="New letter">
+        <form onSubmit={submit} className="space-y-4">
+          <Field label="Subject" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} required autoFocus />
+          <div className="grid grid-cols-2 gap-3">
+            <Select label="Sent to" required value={form.sent_to} onChange={(e) => setForm({ ...form, sent_to: e.target.value })}>
+              <option value="">Select…</option>
+              {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+            </Select>
+            <Select label="Category" required value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+              <option value="">Select…</option>
+              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select>
+          </div>
+          <Select label="Language" value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
+            <option value="english">English</option><option value="swahili">Swahili</option>
+          </Select>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-ink-600">Content</span>
+            <textarea required rows={5} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })}
+              className="w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10" />
+          </label>
+          {err && <p className="text-sm text-red-600">{err}</p>}
+          <div className="flex justify-end gap-3 pt-2">
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Create draft"}</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={!!rejectRow} onClose={() => setRejectRow(null)} title="Reject letter">
+        <form onSubmit={reject} className="space-y-4">
+          <Field label="Reason" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} required autoFocus />
+          {actionErr && <p className="text-sm text-red-600">{actionErr}</p>}
+          <div className="flex justify-end gap-3 pt-2">
+            <Button type="button" variant="ghost" onClick={() => setRejectRow(null)}>Cancel</Button>
+            <Button type="submit">Reject</Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}
