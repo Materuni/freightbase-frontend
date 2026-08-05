@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import { workspaceUrlFromDomain, apexUrl } from "@/lib/tenant";
 import {
   IconGrid, IconUsers, IconTruck, IconLayers, IconFile, IconInvoice, IconFuel,
-  IconSearch, IconBell, IconChevronDown, IconCheck, IconCard,
+  IconSearch, IconBell, IconChevronDown, IconCheck, IconCard, IconShield,
 } from "@/components/icons";
 
 const NAV = [
@@ -16,6 +16,7 @@ const NAV = [
   { href: "/vehicles", label: "Fleet", Icon: IconTruck },
   { href: "/trips", label: "Trips", Icon: IconLayers },
   { href: "/clearance", label: "Clearance", Icon: IconFile },
+  { href: "/bond", label: "Bond", Icon: IconShield },
   { href: "/invoices", label: "Invoices", Icon: IconInvoice },
   { href: "/fuel", label: "Fuel", Icon: IconFuel },
 ];
@@ -29,6 +30,7 @@ const ROUTE_KEYWORDS: Record<string, string> = {
   fleet: "/vehicles", vehicle: "/vehicles", vehicles: "/vehicles", truck: "/vehicles",
   trip: "/trips", trips: "/trips",
   clearance: "/clearance", file: "/clearance", files: "/clearance",
+  bond: "/bond", chassis: "/bond", "in-bond": "/bond", inbond: "/bond",
   invoice: "/invoices", invoices: "/invoices",
   fuel: "/fuel",
   team: "/team", staff: "/team",
@@ -132,7 +134,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-ink-400">Menu</div>
             <div className="space-y-1">
               {NAV.map((n) => {
-                const active = path === n.href;
+                const active = path === n.href || path.startsWith(`${n.href}/`);
                 return (
                   <Link key={n.href} href={n.href}
                     className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
@@ -148,7 +150,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-ink-400">Organization</div>
             <div className="space-y-1">
               {NAV_TEAM.map((n) => {
-                const active = path === n.href;
+                const active = path === n.href || path.startsWith(`${n.href}/`);
                 return (
                   <Link key={n.href} href={n.href}
                     className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
