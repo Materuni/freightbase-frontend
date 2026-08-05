@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { downloadFile } from "@/lib/download";
 import { Button, Card } from "@/components/primitives";
 import { IconFile } from "@/components/icons";
 
@@ -23,6 +24,7 @@ export function DocumentsPanel({ appLabel, modelName, objectId }: { appLabel: st
   const [docType, setDocType] = useState("other");
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = () => {
@@ -48,6 +50,13 @@ export function DocumentsPanel({ appLabel, modelName, objectId }: { appLabel: st
     } finally { setUploading(false); }
   }
 
+  async function download(d: Doc) {
+    setDownloadingId(d.id); setErr(null);
+    try { await downloadFile(`/api/v1/documents/${d.id}/download/`, d.original_filename); }
+    catch { setErr("Couldn't download that file."); }
+    finally { setDownloadingId(null); }
+  }
+
   return (
     <Card className="p-5">
       <h2 className="mb-3 flex items-center gap-2 font-semibold text-ink-900">
@@ -56,15 +65,16 @@ export function DocumentsPanel({ appLabel, modelName, objectId }: { appLabel: st
       <div className="space-y-2">
         {docs.length === 0 && <p className="text-sm text-ink-400">No documents attached yet.</p>}
         {docs.map((d) => (
-          <a key={d.id} href={d.file_url} target="_blank" rel="noreferrer"
-            className="flex items-center justify-between rounded-xl border border-ink-100 px-3 py-2 text-sm hover:bg-ink-50">
+          <button key={d.id} onClick={() => download(d)} disabled={downloadingId === d.id}
+            className="flex w-full items-center justify-between rounded-xl border border-ink-100 px-3 py-2 text-left text-sm hover:bg-ink-50 disabled:opacity-60">
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium text-brand-600">{d.original_filename}</span>
               <span className="block text-xs text-ink-400">
                 {DOC_TYPES.find((t) => t.value === d.document_type)?.label ?? d.document_type} · {d.file_size_display} · {d.uploaded_by_username}
               </span>
             </span>
-          </a>
+            <span className="shrink-0 text-xs font-semibold text-brand-600">{downloadingId === d.id ? "…" : "Download"}</span>
+          </button>
         ))}
       </div>
       <form onSubmit={upload} className="mt-4 flex flex-wrap items-end gap-2">

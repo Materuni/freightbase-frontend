@@ -4,7 +4,10 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Card, Badge } from "@/components/primitives";
 import { Donut, Gauge, MultiAreaChart } from "@/components/charts";
-import { IconRevenue, IconClock, IconTruck, IconFuel, IconArrowRight, IconFilter } from "@/components/icons";
+import {
+  IconRevenue, IconClock, IconTruck, IconFuel, IconArrowRight, IconFilter,
+  IconShield, IconCash, IconMail,
+} from "@/components/icons";
 
 const money = (n: number) => "TZS " + Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
 const compact = (n: number) => {
@@ -163,6 +166,39 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <Card className="p-6"><h2 className="mb-4 font-bold text-ink-900">Trip status</h2><Donut data={a.trip_status} centerLabel="trips" /></Card>
         <Card className="p-6"><h2 className="mb-4 font-bold text-ink-900">Invoice status</h2><Donut data={a.invoice_status} centerLabel="invoices" /></Card>
+      </div>
+
+      {/* Bond / Cash / Letters — stat row */}
+      <div>
+        <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-ink-400">Bond, cash & correspondence</h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <Card className="p-5">
+            <div className="grid h-12 w-12 place-items-center rounded-xl bg-indigo-50 text-navy-600"><IconShield className="h-5 w-5" /></div>
+            <div className="mt-4"><div className="text-sm text-ink-500">Bond files</div><div className="mt-1 text-2xl font-extrabold text-ink-900">{k.bond_files}</div></div>
+            <div className="mt-2 text-xs text-ink-400">{k.bond_files_open} open · {k.chassis_released}/{k.chassis_units} chassis released · {k.chassis_exited} exited</div>
+          </Card>
+          <Card className="p-5">
+            <div className="grid h-12 w-12 place-items-center rounded-xl bg-brand-50 text-brand-600"><IconCash className="h-5 w-5" /></div>
+            <div className="mt-4"><div className="text-sm text-ink-500">Cash approved</div><div className="mt-1 text-2xl font-extrabold text-ink-900">{money(k.cash_amount_approved)}</div></div>
+            <div className="mt-2 text-xs text-ink-400">{money(k.cash_amount_paid)} paid out · {k.cash_requests_pending} pending approval</div>
+          </Card>
+          <Card className="p-5">
+            <div className="grid h-12 w-12 place-items-center rounded-xl bg-accent-50 text-accent-600"><IconCash className="h-5 w-5" /></div>
+            <div className="mt-4"><div className="text-sm text-ink-500">Container deposits held</div><div className="mt-1 text-2xl font-extrabold text-ink-900">{money(k.container_deposits_held)}</div></div>
+            <div className="mt-2 text-xs text-ink-400">excludes already-refunded deposits</div>
+          </Card>
+          <Card className="p-5">
+            <div className="grid h-12 w-12 place-items-center rounded-xl bg-emerald-50 text-emerald-600"><IconMail className="h-5 w-5" /></div>
+            <div className="mt-4"><div className="text-sm text-ink-500">Letters</div><div className="mt-1 text-2xl font-extrabold text-ink-900">{k.letters_sent} sent</div></div>
+            <div className="mt-2 text-xs text-ink-400">{k.letters_pending} awaiting approval</div>
+          </Card>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <Card className="p-6"><h2 className="mb-4 font-bold text-ink-900">Bond close status</h2><Donut data={a.bond_close_status} centerLabel="files" /></Card>
+        <Card className="p-6"><h2 className="mb-4 font-bold text-ink-900">Cash approval status</h2><Donut data={a.cash_approval_status} centerLabel="requests" /></Card>
+        <Card className="p-6"><h2 className="mb-4 font-bold text-ink-900">Letter status</h2><Donut data={a.letter_status} centerLabel="letters" /></Card>
       </div>
 
       {/* Accounts receivable aging */}

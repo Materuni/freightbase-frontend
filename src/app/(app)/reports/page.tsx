@@ -1,10 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
-import { Button, Card, Badge, Select } from "@/components/primitives";
+import { downloadFile, fetchFileText } from "@/lib/download";
+import { Button, Card, Badge, Select, Field } from "@/components/primitives";
 import { IconReport } from "@/components/icons";
 
-interface ReportType { id: string; name: string }
+interface StatusOption { value: string; label: string }
+interface ReportType { id: string; name: string; has_date_filter?: boolean; status_options?: StatusOption[] }
 interface ReportJob {
   id: string; report_type: string; report_name: string; status: string;
   file_url: string | null; row_count: number; requested_by_username: string;
@@ -20,12 +22,38 @@ function timeAgo(iso: string) {
   return `${Math.round(hours / 24)}d ago`;
 }
 
+/** Minimal CSV parser respecting quoted fields — enough for the reports
+ * this app generates (csv.writer only quotes when a field needs it). */
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [], field = "", inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (c === '"') inQuotes = false;
+      else field += c;
+    } else if (c === '"') inQuotes = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (field !== "" || row.length) { row.push(field); rows.push(row); row = []; field = ""; }
+      if (c === "\r" && text[i + 1] === "\n") i++;
+    } else field += c;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
 export default function Reports() {
   const [types, setTypes] = useState<ReportType[]>([]);
   const [jobs, setJobs] = useState<ReportJob[]>([]);
   const [selected, setSelected] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [status, setStatus] = useState("");
   const [generating, setGenerating] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = () => api.get("/api/v1/reports/").then((r) => setJobs(r.data.results ?? r.data)).catch(() => {});
   useEffect(() => {
@@ -36,22 +64,62 @@ export default function Reports() {
     }).catch(() => {});
   }, []);
 
+  const selectedType = useMemo(() => types.find((t) => t.id === selected), [types, selected]);
+  useEffect(() => { setStatus(""); }, [selected]);
+
   async function generate() {
     if (!selected) return;
     setGenerating(true); setErr(null);
+    const filters_json: Record<string, string> = {};
+    if (dateFrom) filters_json.date_from = dateFrom;
+    if (dateTo) filters_json.date_to = dateTo;
+    if (status) filters_json.status = status;
     try {
-      await api.post("/api/v1/reports/", { report_type: selected });
+      await api.post("/api/v1/reports/", { report_type: selected, filters_json });
       load();
     } catch (e: any) {
       setErr(e.response?.data?.report_type?.[0] ?? e.response?.data?.detail ?? "Couldn't generate report.");
     } finally { setGenerating(false); }
   }
 
+  async function download(j: ReportJob) {
+    setBusyId(j.id); setErr(null);
+    try { await downloadFile(`/api/v1/reports/${j.id}/download/`, `${j.report_type.replace(".", "_")}.csv`); }
+    catch { setErr("Couldn't download that report."); }
+    finally { setBusyId(null); }
+  }
+
+  async function printReport(j: ReportJob) {
+    setBusyId(j.id); setErr(null);
+    try {
+      const text = await fetchFileText(`/api/v1/reports/${j.id}/download/`);
+      const [header, ...rows] = parseCsv(text).filter((r) => r.length > 1 || r[0] !== "");
+      const win = window.open("", "_blank");
+      if (!win) { setErr("Allow pop-ups to print a report."); return; }
+      win.document.write(`<!doctype html><html><head><title>${j.report_name}</title><style>
+        body{font-family:sans-serif;padding:24px;color:#111}
+        h1{font-size:18px;margin-bottom:4px} p{color:#666;font-size:12px;margin-top:0}
+        table{width:100%;border-collapse:collapse;margin-top:16px}
+        th,td{border:1px solid #ddd;padding:6px 10px;text-align:left;font-size:12px}
+        th{background:#f5f5f5}
+      </style></head><body>
+        <h1>${j.report_name}</h1>
+        <p>Generated ${new Date(j.created_at).toLocaleString()} · ${j.row_count} rows</p>
+        <table><thead><tr>${header.map((h) => `<th>${h}</th>`).join("")}</tr></thead>
+        <tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>
+      </body></html>`);
+      win.document.close();
+      win.focus();
+      win.print();
+    } catch { setErr("Couldn't prepare that report for printing."); }
+    finally { setBusyId(null); }
+  }
+
   return (
     <div>
       <div className="mb-6">
         <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900"><span className="text-brand-500"><IconReport /></span> Reports</h1>
-        <p className="text-sm text-ink-500">Export any part of your workspace to CSV.</p>
+        <p className="text-sm text-ink-500">Export any part of your workspace to CSV, or print it directly.</p>
       </div>
 
       <Card className="mb-6 p-5">
@@ -59,6 +127,18 @@ export default function Reports() {
           <Select label="Report" value={selected} onChange={(e) => setSelected(e.target.value)} className="min-w-[16rem]">
             {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </Select>
+          {selectedType?.has_date_filter && (
+            <>
+              <Field label="From" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+              <Field label="To" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+            </>
+          )}
+          {!!selectedType?.status_options?.length && (
+            <Select label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option value="">All</option>
+              {selectedType.status_options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </Select>
+          )}
           <Button onClick={generate} disabled={generating || !selected}>{generating ? "Generating…" : "Generate report"}</Button>
         </div>
         {err && <p className="mt-3 text-sm text-red-600">{err}</p>}
@@ -94,11 +174,17 @@ export default function Reports() {
                   </td>
                   <td className="px-5 py-3.5 text-ink-500">{timeAgo(j.created_at)}</td>
                   <td className="px-5 py-3.5 text-right">
-                    {j.file_url && (
-                      <a href={j.file_url} target="_blank" rel="noreferrer"
-                        className="rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-100">
-                        Download
-                      </a>
+                    {j.status === "completed" && (
+                      <div className="flex justify-end gap-2">
+                        <button onClick={() => printReport(j)} disabled={busyId === j.id}
+                          className="rounded-lg bg-ink-100 px-3 py-1.5 text-xs font-semibold text-ink-600 hover:bg-ink-200 disabled:opacity-60">
+                          Print
+                        </button>
+                        <button onClick={() => download(j)} disabled={busyId === j.id}
+                          className="rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-100 disabled:opacity-60">
+                          {busyId === j.id ? "…" : "Download"}
+                        </button>
+                      </div>
                     )}
                   </td>
                 </tr>
