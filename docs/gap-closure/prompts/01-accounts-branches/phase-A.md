@@ -7,7 +7,7 @@ You're implementing one phase of the Freightbase **frontend** gap-closure progra
 - Module: 1 — Accounts, Branches & Team/Role UI
 - Phase: A — Permission hook + nav filtering
 - Docs: `docs/gap-closure/modules/01-accounts-branches/phases.md` (this phase's checklist), plus `architecture.md`, `design.md`, `prd.md`, `rules.md`, `memory.md` in the same folder
-- Depends on: backend Module 1 Phase A (role-permission layer) — marked complete as of 2026-08-09 in the backend's own tracker
+- Depends on: backend Module 1 Phase A (role-permission layer) — complete since 2026-08-09. **Backend has since progressed much further** (Module 1 Phases A–D, Module 8 Cash Management, Module 3 Clearance, Module 4 Fleet/Transportation, and Module 5 Finance/Payroll are all now feature-complete for their documented scope, as of 2026-08-11 — see `../../../../Backend/freightbase-backend/docs/gap-closure/README.md`'s master tracker for the current state before assuming anything about what's available). This phase itself still only needs the role/archetype endpoint from Module 1 Phase A, but don't let this file's date make you think less backend work exists than actually does.
 
 **Why this phase matters more than its module number suggests:** every other frontend module's action buttons and route access depend on the hook this phase builds. Nothing else in this program can correctly gate a permission-sensitive action until this exists.
 
