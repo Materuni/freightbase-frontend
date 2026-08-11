@@ -41,10 +41,11 @@ interface PermissionState {
   archetype: "none" | "hod" | "finance" | null;
   isOwner: boolean;
   isAdmin: boolean;
-  isOwnerOrAdmin: boolean;   // mirrors backend IsOwnerOrHOD's "or admin" inclusion — verify exact rule in backend design.md before assuming
+  isOwnerOrAdmin: boolean;   // plain role check (owner or admin) — matches backend TeamMemberView._is_admin() exactly
+  isOwnerOrHOD: boolean;     // the actual mirror of backend IsOwnerOrHOD: isOwnerOrAdmin OR archetype === "hod" — confirmed 2026-08-11, isOwnerOrAdmin alone is NOT equivalent (IsOwnerOrHOD also grants HOD-archetype-only members write access)
   isHOD: boolean;
   isFinance: boolean;
-  isHeadOfFinance: boolean;  // archetype === "finance" — confirm against backend's is_head_of_finance() exact condition, not assumed equal to isFinance
+  isHeadOfFinance: boolean;  // archetype === "finance" — confirmed 2026-08-11 against backend's is_head_of_finance(): identical condition to isFinance today, kept as its own boolean per the backend class's own stated reasoning (can diverge later without touching every call site)
   refresh: () => Promise<void>;
 }
 

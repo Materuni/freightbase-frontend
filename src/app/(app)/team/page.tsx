@@ -2,12 +2,17 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { usePermissions } from "@/lib/permissions";
 import { Button, Card, Badge, Field, Select } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { IconUsers } from "@/components/icons";
 
 export default function Team() {
   const { username: myUsername } = useAuth();
+  // Matches backend TeamMemberView's own `_is_admin()` check exactly (role
+  // in owner/admin) — mutation actions (invite/edit role/suspend) are
+  // admin-gated there; viewing the roster is open to any tenant member.
+  const canManage = usePermissions((s) => s.isOwnerOrAdmin);
   const [members, setMembers] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ email: "", username: "", password: "", role: "staff" });
@@ -61,7 +66,7 @@ export default function Team() {
           <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900"><span className="text-brand-500"><IconUsers /></span> Team</h1>
           <p className="text-sm text-ink-500">Invite your staff into this workspace and manage their roles.</p>
         </div>
-        <Button onClick={() => { resetForm(); setOpen(true); }}>+ Invite member</Button>
+        {canManage && <Button onClick={() => { resetForm(); setOpen(true); }}>+ Invite member</Button>}
       </div>
 
       {actionErr && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{actionErr}</p>}
@@ -86,21 +91,27 @@ export default function Team() {
                 <span className="ml-auto"><Badge value={m.status} /></span>
               </div>
               <div className="mt-4 flex items-center gap-2">
-                <Select
-                  value={m.role} onChange={(e) => setRole(m.id, e.target.value)} className="flex-1"
-                  disabled={isSoleActiveOwner}
-                  title={isSoleActiveOwner ? "Promote another active owner first." : undefined}
-                >
-                  <option value="owner">Owner</option><option value="admin">Administrator</option>
-                  <option value="staff">Staff</option><option value="viewer">Viewer</option>
-                </Select>
-                <Button
-                  variant="ghost" onClick={() => toggle(m)} disabled={suspendLocked}
-                  title={isSelf ? "You can't suspend your own account." : isSoleActiveOwner ? "This workspace needs at least one active owner." : undefined}
-                  className="whitespace-nowrap px-3 py-2 text-xs"
-                >
-                  {m.status === "active" ? "Suspend" : "Restore"}
-                </Button>
+                {canManage ? (
+                  <>
+                    <Select
+                      value={m.role} onChange={(e) => setRole(m.id, e.target.value)} className="flex-1"
+                      disabled={isSoleActiveOwner}
+                      title={isSoleActiveOwner ? "Promote another active owner first." : undefined}
+                    >
+                      <option value="owner">Owner</option><option value="admin">Administrator</option>
+                      <option value="staff">Staff</option><option value="viewer">Viewer</option>
+                    </Select>
+                    <Button
+                      variant="ghost" onClick={() => toggle(m)} disabled={suspendLocked}
+                      title={isSelf ? "You can't suspend your own account." : isSoleActiveOwner ? "This workspace needs at least one active owner." : undefined}
+                      className="whitespace-nowrap px-3 py-2 text-xs"
+                    >
+                      {m.status === "active" ? "Suspend" : "Restore"}
+                    </Button>
+                  </>
+                ) : (
+                  <span className="flex-1 text-sm capitalize text-ink-500">{m.role}</span>
+                )}
               </div>
             </Card>
           );

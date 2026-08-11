@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { usePermissions } from "@/lib/permissions";
 import { api } from "@/lib/api";
 import { workspaceUrlFromDomain, apexUrl } from "@/lib/tenant";
 import {
@@ -10,7 +11,21 @@ import {
   IconSearch, IconBell, IconChevronDown, IconCheck, IconCard, IconShield, IconCash, IconMail, IconReport,
 } from "@/components/icons";
 
-const NAV = [
+type Perm = ReturnType<typeof usePermissions.getState>;
+
+interface NavEntry {
+  href: string;
+  label: string;
+  Icon: typeof IconGrid;
+  /** Optional gate — item is hidden (not disabled) when this returns false.
+   * No current item sets one: every module's list-level route today is open
+   * to any active tenant member (verified against the live backend
+   * permission classes, see this module's memory.md 2026-08-11 entry) —
+   * this is the plumbing every future module's nav entry hooks into. */
+  require?: (p: Perm) => boolean;
+}
+
+const NAV: NavEntry[] = [
   { href: "/dashboard", label: "Dashboard", Icon: IconGrid },
   { href: "/clients", label: "Clients", Icon: IconUsers },
   { href: "/vehicles", label: "Fleet", Icon: IconTruck },
@@ -23,7 +38,7 @@ const NAV = [
   { href: "/fuel", label: "Fuel", Icon: IconFuel },
   { href: "/reports", label: "Reports", Icon: IconReport },
 ];
-const NAV_TEAM = [
+const NAV_TEAM: NavEntry[] = [
   { href: "/team", label: "Team", Icon: IconUsers },
   { href: "/billing", label: "Billing", Icon: IconCard },
 ];
@@ -59,6 +74,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const { access, username, tenantName, logout } = useAuth();
+  const perm = usePermissions();
   const [ready, setReady] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -96,6 +112,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     loadNotifs();
     const t = setInterval(loadNotifs, 60000);
     return () => clearInterval(t);
+  }, [ready]);
+
+  useEffect(() => {
+    if (!ready) return;
+    // Session-restore (persisted permission state may be stale) and the
+    // mid-session role/archetype-change case (design.md §5) both land here.
+    usePermissions.getState().refresh();
   }, [ready]);
 
   async function openNotif(n: Notif) {
@@ -139,7 +162,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div>
             <div className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-ink-400">Menu</div>
             <div className="space-y-1">
-              {NAV.map((n) => {
+              {NAV.filter((n) => !n.require || n.require(perm)).map((n) => {
                 const active = path === n.href || path.startsWith(`${n.href}/`);
                 return (
                   <Link key={n.href} href={n.href}
@@ -155,7 +178,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div>
             <div className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-ink-400">Organization</div>
             <div className="space-y-1">
-              {NAV_TEAM.map((n) => {
+              {NAV_TEAM.filter((n) => !n.require || n.require(perm)).map((n) => {
                 const active = path === n.href || path.startsWith(`${n.href}/`);
                 return (
                   <Link key={n.href} href={n.href}
@@ -272,7 +295,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     + Create new workspace
                   </a>
                   <div className="my-1 h-px bg-ink-100" />
-                  <button onClick={() => { logout(); router.replace("/login"); }}
+                  <button onClick={() => { logout(); usePermissions.getState().clear(); router.replace("/login"); }}
                     className="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50">
                     Sign out
                   </button>

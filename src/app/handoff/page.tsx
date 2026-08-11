@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { usePermissions } from "@/lib/permissions";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
 
 /**
@@ -24,6 +25,7 @@ function HandoffExchange() {
   const router = useRouter();
   const params = useSearchParams();
   const setSession = useAuth((s) => s.setSession);
+  const setPermissions = usePermissions((s) => s.setPermissions);
   const [state, setState] = useState<"loading" | "error">("loading");
   const [message, setMessage] = useState("");
 
@@ -35,6 +37,7 @@ function HandoffExchange() {
       .then(({ data }) => {
         setSession({ access: data.access, refresh: data.refresh, username: data.username,
           tenantName: data.tenant?.name, role: data.role });
+        setPermissions({ role: data.role ?? null, archetype: data.archetype ?? null });
         router.replace("/dashboard");
       })
       .catch((e) => {

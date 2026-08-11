@@ -1,7 +1,7 @@
 # Module 1: Accounts, Branches & Team/Role UI — PRD
 
-**Status:** 🔴 Not started (backend prerequisites now available)
-**Last verified against live code:** 2026-08-09 — routing (`App.tsx`, `app/(app)/` tree), `hooks/usePermissions.ts`, `contexts/PermissionStore.ts`, `components/PermissionGuard.tsx`, `pages/BranchManagement/*`, `pages/UserManagement/*` in Thosmamis; `lib/auth.ts`, `components/AppShell.tsx`, `app/(app)/team/page.tsx` in Freightbase.
+**Status:** 🟡 Phase A done (permission hook + nav filtering) — Phases B–E not started
+**Last verified against live code:** 2026-08-11 — re-verified `git log` on both frontends since 2026-08-09 (no relevant `src/` changes), spot-checked `lib/auth.ts`/`AppShell.tsx` against this doc's claims (held), confirmed backend Module 1 now complete through Phase E (ahead of this doc's original A–C assumption), and confirmed live against a running backend that `/api/v1/auth/me/` needed an `archetype` fix (made, see `architecture.md`).
 **Depends on backend module:** Backend Module 1 (Accounts & Branches) — Phases A (role-permission layer) and B (Branch model + `accessible-branches`) are complete as of 2026-08-09; Phase C (transaction ledger) is complete; Phases D–E (Department/JobCategory, fuller auth, driver fields) are not started. This frontend module can build fully against Phases A–C today.
 
 ## 1. Why this module matters
@@ -13,7 +13,7 @@ This is the frontend's version of the backend's "role-permission layer is the un
 ## 2. Scope
 
 **In scope for this round of work:**
-- A permission layer (`usePermissions` equivalent) that reads `role`/`archetype` from the backend's `/api/v1/auth/team/` and `/api/v1/auth/verify-token/`-equivalent responses, exposed as a hook + a route/element guard component.
+- A permission layer (`usePermissions` equivalent) that reads `role`/`archetype` from the backend's `/api/v1/auth/login/`, `/handoff/`, and `/me/` responses (resolved during Phase A — `/me/` needed an `archetype` fix, see `architecture.md`), exposed as a hook + a route/element guard component.
 - Nav filtering in `AppShell.tsx` driven by that hook (hide, don't just disable, items a role can't use).
 - Branch screens: list, detail (with tabbed transactions/daily-balance sub-views), deposit/transfer request forms, approve/reject action (Head-of-Finance-gated).
 - A branch-picker shared component, built once here, reused by every module whose forms need to select a branch (Cash requests, trip expenses, etc.).

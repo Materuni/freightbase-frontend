@@ -8,14 +8,15 @@
 - [ ] Logged in `memory.md`
 
 ## Phase A — Permission hook + nav filtering (do first — everything else depends on it)
-**Status:** not started
+**Status:** done (2026-08-11)
 **Depends on:** backend Module 1 Phase A (complete)
 
-- [ ] Confirm the exact endpoint/shape for "what is my role/archetype in the current tenant" — `/api/v1/auth/team/` (self row) is the known candidate; verify there isn't a more direct `/me/`-style endpoint before building against team-list-and-filter-by-self
-- [ ] `usePermissions` Zustand store: `role`, `archetype`, derived booleans (`isOwner`, `isAdmin`, `isHOD`, `isFinance`, `isHeadOfFinance`), populated on login and on workspace switch
-- [ ] `<RequirePermission>` wrapper component for route-level gating (Thosmamis's `PermissionGuard` equivalent)
-- [ ] `AppShell.tsx` `NAV`/`NAV_TEAM` filtered through the new hook — hide, don't disable
-- [ ] Tests (or documented manual pass per RULES.md §5 until the harness exists): each derived boolean correct for each role/archetype combination; nav hides correctly; direct navigation to a gated route redirects even with no nav link shown
+- [x] Confirm the exact endpoint/shape for "what is my role/archetype in the current tenant" — resolved: `/api/v1/auth/me/` (`MeView`) is the direct self-lookup endpoint, but as found it returned only `role`, not `archetype` (same gap in `LoginSerializer`/`HandoffLoginView`). Fixed at the source (backend `apps/accounts`, commit on `module/01-accounts-branches/phase-a-frontend-fix`) rather than working around it with a team-list-and-self-filter — see `memory.md` 2026-08-11.
+- [x] `usePermissions` Zustand store (`src/lib/permissions.ts`): `role`, `archetype`, derived booleans (`isOwner`, `isAdmin`, `isOwnerOrAdmin`, `isOwnerOrHOD`, `isHOD`, `isFinance`, `isHeadOfFinance`), populated on login and on workspace switch (handoff) directly from those endpoints' responses, refreshed on session-restore and on any 403 (mid-session role change)
+- [x] `<RequirePermission>` wrapper component (`src/components/RequirePermission.tsx`) for route-level gating (Thosmamis's `PermissionGuard` equivalent)
+- [x] `AppShell.tsx` `NAV`/`NAV_TEAM` filtered through the new hook — hide, don't disable. Plumbing only for now: verified no current nav item actually needs restricting (every module's list-level route is open to any active tenant member per the live backend permission classes — see `memory.md`), but the `require?: (p) => boolean` field and `.filter()` are wired and ready for the first module that needs it
+- [x] Tests (documented manual pass per RULES.md §5 — harness still doesn't exist, `cross-cutting/01-testing-quality.md` unchanged): each derived boolean verified correct for all 5 role/archetype combinations (owner/none, admin/none, staff/finance, staff/hod, viewer/none) by inspecting the persisted store state after login; nav renders consistently (nothing gated yet, as designed); direct navigation to a gated route (a disposable `<RequirePermission>`-wrapped smoke-test page, not reachable via any nav link) redirects a disallowed role (viewer1 → /dashboard) and admits an allowed one (owner1) — full steps in `memory.md`
+- [x] Bonus, in-scope real gating: Team page's existing invite/role-edit/suspend controls (previously ungated client-side, silently 403ing for non-admins) now hidden via `usePermissions().isOwnerOrAdmin`, matching backend `TeamMemberView`'s own `_is_admin()` check exactly
 
 ## Phase B — Branch screens + branch picker
 **Status:** not started

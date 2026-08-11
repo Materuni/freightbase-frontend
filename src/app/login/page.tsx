@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { usePermissions } from "@/lib/permissions";
 import { subdomain, workspaceUrlFromDomain } from "@/lib/tenant";
 import { Button, Field } from "@/components/primitives";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
@@ -14,6 +15,7 @@ interface Workspace { tenant_id: string; tenant_name: string; domain: string; ro
 export default function LoginPage() {
   const router = useRouter();
   const setSession = useAuth((s) => s.setSession);
+  const setPermissions = usePermissions((s) => s.setPermissions);
   const onSubdomain = subdomain() !== null;
 
   const [f, setF] = useState({ username: "", password: "" });
@@ -33,6 +35,7 @@ export default function LoginPage() {
         const { data } = await api.post("/api/v1/auth/login/", f);
         setSession({ access: data.access, refresh: data.refresh, username: data.username,
           tenantName: data.tenant?.name, role: data.role });
+        setPermissions({ role: data.role ?? null, archetype: data.archetype ?? null });
         router.replace("/dashboard");
         return;
       }
