@@ -2,6 +2,41 @@
 
 ---
 
+### 2026-08-11 — Phase B (branch screens + branch picker) implemented, same session as Phase A
+
+**Who/what:** agent, continuing straight from Phase A's completed gate into Phase B per this program's auto-continue policy (no ready-made prompt file existed yet at `docs/gap-closure/prompts/01-accounts-branches/phase-B.md` — only `phase-A.md` — so this phase worked directly from `phases.md`/`design.md`/`architecture.md`, which RULES.md already treats as authoritative).
+
+**Re-verification per RULES.md §1:** confirmed live against the running backend (same `phaseaverify` dev tenant from Phase A) rather than trusting `design.md`'s API surface table blindly — read `apps/branches/views/branch.py`, `views/transaction.py`, `serializers/*.py`, `permissions.py` directly, then curled every endpoint. Two real corrections to the doc found and fixed in this same pass:
+- `GET /api/v1/branches/` is **paginated** (`{results:[...]}`); `GET /api/v1/branches/accessible/` and `GET /api/v1/branches/<id>/transactions/` are **plain arrays**. `useList.ts`'s existing `data.results ?? data` already handles both — no frontend code needed changing, but this was worth confirming before assuming one shape everywhere.
+- `?status=Pending` on the transactions endpoint is **not implemented server-side** (confirmed live: returns the unfiltered list regardless). `architecture.md`'s Phase C data-flow map originally assumed this worked — corrected there, since Phase C's pending-approvals sub-list will need to filter `current_status === "Pending Approval"` client-side instead.
+
+Also confirmed live: `hod1` (role=staff, archetype=hod, no owner/admin role) can create a branch (`POST /api/v1/branches/` → 201) and `viewer1` cannot (→ 403) — validates the Phase A `isOwnerOrHOD` correction (not just `isOwnerOrAdmin`) was the right call for branch-write gating, and it's now actually exercised by real UI.
+
+**What was built:**
+- `src/components/BranchPicker.tsx` — `value`/`onChange`/`onlyAccessible`/`currency`/`label`/`required` per `design.md` §2, plus an `exclude` prop (not in the original contract, added because the transfer modal needs to exclude the source branch from the destination options — a real requirement the original contract missed).
+- `src/components/DetailTabs.tsx` — generic tabbed shell, `tabs: {key,label,content,hidden?}[]`.
+- `src/components/ResourcePage.tsx` — extended with `canCreate?: boolean` (default `true`, backward-compatible with every existing caller) to hide "+ New" for a role that can't create the resource; also fixed the empty-state copy to not say "create your first X" when the viewer can't create one.
+- `src/app/(app)/branches/page.tsx` — list, via `ResourcePage`.
+- `src/app/(app)/branches/[id]/page.tsx` — detail, via `DetailTabs` (Overview / Transactions / Daily Balances).
+- `src/components/BranchTransactionModal.tsx` — deposit/transfer request modal.
+- `AppShell.tsx` — added a "Branches" nav entry (main Menu section, no `require` — matches the Phase A finding that branch *viewing* is open to any tenant member; per-branch authorization, not tenant-wide role, is what actually varies, and that can't be expressed as a nav-level gate anyway) and a `branch`/`branches` quick-search keyword.
+
+**Decisions made:**
+- Branch detail's "+ Deposit"/"+ Transfer" buttons gate on a condition that can't live in the global `usePermissions()` store: `isOwnerOrAdmin || isHOD || isFinance || <authorized on this specific branch>`, the exact mirror of backend `can_request_branch_transaction()`. The last clause is per-branch data, so the page fetches `/api/v1/branches/accessible/` itself and checks membership — documented in `architecture.md` as the one gate in this module that's page-local, not hook-derived, and why.
+- No "Approve/Reject" UI built yet — correctly out of scope, that's Phase C. Confirmed live anyway (ahead of schedule, while re-verifying the approval endpoint's shape for `architecture.md`'s Phase C section) that `IsHeadOfFinance` still 403s a non-Finance direct POST.
+
+**Manual test pass (RULES.md §5):** reused the Phase A dev tenant/users, added `admin1` (admin/none, not previously seeded — Phase A had covered owner/staff+finance/staff+hod/viewer but not the plain `admin` role) and two real branches (`DAR01` head office, `ZM01`) created live through the actual UI, not fixtures.
+- **List scoping**: owner1/admin1/finance1/hod1 all see both branches with real balance figures; viewer1 sees an empty list with the corrected "Nothing here yet." (no "create your first branch" — they can't). "+ New" shows for owner1/admin1/hod1 only (matches `isOwnerOrHOD`, confirmed finance1 does *not* see it despite seeing the full list — the `canViewAll` vs `canCreate` distinction working as designed).
+- **Detail + deposit flow, end to end, through the real UI**: as owner1, opened Dar HQ, submitted a 1,000 TZS deposit via the modal — branch balance stayed at 0 (Pending, correctly not yet applied), Transactions tab showed it as "Pending Approval". Then a second 500 TZS deposit, same branch, confirmed both rows appear independently. Daily Balances tab (TZS) correctly showed the closing balance for the one approved-elsewhere transaction from an earlier session.
+- **BranchPicker reusability** (phases.md's explicit requirement): mounted a second, independent instance temporarily on the Branches list page (outside the transfer modal's usage), selected a value, confirmed it updates its own state correctly with no cross-instance interference — removed after verification, not part of the final diff.
+- `npx tsc --noEmit` and `npm run build`: both clean.
+
+**Hazard discovered mid-phase — cross-session backend state (not a code defect, needs the user's attention):** `freightbase-backend` is being worked on concurrently by a separate session (the backend program's own master build order — Module 6 Fuel Management landed while this phase was in progress). That session's `git checkout` back to `code-migrations` silently reverted the working directory away from `module/01-accounts-branches/phase-a-frontend-fix`, taking the Phase A archetype fix out of the live dev server's served code without this session doing anything to it. The fix itself is **not lost** — it's safely committed as `b52c10b` on `freightbase-backend`'s `module/01-accounts-branches/phase-a-frontend-fix` branch — but it is **not currently on `code-migrations`** (or wherever that repo's integration branch ends up). This session deliberately did not force a checkout back or attempt a merge, since the other session's working tree could have been mid-edit and a git operation from here risked corrupting live, uncommitted work in a shared checkout. **Needs a human decision:** merge/cherry-pick `b52c10b` into whatever branch `freightbase-backend` consolidates onto. Until that happens, this frontend module's `/me/`, login, and handoff responses will lack `archetype` again for anyone running against that branch. This phase's own manual test results are believed unaffected — the finance1-specific tests that would have revealed the regression (full branch list requiring `archetype==="finance"`) passed correctly, and cross-checking the timeline (git reflog) shows the other session's checkout happened after those tests ran, not before.
+
+**Next steps:** Phase C (transaction approval UI) is next per `phases.md`'s own dependency chain (needs Phase B's branch detail + transactions tab, which now exist) and the program's master build order — but per `RULES.md` §1, re-verify the backend hazard above is resolved (or at least understood) before trusting archetype-dependent behavior again at the start of that phase.
+
+---
+
 ### 2026-08-09 — Initial audit and six-file scaffold
 
 **Who/what:** agent audit pass (frontend gap-closure program kickoff)

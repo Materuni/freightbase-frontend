@@ -51,7 +51,7 @@ The remaining 12 modules are flat files (`modules/NN-name.md`) pending just-in-t
 
 | # | Module | Status | Owner | Doc |
 |---|---|---|---|---|
-| 1 | Accounts, Branches & Team/Role UI | 🟡 Phase A done (2026-08-11) — permission hook + nav filtering; Phases B–E remain, backend now complete through Phase E | _unassigned_ | [modules/01-accounts-branches/](modules/01-accounts-branches/phases.md) |
+| 1 | Accounts, Branches & Team/Role UI | 🟡 Phases A–B done (2026-08-11) — permission hook, nav filtering, branch list/detail/picker/deposit-transfer; Phases C–E remain, backend now complete through Phase E | _unassigned_ | [modules/01-accounts-branches/](modules/01-accounts-branches/phases.md) |
 | 2 | Directory (Clients) UI | 🟡 Partial, thin | _unassigned_ | [modules/02-directory-clients.md](modules/02-directory-clients.md) |
 | 3 | Operations (Clearance) UI | 🟡 Partial, thin | _unassigned_ | [modules/03-operations-clearance.md](modules/03-operations-clearance.md) |
 | 4 | Fleet (Transportation) UI | 🔴 Thin — 1/19 Thosmamis screens ported | _unassigned_ | [modules/04-fleet-transportation.md](modules/04-fleet-transportation.md) |

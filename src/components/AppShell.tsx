@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import { workspaceUrlFromDomain, apexUrl } from "@/lib/tenant";
 import {
   IconGrid, IconUsers, IconTruck, IconLayers, IconFile, IconInvoice, IconFuel,
-  IconSearch, IconBell, IconChevronDown, IconCheck, IconCard, IconShield, IconCash, IconMail, IconReport,
+  IconSearch, IconBell, IconChevronDown, IconCheck, IconCard, IconShield, IconCash, IconMail, IconReport, IconBuilding,
 } from "@/components/icons";
 
 type Perm = ReturnType<typeof usePermissions.getState>;
@@ -28,6 +28,7 @@ interface NavEntry {
 const NAV: NavEntry[] = [
   { href: "/dashboard", label: "Dashboard", Icon: IconGrid },
   { href: "/clients", label: "Clients", Icon: IconUsers },
+  { href: "/branches", label: "Branches", Icon: IconBuilding },
   { href: "/vehicles", label: "Fleet", Icon: IconTruck },
   { href: "/trips", label: "Trips", Icon: IconLayers },
   { href: "/clearance", label: "Clearance", Icon: IconFile },
@@ -45,6 +46,7 @@ const NAV_TEAM: NavEntry[] = [
 
 const ROUTE_KEYWORDS: Record<string, string> = {
   client: "/clients", clients: "/clients",
+  branch: "/branches", branches: "/branches",
   fleet: "/vehicles", vehicle: "/vehicles", vehicles: "/vehicles", truck: "/vehicles",
   trip: "/trips", trips: "/trips",
   clearance: "/clearance", file: "/clearance", files: "/clearance",

@@ -38,7 +38,7 @@ export interface QuickFilter {
 
 export function ResourcePage({
   title, subtitle, endpoint, columns, formFields, rowAction, icon,
-  analytics, search, quickFilters,
+  analytics, search, quickFilters, canCreate = true,
 }: {
   title: string; subtitle: string; endpoint: string;
   columns: Column[]; formFields: FormField[]; rowAction?: RowAction;
@@ -49,6 +49,11 @@ export function ResourcePage({
   search?: { placeholder?: string };
   /** Renders as select dropdowns, each sent as ?<name>=<value> (server-side, via filterset_fields). */
   quickFilters?: QuickFilter[];
+  /** Hides the "+ New" button/modal for a role the backend wouldn't let create
+   * this resource anyway — a UX convenience, never the only enforcement
+   * (the backend's own create permission is the real boundary). Default true
+   * preserves every existing caller's behavior. */
+  canCreate?: boolean;
 }) {
   const [actionRow, setActionRow] = useState<any | null>(null);
   const [actionForm, setActionForm] = useState<Record<string, any>>({});
@@ -113,7 +118,7 @@ export function ResourcePage({
           <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">{icon && <span className="text-brand-500">{icon}</span>} {title}</h1>
           <p className="text-sm text-ink-500">{subtitle}</p>
         </div>
-        <Button onClick={() => { setForm({}); setFormError(null); setOpen(true); }}>+ New</Button>
+        {canCreate && <Button onClick={() => { setForm({}); setFormError(null); setOpen(true); }}>+ New</Button>}
       </div>
 
       {analytics && <div className="mb-6">{analytics}</div>}
@@ -158,7 +163,9 @@ export function ResourcePage({
               {error && <tr><td colSpan={columns.length} className="px-5 py-10 text-center text-red-500">{error}</td></tr>}
               {!loading && !error && items.length === 0 && (
                 <tr><td colSpan={columns.length} className="px-5 py-10 text-center text-ink-400">
-                  {filtersActive ? "Nothing matches your search/filters." : `Nothing here yet — create your first ${title.toLowerCase().replace(/s$/, "")}.`}
+                  {filtersActive ? "Nothing matches your search/filters."
+                    : canCreate ? `Nothing here yet — create your first ${title.toLowerCase().replace(/s$/, "")}.`
+                    : "Nothing here yet."}
                 </td></tr>
               )}
               {items.map((row: any) => (

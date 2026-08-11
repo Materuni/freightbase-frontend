@@ -35,3 +35,4 @@ export const IconCard = (p: any) => <I {...p}><rect x="2" y="5" width="20" heigh
 export const IconCash = (p: any) => <I {...p}><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="3" /><path d="M6 9v.01M18 15v.01" /></I>;
 export const IconMail = (p: any) => <I {...p}><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m2 6 10 7 10-7" /></I>;
 export const IconReport = (p: any) => <I {...p}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M9 13v4M12 11v6M15 15v2" /></I>;
+export const IconBuilding = (p: any) => <I {...p}><rect x="4" y="3" width="16" height="18" rx="1" /><path d="M9 8h1M14 8h1M9 12h1M14 12h1M9 16h1M14 16h1" /><path d="M10 21v-4h4v4" /></I>;

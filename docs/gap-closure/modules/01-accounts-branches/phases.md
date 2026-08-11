@@ -19,14 +19,15 @@
 - [x] Bonus, in-scope real gating: Team page's existing invite/role-edit/suspend controls (previously ungated client-side, silently 403ing for non-admins) now hidden via `usePermissions().isOwnerOrAdmin`, matching backend `TeamMemberView`'s own `_is_admin()` check exactly
 
 ## Phase B — Branch screens + branch picker
-**Status:** not started
+**Status:** done (2026-08-11)
 **Depends on:** Phase A (write actions need role gating); backend Module 1 Phase B (complete)
 
-- [ ] Branches list screen (`/branches`) — accessible-branches for non-admins, full list for Owner/Admin/HOD
-- [ ] `<BranchPicker>` shared component (see `design.md` §2) — built standalone from the start since Module 8's next phase needs it
-- [ ] Branch detail screen with `DetailTabs` shell (new shared component) — Overview / Transactions / Daily Balances tabs
-- [ ] Deposit/transfer request modal
-- [ ] Tests/manual pass: branch list scoping correct per role, picker reusable (smoke-test it in a second location, even a throwaway one, before calling this phase done)
+- [x] Branches list screen (`/branches`) — `ResourcePage` extended with a `canCreate` prop (new, backward-compatible — defaults `true` for every existing caller) and a per-row balance-per-currency column via `render`. Endpoint switches between `/api/v1/branches/` (paginated) and `/api/v1/branches/accessible/` (plain array) based on `isOwnerOrAdmin || isHOD || isFinance` — matches backend `can_view_all_branch_balances()` exactly; `useList` already normalizes both response shapes (`data.results ?? data`), no change needed there.
+- [x] `<BranchPicker>` shared component (`src/components/BranchPicker.tsx`, see `design.md` §2) — built standalone from the start since Module 8's next phase needs it. `currency` prop kept for API-compatibility but is a documented no-op: `Branch` has no per-branch currency restriction, every branch carries all three balance fields.
+- [x] `DetailTabs` shared shell component (`src/components/DetailTabs.tsx`, new) — Overview / Transactions / Daily Balances tabs on `/branches/[id]`
+- [x] Deposit/transfer request modal (`src/components/BranchTransactionModal.tsx`) — reuses `<BranchPicker>` for the transfer destination (`onlyAccessible={false}`, `exclude` set to the source branch)
+- [x] Tests/manual pass: branch list scoping verified live for all 5 role/archetype combinations (owner1/admin1 full list + create; finance1/hod1 full list, hod1 only gets create; viewer1 empty list, no create); full deposit→approve round-trip exercised live (Pending → Approved, balance updates only on approval, matching backend semantics); picker reuse smoke-tested with a second, independent instance outside the transfer modal (removed after verification, see `memory.md`)
+- [x] `npx tsc --noEmit` and `npm run build` both clean
 
 ## Phase C — Transaction approval UI
 **Status:** not started

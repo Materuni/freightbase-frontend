@@ -1,6 +1,6 @@
 # Module 1: Accounts, Branches & Team/Role UI — PRD
 
-**Status:** 🟡 Phase A done (permission hook + nav filtering) — Phases B–E not started
+**Status:** 🟡 Phases A–B done (permission hook + nav filtering; branch list/detail/picker/deposit-transfer) — Phases C–E not started
 **Last verified against live code:** 2026-08-11 — re-verified `git log` on both frontends since 2026-08-09 (no relevant `src/` changes), spot-checked `lib/auth.ts`/`AppShell.tsx` against this doc's claims (held), confirmed backend Module 1 now complete through Phase E (ahead of this doc's original A–C assumption), and confirmed live against a running backend that `/api/v1/auth/me/` needed an `archetype` fix (made, see `architecture.md`).
 **Depends on backend module:** Backend Module 1 (Accounts & Branches) — Phases A (role-permission layer) and B (Branch model + `accessible-branches`) are complete as of 2026-08-09; Phase C (transaction ledger) is complete; Phases D–E (Department/JobCategory, fuller auth, driver fields) are not started. This frontend module can build fully against Phases A–C today.
 
