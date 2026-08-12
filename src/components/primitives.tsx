@@ -1,5 +1,5 @@
 "use client";
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 export function Spinner({ className = "" }: { className?: string }) {
   return (
@@ -11,12 +11,13 @@ export function Spinner({ className = "" }: { className?: string }) {
 }
 
 export function Button({ variant = "primary", className = "", loading = false, disabled, children, ...props }:
-  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "subtle"; loading?: boolean }) {
+  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "subtle" | "danger"; loading?: boolean }) {
   const base = "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed";
   const variants = {
     primary: "brand-gradient text-white shadow-lg shadow-brand-600/25 hover:brightness-110",
     ghost: "border border-ink-200 bg-white text-ink-700 hover:bg-ink-50",
     subtle: "bg-brand-50 text-brand-700 hover:bg-brand-100",
+    danger: "bg-error-600 text-white shadow-lg shadow-error-600/20 hover:bg-error-700",
   } as const;
   return (
     <button className={`${base} ${variants[variant]} ${className}`} disabled={disabled || loading} {...props}>
@@ -26,26 +27,72 @@ export function Button({ variant = "primary", className = "", loading = false, d
   );
 }
 
-export function Field({ label, ...props }: InputHTMLAttributes<HTMLInputElement> & { label?: string }) {
+/** Small pill button for a table row action — replaces the ad-hoc
+ * `<button className="rounded-lg bg-brand-50 px-3 py-1.5...">` markup that
+ * used to be copy-pasted per page/module. */
+export function RowActionButton({ tone = "brand", className = "", children, ...props }:
+  ButtonHTMLAttributes<HTMLButtonElement> & { tone?: "brand" | "error" | "ink" }) {
+  const tones = {
+    brand: "bg-brand-50 text-brand-700 hover:bg-brand-100",
+    error: "bg-error-50 text-error-700 hover:bg-error-100",
+    ink: "bg-ink-100 text-ink-600 hover:bg-ink-200",
+  } as const;
+  return (
+    <button
+      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${tones[tone]} ${className}`}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
+const fieldBase =
+  "w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-ink-800 outline-none transition placeholder:text-ink-400 focus:ring-4";
+const fieldOk = "border-ink-200 focus:border-brand-500 focus:ring-brand-500/10";
+const fieldErr = "border-error-400 focus:border-error-500 focus:ring-error-500/10";
+
+export function Field({ label, hint, error, className = "", ...props }:
+  InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: string; error?: string }) {
   return (
     <label className="block">
       {label && <span className="mb-1.5 block text-sm font-medium text-ink-600">{label}</span>}
-      <input
-        className="w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 outline-none transition placeholder:text-ink-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10"
-        {...props}
-      />
+      <input className={`${fieldBase} ${error ? fieldErr : fieldOk} ${className}`} {...props} />
+      {error ? (
+        <span className="mt-1 block text-xs font-medium text-error-600">{error}</span>
+      ) : hint ? (
+        <span className="mt-1 block text-xs text-ink-400">{hint}</span>
+      ) : null}
     </label>
   );
 }
 
-export function Select({ label, children, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label?: string }) {
+export function TextArea({ label, hint, error, className = "", ...props }:
+  TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; hint?: string; error?: string }) {
   return (
     <label className="block">
       {label && <span className="mb-1.5 block text-sm font-medium text-ink-600">{label}</span>}
-      <select
-        className="w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10"
-        {...props}
-      >{children}</select>
+      <textarea className={`${fieldBase} resize-none ${error ? fieldErr : fieldOk} ${className}`} rows={3} {...props} />
+      {error ? (
+        <span className="mt-1 block text-xs font-medium text-error-600">{error}</span>
+      ) : hint ? (
+        <span className="mt-1 block text-xs text-ink-400">{hint}</span>
+      ) : null}
+    </label>
+  );
+}
+
+export function Select({ label, hint, error, children, className = "", ...props }:
+  SelectHTMLAttributes<HTMLSelectElement> & { label?: string; hint?: string; error?: string }) {
+  return (
+    <label className="block">
+      {label && <span className="mb-1.5 block text-sm font-medium text-ink-600">{label}</span>}
+      <select className={`${fieldBase} ${error ? fieldErr : fieldOk} ${className}`} {...props}>{children}</select>
+      {error ? (
+        <span className="mt-1 block text-xs font-medium text-error-600">{error}</span>
+      ) : hint ? (
+        <span className="mt-1 block text-xs text-ink-400">{hint}</span>
+      ) : null}
     </label>
   );
 }
@@ -54,17 +101,83 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
   return <div className={`card shadow-sm ${className}`}>{children}</div>;
 }
 
-const TONES: Record<string, string> = {
-  active: "bg-emerald-50 text-emerald-700", paid: "bg-emerald-50 text-emerald-700",
-  available: "bg-emerald-50 text-emerald-700", completed: "bg-emerald-50 text-emerald-700",
-  released: "bg-emerald-50 text-emerald-700", exited: "bg-emerald-50 text-emerald-700", approved: "bg-emerald-50 text-emerald-700", closed: "bg-emerald-50 text-emerald-700",
-  draft: "bg-ink-100 text-ink-600", planned: "bg-ink-100 text-ink-600", opened: "bg-ink-100 text-ink-600",
-  in_transit: "bg-brand-50 text-brand-700", on_trip: "bg-brand-50 text-brand-700", sent: "bg-brand-50 text-brand-700",
-  overdue: "bg-red-50 text-red-700", cancelled: "bg-red-50 text-red-700", rejected: "bg-red-50 text-red-700", past_due: "bg-red-50 text-red-700", failed: "bg-red-50 text-red-700",
-  requested: "bg-amber-50 text-amber-700", pending: "bg-amber-50 text-amber-700", high: "bg-amber-50 text-amber-700",
-  trialing: "bg-amber-50 text-amber-700", limited: "bg-amber-50 text-amber-700",
+/** Small labelled key/value block reused in detail-page summary grids
+ * (request/branch/trip detail headers) — pulled out so every module's
+ * detail page renders these identically instead of hand-rolling the
+ * `<div className="text-xs text-ink-400">…` pair per field each time. */
+export function SummaryItem({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <div className="text-xs font-medium text-ink-400">{label}</div>
+      <div className="mt-0.5 text-sm font-semibold text-ink-800">{children}</div>
+    </div>
+  );
+}
+
+/** Circular initials avatar for a username — reused wherever a person is
+ * referenced in a table row or detail header (requester, approver, payer). */
+export function Avatar({ name, size = "sm" }: { name: string; size?: "sm" | "md" }) {
+  const initials = (name || "?").trim().slice(0, 2).toUpperCase();
+  const cls = size === "md" ? "h-9 w-9 text-sm" : "h-7 w-7 text-[11px]";
+  return (
+    <span className={`grid ${cls} shrink-0 place-items-center rounded-full bg-brand-100 font-bold text-brand-700`}>
+      {initials}
+    </span>
+  );
+}
+
+/** Small inline tag for a boolean classification flag on a row (e.g. a cash
+ * request's Office/File/Trip/IOU flags) — deliberately quieter than Badge,
+ * which is reserved for the row's primary status. */
+export function Tag({ children, tone = "ink" }: { children: ReactNode; tone?: "ink" | "brand" | "warning" }) {
+  const tones = {
+    ink: "bg-ink-100 text-ink-600",
+    brand: "bg-brand-50 text-brand-700",
+    warning: "bg-warning-50 text-warning-700",
+  } as const;
+  return <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-semibold ${tones[tone]}`}>{children}</span>;
+}
+
+const TONES: Record<string, { cls: string; dot: string }> = {
+  // success
+  active: { cls: "bg-success-50 text-success-700", dot: "bg-success-500" },
+  paid: { cls: "bg-success-50 text-success-700", dot: "bg-success-500" },
+  available: { cls: "bg-success-50 text-success-700", dot: "bg-success-500" },
+  completed: { cls: "bg-success-50 text-success-700", dot: "bg-success-500" },
+  released: { cls: "bg-success-50 text-success-700", dot: "bg-success-500" },
+  exited: { cls: "bg-success-50 text-success-700", dot: "bg-success-500" },
+  approved: { cls: "bg-success-50 text-success-700", dot: "bg-success-500" },
+  closed: { cls: "bg-success-50 text-success-700", dot: "bg-success-500" },
+  // neutral
+  draft: { cls: "bg-ink-100 text-ink-600", dot: "bg-ink-400" },
+  planned: { cls: "bg-ink-100 text-ink-600", dot: "bg-ink-400" },
+  opened: { cls: "bg-ink-100 text-ink-600", dot: "bg-ink-400" },
+  not_paid: { cls: "bg-ink-100 text-ink-600", dot: "bg-ink-400" },
+  // brand / in progress
+  in_transit: { cls: "bg-brand-50 text-brand-700", dot: "bg-brand-500" },
+  on_trip: { cls: "bg-brand-50 text-brand-700", dot: "bg-brand-500" },
+  sent: { cls: "bg-brand-50 text-brand-700", dot: "bg-brand-500" },
+  // error
+  overdue: { cls: "bg-error-50 text-error-700", dot: "bg-error-500" },
+  cancelled: { cls: "bg-error-50 text-error-700", dot: "bg-error-500" },
+  rejected: { cls: "bg-error-50 text-error-700", dot: "bg-error-500" },
+  past_due: { cls: "bg-error-50 text-error-700", dot: "bg-error-500" },
+  failed: { cls: "bg-error-50 text-error-700", dot: "bg-error-500" },
+  // warning
+  requested: { cls: "bg-warning-50 text-warning-700", dot: "bg-warning-500" },
+  pending: { cls: "bg-warning-50 text-warning-700", dot: "bg-warning-500" },
+  high: { cls: "bg-warning-50 text-warning-700", dot: "bg-warning-500" },
+  urgent: { cls: "bg-warning-50 text-warning-700", dot: "bg-warning-500" },
+  trialing: { cls: "bg-warning-50 text-warning-700", dot: "bg-warning-500" },
+  limited: { cls: "bg-warning-50 text-warning-700", dot: "bg-warning-500" },
+  partially_paid: { cls: "bg-warning-50 text-warning-700", dot: "bg-warning-500" },
 };
 export function Badge({ value }: { value: string }) {
-  const tone = TONES[value] ?? "bg-brand-50 text-brand-700";
-  return <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${tone}`}>{String(value).replace(/_/g, " ")}</span>;
+  const tone = TONES[value] ?? { cls: "bg-brand-50 text-brand-700", dot: "bg-brand-500" };
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${tone.cls}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
+      {String(value).replace(/_/g, " ")}
+    </span>
+  );
 }

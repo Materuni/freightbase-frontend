@@ -58,7 +58,7 @@ The remaining 12 modules are flat files (`modules/NN-name.md`) pending just-in-t
 | 5 | Finance (Payroll) UI | 🔴 Not started | _unassigned_ | [modules/05-finance-payroll.md](modules/05-finance-payroll.md) |
 | 6 | Fuel Management UI | 🔴 Thin — 1/10 Thosmamis screens ported | _unassigned_ | [modules/06-fuel-management.md](modules/06-fuel-management.md) |
 | 7 | Bond UI | 🟡 Partial, thin | _unassigned_ | [modules/07-bond.md](modules/07-bond.md) |
-| 8 | Cash Management UI | 🟡 Partial — single-level approve/pay only, no bulk/insights | _unassigned_ | [modules/08-cash-management.md](modules/08-cash-management.md) |
+| 8 | Cash Management UI | 🟡 Redesigned (2026-08-12) — bulk-pay, level-aware approve/reject, pay w/ live affordability check, cancel-payment all built against the real backend API; insights dashboard still missing; **not yet verified in a live browser** (sandbox couldn't run `next build`) | _unassigned_ | [modules/08-cash-management.md](modules/08-cash-management.md) |
 | 9 | Letters UI | 🟡 Partial, closest to parity | _unassigned_ | [modules/09-letters.md](modules/09-letters.md) |
 | 10 | Notifications UI | 🔴 Dropdown only, no inbox/preferences page | _unassigned_ | [modules/10-notifications.md](modules/10-notifications.md) |
 | 11 | Documents UI | 🟡 Partial — upload/list panel only | _unassigned_ | [modules/11-documents.md](modules/11-documents.md) |

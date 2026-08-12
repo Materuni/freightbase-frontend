@@ -5,7 +5,7 @@ import { Donut } from "@/components/charts";
 export interface StatTile { label: string; value: string | number; tone?: "brand" | "accent" | "navy" | "success" }
 
 const TONE_CLS: Record<string, string> = {
-  brand: "text-brand-600", accent: "text-accent-600", navy: "text-navy-600", success: "text-emerald-600",
+  brand: "text-brand-600", accent: "text-accent-600", navy: "text-navy-600", success: "text-success-600",
 };
 
 /** The stat-row + optional donut every feature list page renders at the
