@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { Button, Card, Badge, Field, Select } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
@@ -15,6 +16,7 @@ interface Letter {
 interface Lookup { id: string; name: string }
 
 export default function Letters() {
+  const searchParams = useSearchParams();
   const [items, setItems] = useState<Letter[]>([]);
   const [orgs, setOrgs] = useState<Lookup[]>([]);
   const [categories, setCategories] = useState<Lookup[]>([]);
@@ -25,6 +27,12 @@ export default function Letters() {
   const [actionErr, setActionErr] = useState<string | null>(null);
   const [rejectRow, setRejectRow] = useState<Letter | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+
+  useEffect(() => {
+    // Deep-link support for the sidebar's "Create Letter" subItem.
+    if (searchParams.get("action") === "create") setOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const { data: analytics, loading: analyticsLoading } = useAnalytics();
   const [searchInput, setSearchInput] = useState("");

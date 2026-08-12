@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { useList } from "@/lib/useList";
 import { Button, Card, Badge, Field, Select } from "@/components/primitives";
@@ -89,10 +90,19 @@ export function ResourcePage({
   const filtersActive = !!searchQuery || Object.values(filterValues).some(Boolean);
 
   const { items, loading, error, reload } = useList(queryEndpoint);
+  const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Record<string, any>>({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Deep-link support for sidebar "Create X" subItems (?action=create) —
+    // never opens for a role that can't create, so a stale/shared link
+    // never bypasses the same gate the button itself respects.
+    if (canCreate && searchParams.get("action") === "create") setOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -159,7 +169,16 @@ export function ResourcePage({
               </tr>
             </thead>
             <tbody>
-              {loading && <tr><td colSpan={columns.length} className="px-5 py-10 text-center text-ink-400">Loading…</td></tr>}
+              {loading && Array.from({ length: 5 }).map((_, i) => (
+                <tr key={`skeleton-${i}`} className="border-b border-ink-100 last:border-0">
+                  {columns.map((c) => (
+                    <td key={c.key} className="px-5 py-3.5">
+                      <div className="h-4 w-full max-w-32 animate-pulse rounded bg-ink-100" />
+                    </td>
+                  ))}
+                  {rowAction && <td className="px-5 py-3.5" />}
+                </tr>
+              ))}
               {error && <tr><td colSpan={columns.length} className="px-5 py-10 text-center text-red-500">{error}</td></tr>}
               {!loading && !error && items.length === 0 && (
                 <tr><td colSpan={columns.length} className="px-5 py-10 text-center text-ink-400">
@@ -203,7 +222,7 @@ export function ResourcePage({
           {formError && <p className="text-sm text-red-600">{formError}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Create"}</Button>
+            <Button type="submit" loading={saving}>Create</Button>
           </div>
         </form>
       </Modal>
@@ -217,7 +236,7 @@ export function ResourcePage({
             {actionError && <p className="text-sm text-red-600">{actionError}</p>}
             <div className="flex justify-end gap-3 pt-2">
               <Button type="button" variant="ghost" onClick={() => setActionRow(null)}>Cancel</Button>
-              <Button type="submit" disabled={actionSaving}>{actionSaving ? "Saving…" : "Confirm"}</Button>
+              <Button type="submit" loading={actionSaving}>Confirm</Button>
             </div>
           </form>
         </Modal>

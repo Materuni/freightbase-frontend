@@ -1,15 +1,29 @@
 "use client";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 
-export function Button({ variant = "primary", className = "", ...props }:
-  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "subtle" }) {
+export function Spinner({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`animate-spin ${className}`}>
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" opacity="0.25" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function Button({ variant = "primary", className = "", loading = false, disabled, children, ...props }:
+  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "subtle"; loading?: boolean }) {
   const base = "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed";
   const variants = {
     primary: "brand-gradient text-white shadow-lg shadow-brand-600/25 hover:brightness-110",
     ghost: "border border-ink-200 bg-white text-ink-700 hover:bg-ink-50",
     subtle: "bg-brand-50 text-brand-700 hover:bg-brand-100",
   } as const;
-  return <button className={`${base} ${variants[variant]} ${className}`} {...props} />;
+  return (
+    <button className={`${base} ${variants[variant]} ${className}`} disabled={disabled || loading} {...props}>
+      {loading && <Spinner className="h-4 w-4" />}
+      {children}
+    </button>
+  );
 }
 
 export function Field({ label, ...props }: InputHTMLAttributes<HTMLInputElement> & { label?: string }) {

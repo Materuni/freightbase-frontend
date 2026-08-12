@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { Button, Card, Badge, Field, Select } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
@@ -16,6 +17,7 @@ interface CashReq {
 interface Lookup { id: string; name: string }
 
 export default function CashRequests() {
+  const searchParams = useSearchParams();
   const [items, setItems] = useState<CashReq[]>([]);
   const [categories, setCategories] = useState<Lookup[]>([]);
   const [providers, setProviders] = useState<Lookup[]>([]);
@@ -23,6 +25,12 @@ export default function CashRequests() {
   const [form, setForm] = useState({ description: "", category: "", service_provider: "", amount_requested: "", urgency: "normal", preferred_payment_method: "cash" });
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Deep-link support for the sidebar's "Create Request" subItem.
+    if (searchParams.get("action") === "create") setOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [actionRow, setActionRow] = useState<CashReq | null>(null);
   const [actionKind, setActionKind] = useState<"approve" | "record_payment" | null>(null);

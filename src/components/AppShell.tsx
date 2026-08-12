@@ -13,30 +13,80 @@ import {
 
 type Perm = ReturnType<typeof usePermissions.getState>;
 
-interface NavEntry {
+interface SubNavEntry {
   href: string;
+  label: string;
+  /** Optional gate, same contract as NavEntry.require — checked before this
+   * subItem renders. Only set where a real backend permission rule already
+   * exists for this specific action (e.g. Branches' "Create Branch" mirrors
+   * IsOwnerOrHOD) — never invented defensively for a module with no
+   * built-out permission rule yet. */
+  require?: (p: Perm) => boolean;
+}
+
+interface NavEntry {
+  /** Absent when subItems are present — matches Thosmamis's AppSidebar.tsx
+   * pattern: a parent with subItems is a toggle-only button, never itself a
+   * link, so there's no ambiguity between "navigate" and "expand" on one
+   * click target. The first subItem carries the module's main destination. */
+  href?: string;
   label: string;
   Icon: typeof IconGrid;
   /** Optional gate — item is hidden (not disabled) when this returns false.
-   * No current item sets one: every module's list-level route today is open
-   * to any active tenant member (verified against the live backend
-   * permission classes, see this module's memory.md 2026-08-11 entry) —
-   * this is the plumbing every future module's nav entry hooks into. */
+   * No current top-level item sets one: every module's list-level route
+   * today is open to any active tenant member (verified against the live
+   * backend permission classes, see Module 1's memory.md 2026-08-11 entry). */
   require?: (p: Perm) => boolean;
+  subItems?: SubNavEntry[];
 }
 
 const NAV: NavEntry[] = [
   { href: "/dashboard", label: "Dashboard", Icon: IconGrid },
-  { href: "/clients", label: "Clients", Icon: IconUsers },
-  { href: "/branches", label: "Branches", Icon: IconBuilding },
-  { href: "/vehicles", label: "Fleet", Icon: IconTruck },
-  { href: "/trips", label: "Trips", Icon: IconLayers },
-  { href: "/clearance", label: "Clearance", Icon: IconFile },
-  { href: "/bond", label: "Bond", Icon: IconShield },
-  { href: "/cash", label: "Cash", Icon: IconCash },
-  { href: "/letters", label: "Letters", Icon: IconMail },
-  { href: "/invoices", label: "Invoices", Icon: IconInvoice },
-  { href: "/fuel", label: "Fuel", Icon: IconFuel },
+  { label: "Clients", Icon: IconUsers, subItems: [
+    { href: "/clients", label: "All Clients" },
+    { href: "/clients?action=create", label: "Create Client" },
+  ] },
+  { label: "Branches", Icon: IconBuilding, subItems: [
+    { href: "/branches", label: "All Branches" },
+    { href: "/branches?action=create", label: "Create Branch", require: (p) => p.isOwnerOrHOD },
+  ] },
+  { label: "Fleet", Icon: IconTruck, subItems: [
+    { href: "/vehicles", label: "All Vehicles" },
+    { href: "/vehicles?action=create", label: "Create Vehicle" },
+  ] },
+  { label: "Trips", Icon: IconLayers, subItems: [
+    { href: "/trips", label: "All Trips" },
+    { href: "/trips?action=create", label: "Create Trip" },
+  ] },
+  { label: "Clearance", Icon: IconFile, subItems: [
+    { href: "/clearance", label: "All Files" },
+    { href: "/clearance?action=create", label: "Create File" },
+    { href: "/clearance/workflow-types", label: "Workflow Types" },
+  ] },
+  { label: "Bond", Icon: IconShield, subItems: [
+    { href: "/bond", label: "In-Bond Files" },
+    { href: "/bond?action=create", label: "Create File" },
+    { href: "/bond/accounts", label: "Bond Accounts" },
+  ] },
+  { label: "Cash", Icon: IconCash, subItems: [
+    { href: "/cash", label: "All Requests" },
+    { href: "/cash?action=create", label: "Create Request" },
+    { href: "/cash/deposits", label: "Container Deposits" },
+    { href: "/cash/lookups", label: "Categories & Lookups" },
+  ] },
+  { label: "Letters", Icon: IconMail, subItems: [
+    { href: "/letters", label: "All Letters" },
+    { href: "/letters?action=create", label: "Create Letter" },
+    { href: "/letters/organizations", label: "Organizations" },
+  ] },
+  { label: "Invoices", Icon: IconInvoice, subItems: [
+    { href: "/invoices", label: "All Invoices" },
+    { href: "/invoices?action=create", label: "Create Invoice" },
+  ] },
+  { label: "Fuel", Icon: IconFuel, subItems: [
+    { href: "/fuel", label: "All Orders" },
+    { href: "/fuel?action=create", label: "Create Order" },
+  ] },
   { href: "/reports", label: "Reports", Icon: IconReport },
 ];
 const NAV_TEAM: NavEntry[] = [
@@ -70,6 +120,84 @@ function timeAgo(iso: string) {
   const hours = Math.round(mins / 60);
   if (hours < 24) return `${hours}h ago`;
   return `${Math.round(hours / 24)}d ago`;
+}
+
+/** A subItem's href, stripped of its ?query — active-highlighting compares
+ * pathname only, so "All X" and "Create X" (same path, different query)
+ * tint together while on that module. Deliberate simplification: avoids
+ * needing useSearchParams() in a component every authenticated page's
+ * layout renders, which would force the whole (app) route group off static
+ * rendering for a cosmetic distinction. */
+function hrefPath(href: string) {
+  return href.split("?")[0];
+}
+
+/**
+ * Renders one nav section's items, with Thosmamis AppSidebar.tsx's
+ * expand/collapse interaction (toggle-button parent, chevron rotation,
+ * animated-height submenu, auto-expand on active subroute) adapted to
+ * Freightbase's simpler always-full-width sidebar (no collapsed/icon-only
+ * responsive mode, so none of Thosmamis's isExpanded/isHovered label-hiding
+ * logic is needed).
+ */
+function NavList({ items, perm, path }: { items: NavEntry[]; perm: Perm; path: string }) {
+  const [openLabel, setOpenLabel] = useState<string | null>(null);
+
+  useEffect(() => {
+    const match = items.find((n) =>
+      n.subItems?.some((s) => path === hrefPath(s.href) || path.startsWith(`${hrefPath(s.href)}/`))
+    );
+    setOpenLabel(match ? match.label : null);
+  }, [path, items]);
+
+  return (
+    <>
+      {items.filter((n) => !n.require || n.require(perm)).map((n) => {
+        if (n.subItems) {
+          const visibleSubItems = n.subItems.filter((s) => !s.require || s.require(perm));
+          if (visibleSubItems.length === 0) return null;
+          const groupActive = visibleSubItems.some((s) => path === hrefPath(s.href) || path.startsWith(`${hrefPath(s.href)}/`));
+          const open = openLabel === n.label;
+          return (
+            <div key={n.label}>
+              <button type="button" onClick={() => setOpenLabel(open ? null : n.label)}
+                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                  groupActive ? "bg-brand-50 text-brand-700" : "text-ink-500 hover:bg-ink-50 hover:text-ink-800"}`}>
+                <n.Icon className={`h-[18px] w-[18px] ${groupActive ? "text-brand-600" : "text-ink-400"}`} />
+                <span className="flex-1 text-left">{n.label}</span>
+                <IconChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""} ${groupActive ? "text-brand-600" : "text-ink-400"}`} />
+              </button>
+              <div className="overflow-hidden transition-all duration-200" style={{ maxHeight: open ? visibleSubItems.length * 40 + 8 : 0 }}>
+                <div className="ml-[22px] mt-1 space-y-0.5 border-l border-ink-100 pl-4">
+                  {visibleSubItems.map((s) => {
+                    const subActive = path === hrefPath(s.href) || path.startsWith(`${hrefPath(s.href)}/`);
+                    return (
+                      <Link key={s.href} href={s.href}
+                        className={`block rounded-lg px-2.5 py-1.5 text-sm transition ${
+                          subActive ? "font-semibold text-brand-700" : "text-ink-500 hover:text-ink-800"}`}>
+                        {s.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        if (!n.href) return null;
+        const active = path === n.href || path.startsWith(`${n.href}/`);
+        return (
+          <Link key={n.href} href={n.href}
+            className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+              active ? "bg-brand-50 text-brand-700" : "text-ink-500 hover:bg-ink-50 hover:text-ink-800"}`}>
+            <n.Icon className={`h-[18px] w-[18px] ${active ? "text-brand-600" : "text-ink-400"}`} />
+            {n.label}
+          </Link>
+        );
+      })}
+    </>
+  );
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -164,33 +292,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div>
             <div className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-ink-400">Menu</div>
             <div className="space-y-1">
-              {NAV.filter((n) => !n.require || n.require(perm)).map((n) => {
-                const active = path === n.href || path.startsWith(`${n.href}/`);
-                return (
-                  <Link key={n.href} href={n.href}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                      active ? "bg-brand-50 text-brand-700" : "text-ink-500 hover:bg-ink-50 hover:text-ink-800"}`}>
-                    <n.Icon className={`h-[18px] w-[18px] ${active ? "text-brand-600" : "text-ink-400"}`} />
-                    {n.label}
-                  </Link>
-                );
-              })}
+              <NavList items={NAV} perm={perm} path={path} />
             </div>
           </div>
           <div>
             <div className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-ink-400">Organization</div>
             <div className="space-y-1">
-              {NAV_TEAM.filter((n) => !n.require || n.require(perm)).map((n) => {
-                const active = path === n.href || path.startsWith(`${n.href}/`);
-                return (
-                  <Link key={n.href} href={n.href}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                      active ? "bg-brand-50 text-brand-700" : "text-ink-500 hover:bg-ink-50 hover:text-ink-800"}`}>
-                    <n.Icon className={`h-[18px] w-[18px] ${active ? "text-brand-600" : "text-ink-400"}`} />
-                    {n.label}
-                  </Link>
-                );
-              })}
+              <NavList items={NAV_TEAM} perm={perm} path={path} />
             </div>
           </div>
         </nav>
