@@ -1,10 +1,13 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 export interface DetailTab {
   key: string;
   label: string;
-  content: React.ReactNode;
+  /** Pre-built content — all tabs using this mount immediately when the parent renders. */
+  content?: ReactNode;
+  /** Lazy factory — only the active tab is mounted. Prefer for heavy tab panels. */
+  render?: () => ReactNode;
   /** Hide the tab entirely for a role that shouldn't see it (e.g. a
    * pending-approvals tab visible to Head-of-Finance archetype only). */
   hidden?: boolean;
@@ -38,7 +41,7 @@ export function DetailTabs({ tabs, defaultTab }: { tabs: DetailTab[]; defaultTab
           </button>
         ))}
       </div>
-      {activeTab?.content}
+      {activeTab?.render ? activeTab.render() : activeTab?.content}
     </div>
   );
 }

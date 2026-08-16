@@ -1,0 +1,29 @@
+import { AxiosResponse } from "axios";
+import { api } from "@/lib/api";
+
+type ListPage<T> = { results?: T[]; next?: string | null };
+
+function nextPath(rawNext: string): string {
+  if (rawNext.startsWith("http")) {
+    const u = new URL(rawNext);
+    return `${u.pathname}${u.search}`;
+  }
+  return rawNext;
+}
+
+/** Walk cursor-paginated list endpoints until every page is loaded. */
+export async function fetchAllListItems<T>(path: string): Promise<T[]> {
+  const items: T[] = [];
+  let url: string | null = path;
+  while (url) {
+    const response: AxiosResponse<ListPage<T> | T[]> = await api.get(url);
+    const body = response.data;
+    if (Array.isArray(body)) {
+      items.push(...body);
+      break;
+    }
+    items.push(...(body.results ?? []));
+    url = body.next ? nextPath(body.next) : null;
+  }
+  return items;
+}

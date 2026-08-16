@@ -30,13 +30,13 @@
 - [x] `npx tsc --noEmit` and `npm run build` both clean
 
 ## Phase C — Transaction approval UI
-**Status:** not started
+**Status:** done (2026-08-13)
 **Depends on:** Phase B; backend Module 1 Phase C (complete)
 
-- [ ] Pending-transactions sub-list on Branch detail, visible to Head-of-Finance-archetype users
-- [ ] Approve/Reject actions with amount/notes fields, wired to `/api/v1/branch-transactions/<id>/approve/` and `/reject/`
-- [ ] Insufficient-balance and destination-invalid error states surfaced specifically, not genericized (see `design.md` §3)
-- [ ] CSV export button on Transactions tab
+- [x] Pending-transactions sub-list on Branch detail, visible to Head-of-Finance-archetype users
+- [x] Approve/Reject actions with amount/notes fields, wired to `/api/v1/branch-transactions/<id>/approve/` and `/reject/`
+- [x] Insufficient-balance and destination-invalid error states surfaced specifically, not genericized (see `design.md` §3)
+- [x] CSV export button on Transactions tab
 - [ ] Tests/manual pass: approve/reject only renders for correct archetype; a direct API call from a non-Finance session still 403s (defense-in-depth check, not assumed)
 
 ## Phase D — Team/role management upgrade

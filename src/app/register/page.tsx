@@ -25,7 +25,7 @@ type SubStatus = "idle" | "checking" | "available" | "taken";
 
 export default function RegisterPage() {
   const [plans, setPlans] = useState<Plan[]>([]);
-  const [f, setF] = useState({ company_name: "", subdomain: "", plan_code: "", admin_username: "", admin_email: "", admin_password: "" });
+  const [f, setF] = useState({ company_name: "", subdomain: "", plan_code: "", admin_first_name: "", admin_last_name: "", admin_email: "", admin_password: "" });
   const [subEdited, setSubEdited] = useState(false);
   const [subStatus, setSubStatus] = useState<SubStatus>("idle");
   const [subReason, setSubReason] = useState("");
@@ -185,9 +185,10 @@ export default function RegisterPage() {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Admin username" value={f.admin_username} onChange={(e) => setF({ ...f, admin_username: e.target.value })} required />
-          <Field label="Admin email" type="email" value={f.admin_email} onChange={(e) => setF({ ...f, admin_email: e.target.value })} required />
+          <Field label="First name" value={f.admin_first_name} onChange={(e) => setF({ ...f, admin_first_name: e.target.value })} required />
+          <Field label="Last name" value={f.admin_last_name} onChange={(e) => setF({ ...f, admin_last_name: e.target.value })} required />
         </div>
+        <Field label="Admin email" type="email" value={f.admin_email} onChange={(e) => setF({ ...f, admin_email: e.target.value })} required />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Password" type="password" value={f.admin_password} onChange={(e) => setF({ ...f, admin_password: e.target.value })} required minLength={8} />
           <Field label="Confirm password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={8} />

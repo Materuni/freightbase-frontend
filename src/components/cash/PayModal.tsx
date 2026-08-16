@@ -3,8 +3,11 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Button, Field, TextArea, Select, SummaryItem } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
+import { ConfirmModal } from "@/components/cash/ConfirmModal";
+import { useList } from "@/lib/useList";
 import { BranchPicker } from "@/components/BranchPicker";
 import { IconCash } from "@/components/icons";
+import { paymentMethodLabel } from "./formatters";
 import { money } from "./money";
 import type { CashRequest } from "./types";
 
@@ -25,15 +28,6 @@ interface Precheck {
   skips_branch_balance_check?: boolean;
 }
 
-/**
- * Records a payment against an approved cash request — calls the real
- * POST /cash-requests/<id>/pay/ (the endpoint the previous UI's
- * `/record_payment/` call 404'd against; that path was never real). Adds a
- * live affordability check via GET .../validate-payment/, an advisory
- * endpoint the backend already has and Thosmamis has no equivalent of —
- * surfacing it here is a genuine improvement on the reference UI, not just
- * a port.
- */
 export function PayModal({
   open, onClose, request, onDone,
 }: {
@@ -48,10 +42,13 @@ export function PayModal({
   const [amount, setAmount] = useState("");
   const [charges, setCharges] = useState("");
   const [notes, setNotes] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [precheck, setPrecheck] = useState<Precheck | null>(null);
   const [checking, setChecking] = useState(false);
+
+  const { items: branches } = useList<{ id: string; name: string; branch_code: string }>("/api/v1/branches/");
 
   useEffect(() => {
     if (open && request) {
@@ -60,16 +57,13 @@ export function PayModal({
       setAmount(String(remaining > 0 ? remaining : ""));
       setCharges("");
       setNotes("");
+      setConfirmOpen(false);
       setError(null);
       setPrecheck(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, request?.id]);
 
-  // Live affordability check — debounced, advisory only (see backend
-  // validate-payment docstring: the balance can move between this GET and
-  // the real POST, so the pay() call below still handles InsufficientBalance
-  // itself; this is UX, not the enforcement).
   useEffect(() => {
     if (!open || !request) return;
     const t = setTimeout(async () => {
@@ -92,14 +86,25 @@ export function PayModal({
 
   if (!request) return null;
 
-  async function submit(e: React.FormEvent) {
+  function closeAll() {
+    setConfirmOpen(false);
+    onClose();
+  }
+
+  function requestConfirm(e: React.FormEvent) {
     e.preventDefault();
+    setError(null);
+    setConfirmOpen(true);
+  }
+
+  async function submitPayment() {
     setSaving(true);
     setError(null);
     try {
       await api.post(`/api/v1/cash-requests/${request!.id}/pay/`, {
         branch, payment_method: method, amount, transaction_charges: charges || undefined, notes,
       });
+      setConfirmOpen(false);
       onDone();
       onClose();
     } catch (err: any) {
@@ -109,6 +114,7 @@ export function PayModal({
       } else {
         setError(d?.detail ?? "Payment failed.");
       }
+      setConfirmOpen(false);
     } finally {
       setSaving(false);
     }
@@ -116,64 +122,86 @@ export function PayModal({
 
   const showPrecheckBanner = precheck && precheck.can_process === false;
   const showPrecheckOk = precheck && precheck.can_process === true && !checking;
+  const branchLabel = branches.find((b) => b.id === branch)?.name ?? "Selected branch";
 
   return (
-    <Modal open={open} onClose={onClose} title="Record payment" icon={<IconCash className="h-4 w-4" />}
-      subtitle={`Remaining balance: ${money(remaining, request.currency)}`}>
-      <form onSubmit={submit} className="space-y-5">
-        <div className="grid grid-cols-2 gap-4 rounded-xl bg-ink-50 p-4">
-          <SummaryItem label="Request">{request.request_number}</SummaryItem>
-          <SummaryItem label="Approved">{money(request.amount_approved, request.currency)}</SummaryItem>
-          <SummaryItem label="Already paid">{money(request.amount_paid, request.currency)}</SummaryItem>
-          <SummaryItem label="Remaining">{money(remaining, request.currency)}</SummaryItem>
-        </div>
-
-        <BranchPicker value={branch} onChange={setBranch} required label="Paying branch" />
-
-        <div className="grid grid-cols-2 gap-3">
-          <Select label="Payment method" value={method} onChange={(e) => setMethod(e.target.value)}>
-            {PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-          </Select>
-          <Field label={`Amount (${request.currency})`} type="number" step="0.01" min="0" max={remaining}
-            value={amount} onChange={(e) => setAmount(e.target.value)} required />
-        </div>
-
-        <Field label="Transaction charges (optional)" type="number" step="0.01" min="0" value={charges}
-          onChange={(e) => setCharges(e.target.value)} hint="Added on top of the amount when debiting the branch." />
-
-        {branch && (
-          <div className="text-xs">
-            {checking && <p className="text-ink-400">Checking branch balance…</p>}
-            {showPrecheckOk && (
-              <p className="rounded-lg bg-success-50 px-3 py-2 font-medium text-success-700">
-                {precheck!.reason}{precheck!.available_balance ? ` — available ${money(precheck!.available_balance, request.currency)}.` : ""}
-              </p>
-            )}
-            {showPrecheckBanner && (
-              <p className="rounded-lg bg-warning-50 px-3 py-2 font-medium text-warning-700">
-                {precheck!.reason}
-                {precheck!.max_payable_amount && Number(precheck!.max_payable_amount) > 0 && (
-                  <>
-                    {" "}
-                    <button type="button" onClick={() => setAmount(precheck!.max_payable_amount!)} className="underline">
-                      Pay max payable ({money(precheck!.max_payable_amount, request.currency)}) instead
-                    </button>
-                  </>
-                )}
-              </p>
-            )}
+    <>
+      <Modal open={open && !confirmOpen} onClose={closeAll} title="Record payment" icon={<IconCash className="h-4 w-4" />}
+        subtitle={`Remaining balance: ${money(remaining, request.currency)}`}>
+        <form onSubmit={requestConfirm} className="space-y-5">
+          <div className="grid grid-cols-2 gap-4 rounded-xl bg-ink-50 p-4">
+            <SummaryItem label="Request">{request.request_number}</SummaryItem>
+            <SummaryItem label="Approved">{money(request.amount_approved, request.currency)}</SummaryItem>
+            <SummaryItem label="Already paid">{money(request.amount_paid, request.currency)}</SummaryItem>
+            <SummaryItem label="Remaining">{money(remaining, request.currency)}</SummaryItem>
           </div>
-        )}
 
-        <TextArea label="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
+          <BranchPicker value={branch} onChange={setBranch} required label="Paying branch" />
 
-        {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>}
+          <div className="grid grid-cols-2 gap-3">
+            <Select label="Payment method" value={method} onChange={(e) => setMethod(e.target.value)}>
+              {PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+            </Select>
+            <Field label={`Amount (${request.currency})`} type="number" step="0.01" min="0" max={remaining}
+              value={amount} onChange={(e) => setAmount(e.target.value)} required />
+          </div>
 
-        <div className="flex justify-end gap-3 border-t border-ink-100 pt-4">
-          <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button type="submit" loading={saving} disabled={!branch}>Confirm payment</Button>
+          <Field label="Transaction charges (optional)" type="number" step="0.01" min="0" value={charges}
+            onChange={(e) => setCharges(e.target.value)} hint="Added on top of the amount when debiting the branch." />
+
+          {branch && (
+            <div className="text-xs">
+              {checking && <p className="text-ink-400">Checking branch balance…</p>}
+              {showPrecheckOk && (
+                <p className="rounded-lg bg-success-50 px-3 py-2 font-medium text-success-700">
+                  {precheck!.reason}{precheck!.available_balance ? ` — available ${money(precheck!.available_balance, request.currency)}.` : ""}
+                </p>
+              )}
+              {showPrecheckBanner && (
+                <p className="rounded-lg bg-warning-50 px-3 py-2 font-medium text-warning-700">
+                  {precheck!.reason}
+                  {precheck!.max_payable_amount && Number(precheck!.max_payable_amount) > 0 && (
+                    <>
+                      {" "}
+                      <button type="button" onClick={() => setAmount(precheck!.max_payable_amount!)} className="underline">
+                        Pay max payable ({money(precheck!.max_payable_amount, request.currency)}) instead
+                      </button>
+                    </>
+                  )}
+                </p>
+              )}
+            </div>
+          )}
+
+          <TextArea label="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
+
+          {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>}
+
+          <div className="flex justify-end gap-3 border-t border-ink-100 pt-4">
+            <Button type="button" variant="ghost" onClick={closeAll}>Cancel</Button>
+            <Button type="submit" disabled={!branch}>Review payment</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmModal
+        open={open && confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={submitPayment}
+        title="Confirm payment"
+        subtitle={request.request_number}
+        confirmLabel="Process payment"
+        loading={saving}
+      >
+        <div className="mb-4 grid grid-cols-2 gap-3 rounded-xl bg-ink-50 p-4 text-sm">
+          <SummaryItem label="Branch">{branchLabel}</SummaryItem>
+          <SummaryItem label="Method">{paymentMethodLabel(method)}</SummaryItem>
+          <SummaryItem label="Amount">{money(amount || "0", request.currency)}</SummaryItem>
+          <SummaryItem label="Charges">{charges ? money(charges, request.currency) : "—"}</SummaryItem>
         </div>
-      </form>
-    </Modal>
+        {notes && <p className="mb-4 rounded-lg bg-ink-50 px-3 py-2 text-sm text-ink-700">{notes}</p>}
+        {error && <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>}
+      </ConfirmModal>
+    </>
   );
 }

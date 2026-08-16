@@ -10,9 +10,9 @@ import { IconFile } from "@/components/icons";
 
 interface Letter {
   id: string; reference_number: string; subject: string; content: string; sent_to_name: string;
-  category_name: string; language: string; approval_status: string; approved_by_username: string | null;
-  signed_by_username: string | null; rejection_reason: string; letter_date: string; sent_date: string | null;
-  created_by_username: string;
+  category_name: string; language: string; approval_status: string; approved_by_email: string | null;
+  signed_by_email: string | null; rejection_reason: string; letter_date: string; sent_date: string | null;
+  created_by_email: string;
 }
 
 export default function LetterDetail() {
@@ -60,12 +60,12 @@ export default function LetterDetail() {
           <div><div className="text-xs text-ink-400">Category</div><div className="text-sm font-medium text-ink-800">{letter.category_name}</div></div>
           <div><div className="text-xs text-ink-400">Language</div><div className="text-sm font-medium capitalize text-ink-800">{letter.language}</div></div>
           <div><div className="text-xs text-ink-400">Letter date</div><div className="text-sm font-medium text-ink-800">{letter.letter_date}</div></div>
-          <div><div className="text-xs text-ink-400">Created by</div><div className="text-sm font-medium text-ink-800">{letter.created_by_username}</div></div>
+          <div><div className="text-xs text-ink-400">Created by</div><div className="text-sm font-medium text-ink-800">{letter.created_by_email}</div></div>
         </div>
-        {(letter.approved_by_username || letter.signed_by_username || letter.sent_date) && (
+        {(letter.approved_by_email || letter.signed_by_email || letter.sent_date) && (
           <div className="mt-4 grid grid-cols-3 gap-4 border-t border-ink-100 pt-4 text-sm">
-            {letter.approved_by_username && <div><div className="text-xs text-ink-400">Approved by</div><div className="font-medium text-ink-800">{letter.approved_by_username}</div></div>}
-            {letter.signed_by_username && <div><div className="text-xs text-ink-400">Signed by</div><div className="font-medium text-ink-800">{letter.signed_by_username}</div></div>}
+            {letter.approved_by_email && <div><div className="text-xs text-ink-400">Approved by</div><div className="font-medium text-ink-800">{letter.approved_by_email}</div></div>}
+            {letter.signed_by_email && <div><div className="text-xs text-ink-400">Signed by</div><div className="font-medium text-ink-800">{letter.signed_by_email}</div></div>}
             {letter.sent_date && <div><div className="text-xs text-ink-400">Sent</div><div className="font-medium text-ink-800">{new Date(letter.sent_date).toLocaleString()}</div></div>}
           </div>
         )}

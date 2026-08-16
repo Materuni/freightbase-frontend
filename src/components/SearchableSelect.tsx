@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { IconSearch, IconChevronDown, IconCheck } from "@/components/icons";
 
@@ -13,43 +13,44 @@ interface SearchableSelectProps {
   label?: string;
   placeholder?: string;
   value: string;
-  /** Called with the chosen id and the full option (so callers can read its
-   * description/other fields without a second lookup). */
   onChange: (value: string, option?: SearchableOption) => void;
-  /** List endpoint — queried as `${endpoint}?search=<query>&page_size=20`
-   * plus any static `params`. Must return either an array or `{results:[]}`
-   * (both DRF shapes used across this backend). */
-  endpoint: string;
-  /** Maps one raw API item to a flat option. */
-  mapItem: (item: any) => SearchableOption;
-  /** Extra static query params, e.g. `{ ordering: "-created_at" }`. Falsy
-   * values are omitted, so this also works to conditionally add a filter. */
+  /** Remote list endpoint — omit when passing preloaded `options`. */
+  endpoint?: string;
+  mapItem?: (item: any) => SearchableOption;
+  /** Preloaded options — filtered client-side (categories, small lookups). */
+  options?: SearchableOption[];
+  loadingOptions?: boolean;
   params?: Record<string, string | number | undefined>;
   disabled?: boolean;
   error?: string;
   hint?: string;
   emptyHint?: string;
+  minSearchLength?: number;
 }
 
-/** Type-to-search combobox for linking a form field to a record from a
- * potentially large table (trips, clearance files, vehicles) — Thosmamis's
- * `SearchableSelect` pattern, ported since this codebase's own `BranchPicker`
- * only works because the branch list is always small. Loads a first page on
- * open (so there's something to see immediately) and re-queries the same
- * endpoint's `?search=` as the user types. */
+/** Type-to-search combobox — remote API search or local filter over preloaded options. */
 export function SearchableSelect({
-  label, placeholder = "Search…", value, onChange, endpoint, mapItem, params, disabled, error, hint, emptyHint,
+  label, placeholder = "Search…", value, onChange, endpoint, mapItem, options: staticOptions,
+  loadingOptions = false, params, disabled, error, hint, emptyHint, minSearchLength = 0,
 }: SearchableSelectProps) {
+  const isLocal = staticOptions !== undefined;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [options, setOptions] = useState<SearchableOption[]>([]);
+  const [remoteOptions, setRemoteOptions] = useState<SearchableOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<SearchableOption | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
 
-  // Reset the shown label if the caller clears `value` out from under us
-  // (e.g. switching request type resets the linked record).
-  useEffect(() => { if (!value) setSelected(null); }, [value]);
+  useEffect(() => {
+    if (!value) {
+      setSelected(null);
+      return;
+    }
+    if (isLocal) {
+      const found = staticOptions.find((o) => o.value === value);
+      if (found) setSelected(found);
+    }
+  }, [value, isLocal, staticOptions]);
 
   useEffect(() => {
     function onClickOutside(e: MouseEvent) {
@@ -60,24 +61,42 @@ export function SearchableSelect({
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (isLocal || !open || !endpoint || !mapItem) return;
+    const trimmed = query.trim();
+    if (minSearchLength > 0 && trimmed.length < minSearchLength) {
+      setRemoteOptions([]);
+      setLoading(false);
+      return;
+    }
     const t = setTimeout(() => {
       setLoading(true);
       const qp: Record<string, string> = { page_size: "20" };
-      if (query) qp.search = query;
+      if (trimmed) qp.search = trimmed;
       if (params) for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") qp[k] = String(v);
       api.get(endpoint, { params: qp })
         .then((r) => {
           const raw = r.data;
           const results = Array.isArray(raw) ? raw : (raw.results ?? []);
-          setOptions(results.map(mapItem));
+          setRemoteOptions(results.map(mapItem));
         })
-        .catch(() => setOptions([]))
+        .catch(() => setRemoteOptions([]))
         .finally(() => setLoading(false));
     }, 250);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, query, endpoint, JSON.stringify(params)]);
+  }, [isLocal, open, query, endpoint, mapItem, minSearchLength, JSON.stringify(params)]);
+
+  const filteredLocal = useMemo(() => {
+    if (!isLocal) return [];
+    const q = query.trim().toLowerCase();
+    if (!q) return staticOptions;
+    return staticOptions.filter((o) =>
+      o.label.toLowerCase().includes(q) || (o.description?.toLowerCase().includes(q) ?? false),
+    );
+  }, [isLocal, staticOptions, query]);
+
+  const displayOptions = isLocal ? filteredLocal : remoteOptions;
+  const isLoading = isLocal ? loadingOptions : loading;
+  const waitingForSearch = !isLocal && minSearchLength > 0 && query.trim().length < minSearchLength;
 
   function pick(opt: SearchableOption) {
     setSelected(opt);
@@ -124,11 +143,16 @@ export function SearchableSelect({
             />
           </div>
           <div className="max-h-56 overflow-y-auto py-1">
-            {loading && <div className="px-3.5 py-3 text-sm text-ink-400">Searching…</div>}
-            {!loading && options.length === 0 && (
+            {waitingForSearch && (
+              <div className="px-3.5 py-3 text-sm text-ink-400">
+                {emptyHint ?? `Type at least ${minSearchLength} character${minSearchLength === 1 ? "" : "s"} to search…`}
+              </div>
+            )}
+            {!waitingForSearch && isLoading && <div className="px-3.5 py-3 text-sm text-ink-400">Loading…</div>}
+            {!waitingForSearch && !isLoading && displayOptions.length === 0 && (
               <div className="px-3.5 py-3 text-sm text-ink-400">{emptyHint ?? "No matches."}</div>
             )}
-            {!loading && options.map((opt) => (
+            {!waitingForSearch && !isLoading && displayOptions.map((opt) => (
               <button
                 key={opt.value}
                 type="button"

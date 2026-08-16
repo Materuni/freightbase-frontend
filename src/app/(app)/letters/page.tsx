@@ -11,7 +11,7 @@ import { IconFile, IconSearch } from "@/components/icons";
 
 interface Letter {
   id: string; reference_number: string; subject: string; sent_to_name: string; category_name: string;
-  language: string; approval_status: string; created_by_username: string; letter_date: string;
+  language: string; approval_status: string; created_by_email: string; letter_date: string;
 }
 interface Lookup { id: string; name: string }
 

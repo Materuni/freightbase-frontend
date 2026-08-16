@@ -6,7 +6,8 @@ export interface Approval {
   id: string;
   level: number;
   approver: string;
-  approver_username: string;
+  approver_email: string;
+  approver_name: string;
   status: string;
   approved_amount: string | null;
   notes: string;
@@ -33,7 +34,8 @@ export interface CashRequest {
   preferred_payment_method: string;
   payment_status: "not_paid" | "partially_paid" | "paid";
   requested_by: string;
-  requested_by_username: string;
+  requested_by_email: string;
+  requested_by_name: string;
   approval_status: "pending" | "approved" | "rejected";
   approved_by: string | null;
   approved_at: string | null;
@@ -43,6 +45,9 @@ export interface CashRequest {
   status: string;
   branch: string | null;
   bulk_payment_batch: string | null;
+  trip: string | null;
+  clearance_file: string | null;
+  vehicle: string | null;
   created_at: string;
   updated_at: string;
 }

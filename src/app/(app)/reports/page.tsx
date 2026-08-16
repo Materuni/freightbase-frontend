@@ -9,7 +9,7 @@ interface StatusOption { value: string; label: string }
 interface ReportType { id: string; name: string; has_date_filter?: boolean; status_options?: StatusOption[] }
 interface ReportJob {
   id: string; report_type: string; report_name: string; status: string;
-  file_url: string | null; row_count: number; requested_by_username: string;
+  file_url: string | null; row_count: number; requested_by_email: string;
   error_message: string; created_at: string;
 }
 
@@ -164,7 +164,7 @@ export default function Reports() {
               {jobs.map((j) => (
                 <tr key={j.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
                   <td className="px-5 py-3.5 font-medium text-ink-800">{j.report_name}</td>
-                  <td className="px-5 py-3.5 text-ink-700">{j.requested_by_username}</td>
+                  <td className="px-5 py-3.5 text-ink-700">{j.requested_by_email}</td>
                   <td className="px-5 py-3.5 text-ink-700">{j.row_count}</td>
                   <td className="px-5 py-3.5">
                     <Badge value={j.status} />

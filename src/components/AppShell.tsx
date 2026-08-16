@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useAuth } from "@/lib/auth";
+import { useAuth, useAuthHydrated } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
 import { api } from "@/lib/api";
 import { workspaceUrlFromDomain, apexUrl } from "@/lib/tenant";
@@ -48,6 +48,8 @@ const NAV: NavEntry[] = [
   ] },
   { label: "Branches", Icon: IconBuilding, subItems: [
     { href: "/branches", label: "All Branches" },
+    { href: "/branches/transactions", label: "Transactions" },
+    { href: "/branches/daily-balances", label: "Daily Balances" },
     { href: "/branches?action=create", label: "Create Branch", require: (p) => p.isOwnerOrHOD },
   ] },
   { label: "Fleet", Icon: IconTruck, subItems: [
@@ -56,11 +58,11 @@ const NAV: NavEntry[] = [
   ] },
   { label: "Trips", Icon: IconLayers, subItems: [
     { href: "/trips", label: "All Trips" },
-    { href: "/trips?action=create", label: "Create Trip" },
+    { href: "/trips/create", label: "Create Trip" },
   ] },
   { label: "Clearance", Icon: IconFile, subItems: [
     { href: "/clearance", label: "All Files" },
-    { href: "/clearance?action=create", label: "Create File" },
+    { href: "/clearance/create", label: "Create File" },
     { href: "/clearance/workflow-types", label: "Workflow Types" },
   ] },
   { label: "Bond", Icon: IconShield, subItems: [
@@ -70,9 +72,10 @@ const NAV: NavEntry[] = [
   ] },
   { label: "Cash", Icon: IconCash, subItems: [
     { href: "/cash", label: "All Requests" },
-    { href: "/cash?action=create", label: "Create Request" },
+    { href: "/cash/create", label: "Create Request" },
     { href: "/cash/deposits", label: "Container Deposits" },
     { href: "/cash/lookups", label: "Categories & Lookups" },
+    { href: "/cash/insights", label: "Insights" },
   ] },
   { label: "Letters", Icon: IconMail, subItems: [
     { href: "/letters", label: "All Letters" },
@@ -203,7 +206,7 @@ function NavList({ items, perm, path }: { items: NavEntry[]; perm: Perm; path: s
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
-  const { access, username, tenantName, logout } = useAuth();
+  const { access, email, displayName, tenantName, logout, setSession } = useAuth();
   const perm = usePermissions();
   const [ready, setReady] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -215,10 +218,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [notifs, setNotifs] = useState<Notif[] | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
 
+  const hydrated = useAuthHydrated();
+
   useEffect(() => {
+    if (!hydrated) return;
     if (!access) { router.replace("/login"); return; }
     setReady(true);
-  }, [access, router]);
+  }, [hydrated, access, router]);
+
+  useEffect(() => {
+    if (!access) return;
+    api.get("/api/v1/auth/me/")
+      .then((r) => setSession({ displayName: r.data.display_name ?? r.data.email }))
+      .catch(() => {});
+  }, [access, setSession]);
 
   useEffect(() => { setSidebarOpen(false); }, [path]);
 
@@ -265,7 +278,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     loadNotifs();
   }
 
-  if (!ready) return <div className="grid h-screen place-items-center text-ink-400">Loading…</div>;
+  if (!hydrated || !ready) return <div className="grid h-screen place-items-center text-ink-400">Loading…</div>;
 
   function quickSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -372,14 +385,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button onClick={() => { setUserMenuOpen((v) => !v); setNotifOpen(false); }}
                 className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-ink-50">
                 <div className="grid h-9 w-9 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">
-                  {username?.[0]?.toUpperCase()}
+                  {displayName?.[0]?.toUpperCase() ?? email?.[0]?.toUpperCase()}
                 </div>
-                <span className="hidden text-sm font-semibold text-ink-800 sm:block">{username}</span>
+                <span className="hidden text-sm font-semibold text-ink-800 sm:block">{displayName ?? email}</span>
                 <IconChevronDown className="hidden h-4 w-4 text-ink-400 sm:block" />
               </button>
               {userMenuOpen && (
                 <div className="absolute right-0 z-20 mt-2 w-72 rounded-2xl border border-ink-100 bg-white p-1.5 shadow-xl">
-                  <div className="px-3 py-2 text-xs text-ink-400">Signed in as <span className="font-semibold text-ink-700">{username}</span></div>
+                  <div className="px-3 py-2 text-xs text-ink-400">
+                    Signed in as <span className="font-semibold text-ink-700">{displayName ?? email}</span>
+                    {displayName && displayName !== email && (
+                      <span className="block truncate text-[11px] font-normal text-ink-400">{email}</span>
+                    )}
+                  </div>
+
+                  <Link href="/account" onClick={() => setUserMenuOpen(false)}
+                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
+                    My account
+                  </Link>
+                  <div className="my-1 h-px bg-ink-100" />
 
                   <div className="px-3 pb-1.5 pt-2 text-[11px] font-bold uppercase tracking-wider text-ink-400">Your workspaces</div>
                   {wsLoading && <div className="px-3 py-2 text-sm text-ink-400">Loading…</div>}

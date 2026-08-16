@@ -35,7 +35,7 @@ function HandoffExchange() {
 
     api.post("/api/v1/auth/handoff/", { code })
       .then(({ data }) => {
-        setSession({ access: data.access, refresh: data.refresh, username: data.username,
+        setSession({ access: data.access, refresh: data.refresh, email: data.email,
           tenantName: data.tenant?.name, role: data.role });
         setPermissions({ role: data.role ?? null, archetype: data.archetype ?? null });
         router.replace("/dashboard");

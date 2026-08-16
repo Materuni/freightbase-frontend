@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { useList } from "@/lib/useList";
@@ -39,7 +40,7 @@ export interface QuickFilter {
 
 export function ResourcePage({
   title, subtitle, endpoint, columns, formFields, rowAction, icon,
-  analytics, search, quickFilters, canCreate = true,
+  analytics, search, quickFilters, canCreate = true, createHref,
 }: {
   title: string; subtitle: string; endpoint: string;
   columns: Column[]; formFields: FormField[]; rowAction?: RowAction;
@@ -55,6 +56,8 @@ export function ResourcePage({
    * (the backend's own create permission is the real boundary). Default true
    * preserves every existing caller's behavior. */
   canCreate?: boolean;
+  /** When set, "+ New" navigates to this route instead of opening the inline create modal. */
+  createHref?: string;
 }) {
   const [actionRow, setActionRow] = useState<any | null>(null);
   const [actionForm, setActionForm] = useState<Record<string, any>>({});
@@ -100,7 +103,7 @@ export function ResourcePage({
     // Deep-link support for sidebar "Create X" subItems (?action=create) —
     // never opens for a role that can't create, so a stale/shared link
     // never bypasses the same gate the button itself respects.
-    if (canCreate && searchParams.get("action") === "create") setOpen(true);
+    if (canCreate && !createHref && searchParams.get("action") === "create") setOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -128,7 +131,13 @@ export function ResourcePage({
           <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">{icon && <span className="text-brand-500">{icon}</span>} {title}</h1>
           <p className="text-sm text-ink-500">{subtitle}</p>
         </div>
-        {canCreate && <Button onClick={() => { setForm({}); setFormError(null); setOpen(true); }}>+ New</Button>}
+        {canCreate && (
+          createHref ? (
+            <Link href={createHref}><Button>+ New</Button></Link>
+          ) : (
+            <Button onClick={() => { setForm({}); setFormError(null); setOpen(true); }}>+ New</Button>
+          )
+        )}
       </div>
 
       {analytics && <div className="mb-6">{analytics}</div>}
@@ -214,7 +223,7 @@ export function ResourcePage({
         </div>
       </Card>
 
-      <Modal open={open} onClose={() => setOpen(false)} title={`New ${title.replace(/s$/, "")}`}>
+      <Modal open={open && !createHref} onClose={() => setOpen(false)} title={`New ${title.replace(/s$/, "")}`}>
         <form onSubmit={submit} className="space-y-4">
           {formFields.map((f) => (
             <FormInput key={f.name} field={f} value={form[f.name] ?? ""} onChange={(v) => setForm((s) => ({ ...s, [f.name]: v }))} />

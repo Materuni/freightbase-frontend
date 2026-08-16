@@ -7,7 +7,7 @@ import { IconFile } from "@/components/icons";
 
 interface Doc {
   id: string; file_url: string; original_filename: string; file_size_display: string;
-  document_type: string; description: string; uploaded_by_username: string; created_at: string;
+  document_type: string; description: string; uploaded_by_email: string; created_at: string;
 }
 
 const DOC_TYPES = [
@@ -70,7 +70,7 @@ export function DocumentsPanel({ appLabel, modelName, objectId }: { appLabel: st
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium text-brand-600">{d.original_filename}</span>
               <span className="block text-xs text-ink-400">
-                {DOC_TYPES.find((t) => t.value === d.document_type)?.label ?? d.document_type} · {d.file_size_display} · {d.uploaded_by_username}
+                {DOC_TYPES.find((t) => t.value === d.document_type)?.label ?? d.document_type} · {d.file_size_display} · {d.uploaded_by_email}
               </span>
             </span>
             <span className="shrink-0 text-xs font-semibold text-brand-600">{downloadingId === d.id ? "…" : "Download"}</span>

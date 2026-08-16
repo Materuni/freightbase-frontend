@@ -8,14 +8,14 @@ import { Modal } from "@/components/Modal";
 import { IconUsers } from "@/components/icons";
 
 export default function Team() {
-  const { username: myUsername } = useAuth();
+  const { email: myEmail } = useAuth();
   // Matches backend TeamMemberView's own `_is_admin()` check exactly (role
   // in owner/admin) — mutation actions (invite/edit role/suspend) are
   // admin-gated there; viewing the roster is open to any tenant member.
   const canManage = usePermissions((s) => s.isOwnerOrAdmin);
   const [members, setMembers] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ email: "", username: "", password: "", role: "staff" });
+  const [f, setF] = useState({ email: "", first_name: "", last_name: "", password: "", role: "staff" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [actionErr, setActionErr] = useState<string | null>(null);
@@ -24,7 +24,7 @@ export default function Team() {
   useEffect(() => { load(); }, []);
 
   function resetForm() {
-    setF({ email: "", username: "", password: "", role: "staff" });
+    setF({ email: "", first_name: "", last_name: "", password: "", role: "staff" });
     setErr(null);
   }
 
@@ -73,20 +73,22 @@ export default function Team() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {members.map((m) => {
-          const isSelf = m.username === myUsername;
+          const isSelf = m.email === myEmail;
           const isSoleActiveOwner = m.role === "owner" && m.status === "active" && activeOwners <= 1;
           const suspendLocked = m.status === "active" && (isSelf || isSoleActiveOwner);
           return (
             <Card key={m.id} className="p-5">
               <div className="flex items-center gap-3">
                 <div className="grid h-11 w-11 place-items-center rounded-full bg-brand-100 font-bold text-brand-700">
-                  {m.username?.[0]?.toUpperCase()}
+                  {m.display_name?.[0]?.toUpperCase() ?? m.email?.[0]?.toUpperCase()}
                 </div>
                 <div className="min-w-0">
                   <div className="truncate font-semibold text-ink-900">
-                    {m.username} {isSelf && <span className="font-normal text-ink-400">(you)</span>}
+                    {m.display_name || m.email} {isSelf && <span className="font-normal text-ink-400">(you)</span>}
                   </div>
-                  <div className="truncate text-xs text-ink-500">{m.email}</div>
+                  {m.display_name && m.display_name !== m.email && (
+                    <div className="truncate text-xs text-ink-500">{m.email}</div>
+                  )}
                 </div>
                 <span className="ml-auto"><Badge value={m.status} /></span>
               </div>
@@ -126,11 +128,12 @@ export default function Team() {
             required autoFocus
           />
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Username" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} />
-            <Field label="Temporary password" type="text" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} minLength={8} />
+            <Field label="First name" value={f.first_name} onChange={(e) => setF({ ...f, first_name: e.target.value })} />
+            <Field label="Last name" value={f.last_name} onChange={(e) => setF({ ...f, last_name: e.target.value })} />
           </div>
+          <Field label="Temporary password" type="text" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} minLength={8} />
           <p className="text-xs text-ink-400">
-            Already have a Freightbase account? They'll be added with their existing login — username and password
+            Already have a Freightbase account? They'll be added with their existing login — name and password
             above are only used to create a brand-new account if this email isn't registered yet.
           </p>
 

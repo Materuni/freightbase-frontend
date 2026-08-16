@@ -1,48 +1,41 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { downloadFile } from "@/lib/download";
 import { useList } from "@/lib/useList";
 import { usePermissions } from "@/lib/permissions";
-import { Card, Badge, Button, Select } from "@/components/primitives";
+import { Card, Badge, Button, Select, SummaryItem } from "@/components/primitives";
 import { DetailTabs } from "@/components/DetailTabs";
 import { BranchTransactionModal } from "@/components/BranchTransactionModal";
+import { BranchTransactionTable } from "@/components/branches/BranchTransactionTable";
+import { EditBranchModal } from "@/components/branches/EditBranchModal";
+import { countryLabel, formatBranchMoney, isPendingApproval, type Branch, type BranchTransaction } from "@/components/branches/types";
 import { IconBuilding } from "@/components/icons";
-
-interface Branch {
-  id: string; name: string; branch_code: string; country: string; email: string; phone: string;
-  physical_address: string; balance_tzs: string; balance_usd: string; balance_kwacha: string;
-  is_head_office: boolean; parent_branch: string | null; manager: string | null; status: string;
-}
-
-interface Txn {
-  id: string; branch: string; destination_branch: string | null; transaction_type: string;
-  currency: string; amount: string; status: string; current_status: string; balance_before: string | null;
-  balance_after: string | null; description: string; created_by: string | null; decided_by: string | null;
-  created_at: string;
-}
-
-const money = (v: any) => Number(v ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
 
 export default function BranchDetail() {
   const { id } = useParams<{ id: string }>();
   const [branch, setBranch] = useState<Branch | null>(null);
   const [modal, setModal] = useState<"deposit" | "transfer" | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
   const perm = usePermissions();
   const { items: accessible } = useList<{ id: string }>("/api/v1/branches/accessible/");
+  const { items: txns, loading: txLoading, reload: reloadTxns } = useList<BranchTransaction>(`/api/v1/branches/${id}/transactions/`);
 
-  const load = () => api.get(`/api/v1/branches/${id}/`).then((r) => setBranch(r.data)).catch(() => {});
-  useEffect(() => { if (id) load(); }, [id]);
+  const load = useCallback(() => {
+    api.get(`/api/v1/branches/${id}/`).then((r) => setBranch(r.data)).catch(() => {});
+    reloadTxns();
+  }, [id, reloadTxns]);
+
+  useEffect(() => { if (id) load(); }, [id, load]);
 
   if (!branch) return <div className="text-sm text-ink-400">Loading…</div>;
 
-  // Matches backend can_request_branch_transaction() exactly: Owner/Admin/
-  // HOD/Finance, or a staff member explicitly authorized on THIS branch
-  // (not derivable from tenant-wide role alone — checked against the same
-  // accessible-branches list the picker/list page use).
   const canRequest = perm.isOwnerOrAdmin || perm.isHOD || perm.isFinance || accessible.some((b) => b.id === id);
+  const canEdit = perm.isOwnerOrHOD;
+  const pending = txns.filter(isPendingApproval);
+  const recent = txns.slice(0, 5);
 
   return (
     <div>
@@ -55,10 +48,11 @@ export default function BranchDetail() {
               <IconBuilding className="h-3.5 w-3.5 text-brand-500" /> Branch
             </div>
             <div className="mt-1 text-2xl font-bold text-ink-900">{branch.name}</div>
-            <div className="mt-1 text-sm text-ink-500">{branch.branch_code} · {branch.country === "ZM" ? "Zambia" : "Tanzania"}</div>
+            <div className="mt-1 text-sm text-ink-500">{branch.branch_code} · {countryLabel(branch.country)}</div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge value={branch.status} />
+            {canEdit && <Button variant="ghost" onClick={() => setEditOpen(true)}>Edit</Button>}
             {canRequest && (
               <>
                 <Button variant="ghost" onClick={() => setModal("deposit")}>+ Deposit</Button>
@@ -68,17 +62,52 @@ export default function BranchDetail() {
           </div>
         </div>
         <div className="mt-5 grid grid-cols-3 gap-4 border-t border-ink-100 pt-4">
-          <div><div className="text-xs text-ink-400">TZS balance</div><div className="text-lg font-bold text-ink-900">{money(branch.balance_tzs)}</div></div>
-          <div><div className="text-xs text-ink-400">USD balance</div><div className="text-lg font-bold text-ink-900">{money(branch.balance_usd)}</div></div>
-          <div><div className="text-xs text-ink-400">ZMW balance</div><div className="text-lg font-bold text-ink-900">{money(branch.balance_kwacha)}</div></div>
+          <SummaryItem label="TZS balance"><span className="text-lg font-bold">{formatBranchMoney(branch.balance_tzs, "TZS")}</span></SummaryItem>
+          <SummaryItem label="USD balance"><span className="text-lg font-bold">{formatBranchMoney(branch.balance_usd, "USD")}</span></SummaryItem>
+          <SummaryItem label="ZMW balance"><span className="text-lg font-bold">{formatBranchMoney(branch.balance_kwacha, "ZMW")}</span></SummaryItem>
         </div>
       </Card>
 
+      {recent.length > 0 && (
+        <Card className="mb-6 p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="text-sm font-bold text-ink-900">Recent transactions</h3>
+            <Link href={`/branches/transactions?branch=${id}`} className="text-xs font-semibold text-brand-600 hover:underline">View all →</Link>
+          </div>
+          <ul className="divide-y divide-ink-100 text-sm">
+            {recent.map((t) => (
+              <li key={t.id} className="flex items-center justify-between py-2">
+                <span className="capitalize text-ink-700">{t.transaction_type.replace(/_/g, " ")} · {t.currency} {Number(t.amount).toLocaleString()}</span>
+                <Badge value={t.current_status || t.status} />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       <DetailTabs
+        defaultTab={pending.length > 0 && perm.isHeadOfFinance ? "pending" : "overview"}
         tabs={[
           { key: "overview", label: "Overview", content: <OverviewTab branch={branch} /> },
-          { key: "transactions", label: "Transactions", content: <TransactionsTab branchId={id} /> },
-          { key: "daily-balance", label: "Daily Balances", content: <DailyBalanceTab branchId={id} /> },
+          {
+            key: "pending",
+            label: `Pending (${pending.length})`,
+            hidden: !perm.isHeadOfFinance,
+            content: (
+              <BranchTransactionTable
+                items={pending}
+                loading={txLoading}
+                onRefresh={load}
+                emptyMessage="No transactions awaiting your approval."
+              />
+            ),
+          },
+          {
+            key: "transactions",
+            label: "Transactions",
+            content: <TransactionsTab branchId={id} items={txns} loading={txLoading} onRefresh={load} />,
+          },
+          { key: "daily-balance", label: "Daily balances", content: <DailyBalanceTab branchId={id} /> },
         ]}
       />
 
@@ -86,10 +115,13 @@ export default function BranchDetail() {
         <BranchTransactionModal
           type={modal}
           sourceBranchId={id}
+          branch={branch}
           onClose={() => setModal(null)}
           onDone={() => { setModal(null); load(); }}
         />
       )}
+
+      <EditBranchModal open={editOpen} onClose={() => setEditOpen(false)} branch={branch} onDone={load} />
     </div>
   );
 }
@@ -98,61 +130,41 @@ function OverviewTab({ branch }: { branch: Branch }) {
   return (
     <Card className="p-5">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div><div className="text-xs text-ink-400">Email</div><div className="text-sm font-medium text-ink-800">{branch.email || "—"}</div></div>
-        <div><div className="text-xs text-ink-400">Phone</div><div className="text-sm font-medium text-ink-800">{branch.phone || "—"}</div></div>
-        <div><div className="text-xs text-ink-400">Head office</div><div className="text-sm font-medium text-ink-800">{branch.is_head_office ? "Yes" : "No"}</div></div>
-        <div><div className="text-xs text-ink-400">Physical address</div><div className="text-sm font-medium text-ink-800">{branch.physical_address || "—"}</div></div>
+        <SummaryItem label="Email">{branch.email || "—"}</SummaryItem>
+        <SummaryItem label="Phone">{branch.phone || "—"}</SummaryItem>
+        <SummaryItem label="Head office">{branch.is_head_office ? "Yes" : "No"}</SummaryItem>
+        <SummaryItem label="Physical address">{branch.physical_address || "—"}</SummaryItem>
+        <SummaryItem label="Country">{countryLabel(branch.country)}</SummaryItem>
+        {branch.parent_branch && <SummaryItem label="Parent branch">{branch.parent_branch}</SummaryItem>}
       </div>
     </Card>
   );
 }
 
-function TransactionsTab({ branchId }: { branchId: string }) {
-  const { items, loading } = useList<Txn>(`/api/v1/branches/${branchId}/transactions/`);
+function TransactionsTab({
+  branchId, items, loading, onRefresh,
+}: {
+  branchId: string;
+  items: BranchTransaction[];
+  loading: boolean;
+  onRefresh: () => void;
+}) {
   const [exporting, setExporting] = useState(false);
-
   async function exportCsv() {
     setExporting(true);
     try {
       await downloadFile(`/api/v1/branches/${branchId}/transactions/?format=csv`, `${branchId}-transactions.csv`);
     } finally { setExporting(false); }
   }
-
   return (
-    <Card className="overflow-hidden">
-      <div className="flex items-center justify-between border-b border-ink-100 p-4">
-        <h3 className="font-semibold text-ink-900">Transaction history</h3>
-        <Button variant="ghost" onClick={exportCsv} disabled={exporting || items.length === 0}>
-          {exporting ? "Exporting…" : "Export CSV"}
-        </Button>
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-ink-200 bg-ink-50 text-left text-xs font-semibold uppercase tracking-wide text-ink-500">
-              <th className="px-5 py-3">Type</th><th className="px-5 py-3">Currency</th><th className="px-5 py-3">Amount</th>
-              <th className="px-5 py-3">Status</th><th className="px-5 py-3">Balance after</th><th className="px-5 py-3">Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading && <tr><td colSpan={6} className="px-5 py-10 text-center text-ink-400">Loading…</td></tr>}
-            {!loading && items.length === 0 && (
-              <tr><td colSpan={6} className="px-5 py-10 text-center text-ink-400">No transactions yet for this branch.</td></tr>
-            )}
-            {items.map((t) => (
-              <tr key={t.id} className="border-b border-ink-100 last:border-0">
-                <td className="px-5 py-3 capitalize text-ink-700">{t.transaction_type.replace(/_/g, " ")}</td>
-                <td className="px-5 py-3 text-ink-700">{t.currency}</td>
-                <td className="px-5 py-3 font-medium text-ink-800">{money(t.amount)}</td>
-                <td className="px-5 py-3"><Badge value={t.current_status} /></td>
-                <td className="px-5 py-3 text-ink-700">{t.balance_after != null ? money(t.balance_after) : "—"}</td>
-                <td className="px-5 py-3 text-ink-500">{new Date(t.created_at).toLocaleDateString()}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Card>
+    <BranchTransactionTable
+      items={items}
+      loading={loading}
+      exportCsv={exportCsv}
+      exporting={exporting}
+      onRefresh={onRefresh}
+      emptyMessage="No transactions yet for this branch."
+    />
   );
 }
 
@@ -168,17 +180,22 @@ function DailyBalanceTab({ branchId }: { branchId: string }) {
       .finally(() => setLoading(false));
   }, [branchId, currency]);
 
+  const money = (v: string) => Number(v ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
+
   return (
     <Card className="p-5">
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="font-semibold text-ink-900">Daily closing balance</h3>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="font-semibold text-ink-900">Daily closing balance</h3>
+          {data && <p className="text-sm text-ink-500">Current: {money(data.current_balance)} {currency}</p>}
+        </div>
         <Select value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-32">
           <option value="TZS">TZS</option><option value="USD">USD</option><option value="ZMW">ZMW</option>
         </Select>
       </div>
       {loading && <p className="text-sm text-ink-400">Loading…</p>}
       {!loading && data && data.daily_closing_balances.length === 0 && (
-        <p className="text-sm text-ink-400">No approved {currency} transactions yet — nothing to chart.</p>
+        <p className="text-sm text-ink-400">No approved {currency} transactions yet.</p>
       )}
       {!loading && data && data.daily_closing_balances.length > 0 && (
         <div className="space-y-1.5">

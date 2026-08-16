@@ -4,11 +4,16 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { Button, Card, Badge, Field, Select, RowActionButton } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
+import { SearchableSelect } from "@/components/SearchableSelect";
 import { IconInvoice } from "@/components/icons";
 
 interface Deposit {
-  id: string; shipping_line_name: string; container_size: number | null;
-  amount: string; deposit_status: string;
+  id: string;
+  cash_request: string | null;
+  shipping_line_name: string;
+  container_size: number | null;
+  amount: string;
+  deposit_status: string;
 }
 interface Lookup { id: string; name: string }
 
@@ -16,6 +21,8 @@ export default function ContainerDeposits() {
   const [items, setItems] = useState<Deposit[]>([]);
   const [lines, setLines] = useState<Lookup[]>([]);
   const [open, setOpen] = useState(false);
+  const [rollover, setRollover] = useState<Deposit | null>(null);
+  const [clearanceFile, setClearanceFile] = useState("");
   const [form, setForm] = useState({ shipping_line: "", container_size: "", amount: "" });
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -37,9 +44,21 @@ export default function ContainerDeposits() {
     } finally { setSaving(false); }
   }
 
-  async function act(d: Deposit, action: "refund" | "roll_over") {
-    await api.post(`/api/v1/container-deposits/${d.id}/${action}/`).catch(() => {});
+  async function refund(d: Deposit) {
+    await api.post(`/api/v1/container-deposits/${d.id}/refund/`).catch(() => {});
     load();
+  }
+
+  async function submitRollover(e: React.FormEvent) {
+    e.preventDefault();
+    if (!rollover || !clearanceFile) return;
+    setSaving(true);
+    try {
+      await api.post(`/api/v1/container-deposits/${rollover.id}/roll_over/`, { clearance_file: clearanceFile });
+      setRollover(null); setClearanceFile(""); load();
+    } catch (e: any) {
+      setErr(e.response?.data?.detail ?? "Rollover failed.");
+    } finally { setSaving(false); }
   }
 
   return (
@@ -65,12 +84,13 @@ export default function ContainerDeposits() {
                 <th className="px-5 py-3">Size</th>
                 <th className="px-5 py-3">Amount</th>
                 <th className="px-5 py-3">Status</th>
+                <th className="px-5 py-3">Linked request</th>
                 <th className="px-5 py-3"></th>
               </tr>
             </thead>
             <tbody>
               {items.length === 0 && (
-                <tr><td colSpan={5} className="px-5 py-10 text-center text-ink-400">No container deposits yet.</td></tr>
+                <tr><td colSpan={6} className="px-5 py-10 text-center text-ink-400">No container deposits yet.</td></tr>
               )}
               {items.map((d) => (
                 <tr key={d.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
@@ -78,11 +98,14 @@ export default function ContainerDeposits() {
                   <td className="px-5 py-3.5 text-ink-700">{d.container_size ? `${d.container_size}ft` : "—"}</td>
                   <td className="px-5 py-3.5 text-ink-700">{Number(d.amount).toLocaleString()}</td>
                   <td className="px-5 py-3.5"><Badge value={d.deposit_status} /></td>
+                  <td className="px-5 py-3.5">
+                    {d.cash_request ? <Link href={`/cash/${d.cash_request}`} className="text-brand-600 hover:underline">View</Link> : "—"}
+                  </td>
                   <td className="px-5 py-3.5 text-right">
                     {["pending", "paid"].includes(d.deposit_status) && (
                       <div className="flex justify-end gap-2">
-                        <RowActionButton tone="ink" onClick={() => act(d, "roll_over")}>Roll over</RowActionButton>
-                        <RowActionButton onClick={() => act(d, "refund")}>Refund</RowActionButton>
+                        <RowActionButton tone="ink" onClick={() => { setRollover(d); setClearanceFile(""); setErr(null); }}>Roll over</RowActionButton>
+                        <RowActionButton onClick={() => refund(d)}>Refund</RowActionButton>
                       </div>
                     )}
                   </td>
@@ -107,6 +130,20 @@ export default function ContainerDeposits() {
           <div className="flex justify-end gap-3 border-t border-ink-100 pt-4">
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit" loading={saving}>Create</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={!!rollover} onClose={() => setRollover(null)} title="Roll over deposit"
+        subtitle={rollover ? `${rollover.shipping_line_name} · ${Number(rollover.amount).toLocaleString()}` : undefined}>
+        <form onSubmit={submitRollover} className="space-y-4">
+          <SearchableSelect label="Target clearance file *" value={clearanceFile} onChange={setClearanceFile}
+            endpoint="/api/v1/clearance-files/"
+            mapItem={(f: any) => ({ value: f.id, label: f.file_number, description: f.client_name })} />
+          {err && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{err}</p>}
+          <div className="flex justify-end gap-3 border-t border-ink-100 pt-4">
+            <Button type="button" variant="ghost" onClick={() => setRollover(null)}>Cancel</Button>
+            <Button type="submit" loading={saving} disabled={!clearanceFile}>Confirm rollover</Button>
           </div>
         </form>
       </Modal>

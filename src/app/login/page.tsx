@@ -18,7 +18,7 @@ export default function LoginPage() {
   const setPermissions = usePermissions((s) => s.setPermissions);
   const onSubdomain = subdomain() !== null;
 
-  const [f, setF] = useState({ username: "", password: "" });
+  const [f, setF] = useState({ email: "", password: "" });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null);
@@ -33,7 +33,7 @@ export default function LoginPage() {
       if (onSubdomain) {
         // Already on a tenant's own subdomain — sign in directly, same origin.
         const { data } = await api.post("/api/v1/auth/login/", f);
-        setSession({ access: data.access, refresh: data.refresh, username: data.username,
+        setSession({ access: data.access, refresh: data.refresh, email: data.email,
           tenantName: data.tenant?.name, role: data.role });
         setPermissions({ role: data.role ?? null, archetype: data.archetype ?? null });
         router.replace("/dashboard");
@@ -85,7 +85,7 @@ export default function LoginPage() {
       }
     >
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Username" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} required autoFocus />
+        <Field label="Email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required autoFocus />
         <Field label="Password" type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required />
         {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{err}</p>}
         <Button type="submit" disabled={busy} className="w-full">{busy ? "Signing in…" : "Sign in"}</Button>

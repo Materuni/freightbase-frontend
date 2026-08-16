@@ -1,0 +1,140 @@
+"use client";
+import { useState } from "react";
+import { api } from "@/lib/api";
+import { usePermissions } from "@/lib/permissions";
+import { Button, TextArea } from "@/components/primitives";
+import { Modal } from "@/components/Modal";
+import type { Trip } from "./types";
+import { lifecycleActions, lifecycleActionLabel } from "./formatters";
+
+interface TripLifecycleActionsProps {
+  trip: Trip;
+  onUpdated: (trip: Trip) => void;
+}
+
+export function TripLifecycleActions({ trip, onUpdated }: TripLifecycleActionsProps) {
+  const isOwnerOrHOD = usePermissions((s) => s.isOwnerOrHOD);
+  const actions = lifecycleActions(trip).filter((a) => a !== "cancel" || isOwnerOrHOD);
+
+  const [pending, setPending] = useState<ReturnType<typeof lifecycleActions>[number] | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [overrideReason, setOverrideReason] = useState("");
+  const [forceComplete, setForceComplete] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fuelGateError, setFuelGateError] = useState<string | null>(null);
+
+  if (actions.length === 0) return null;
+
+  async function runTransition(action: ReturnType<typeof lifecycleActions>[number]) {
+    setBusy(true);
+    setError(null);
+    try {
+      let body: Record<string, unknown> | undefined;
+      if (action === "cancel") body = { reason: cancelReason.trim() };
+      if (action === "complete" && forceComplete) {
+        body = { force_complete: true, override_reason: overrideReason.trim() };
+      }
+      const { data } = await api.post(`/api/v1/trips/${trip.id}/${action === "return" ? "return" : action}/`, body ?? {});
+      onUpdated(data);
+      setPending(null);
+      setCancelReason("");
+      setOverrideReason("");
+      setForceComplete(false);
+      setFuelGateError(null);
+    } catch (err: any) {
+      const detail = err.response?.data?.detail ?? "Action failed.";
+      if (action === "complete" && typeof detail === "string" && detail.includes("fuel")) {
+        setFuelGateError(detail);
+        setForceComplete(true);
+      } else {
+        setError(typeof detail === "string" ? detail : "Action failed.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function openAction(action: ReturnType<typeof lifecycleActions>[number]) {
+    setPending(action);
+    setError(null);
+    setFuelGateError(null);
+    setForceComplete(false);
+    setOverrideReason("");
+    setCancelReason("");
+  }
+
+  return (
+    <>
+      <div className="flex flex-wrap gap-2">
+        {actions.map((action) => (
+          <Button
+            key={action}
+            variant={action === "cancel" ? "danger" : action === "complete" ? "primary" : "ghost"}
+            onClick={() => openAction(action)}
+          >
+            {lifecycleActionLabel(action)}
+          </Button>
+        ))}
+      </div>
+
+      <Modal
+        open={!!pending}
+        onClose={() => setPending(null)}
+        title={pending ? lifecycleActionLabel(pending) : ""}
+        subtitle={pending === "complete" && fuelGateError
+          ? "Fuel records must be finished before completing — or override with a reason."
+          : undefined}
+      >
+        {pending === "cancel" && (
+          <div className="space-y-4">
+            <TextArea
+              label="Cancellation reason"
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              rows={3}
+              placeholder="Why is this trip being cancelled?"
+            />
+          </div>
+        )}
+
+        {pending === "complete" && fuelGateError && (
+          <div className="space-y-4">
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{fuelGateError}</p>
+            <TextArea
+              label="Override reason *"
+              value={overrideReason}
+              onChange={(e) => setOverrideReason(e.target.value)}
+              rows={3}
+              placeholder="Explain why fuel records are incomplete…"
+            />
+          </div>
+        )}
+
+        {pending && pending !== "cancel" && !(pending === "complete" && fuelGateError) && (
+          <p className="text-sm text-ink-600">
+            {pending === "start" && "This will mark the trip in transit and attribute carry-over fuel balances."}
+            {pending === "deliver" && "Mark the trip as delivered at destination."}
+            {pending === "return" && "Mark the trip as returning — trucks re-enter in-transit for the return leg."}
+            {pending === "complete" && "Close out the trip and release truck assignments."}
+          </p>
+        )}
+
+        {error && <p className="mt-3 text-sm text-error-600">{error}</p>}
+
+        <div className="mt-5 flex justify-end gap-3">
+          <Button type="button" variant="ghost" onClick={() => setPending(null)}>Cancel</Button>
+          <Button
+            type="button"
+            variant={pending === "cancel" ? "danger" : "primary"}
+            loading={busy}
+            disabled={pending === "complete" && forceComplete && !overrideReason.trim()}
+            onClick={() => pending && runTransition(pending)}
+          >
+            Confirm
+          </Button>
+        </div>
+      </Modal>
+    </>
+  );
+}

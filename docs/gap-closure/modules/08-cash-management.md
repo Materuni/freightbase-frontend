@@ -1,6 +1,6 @@
 # Module 8: Cash Management UI
 
-**Status:** 🟢 Redesigned — table, approve/reject, pay, bulk-pay, cancel-payment, and create-request now match the real backend API; insights dashboard still deferred; **not yet verified in a live browser** (see Verification note)
+**Status:** 🟢 Parity pass done 2026-08-13 — list tabs/filters, branch balances card, edit request, container deposit on create, insights page, deposit rollover fix; bulk create and admin-management still deferred
 **Owner:** _unassigned_
 **Thosmamis reference:** `src/pages/CashManagement/{CashRequests,CreateRequest,CreateRequestBulk,RequestDetail,Categories,CashRequestInsights}.tsx`, `src/components/cash-management/{AdminManagementModal,ApprovalModal,BulkPaymentModal,CategoryModal,EditRequestModal,FormattedCashCategoryName,PaymentModal,ReadMoreModal}.tsx`
 **Freightbase location:** `src/app/(app)/cash/{page.tsx, [id]/page.tsx, deposits/page.tsx, lookups/page.tsx}`, `src/components/cash/{ApprovalModal,PayModal,BulkPayModal,CancelPaymentModal,CreateRequestModal,types,money}.tsx`, `src/components/SearchableSelect.tsx`
@@ -57,9 +57,9 @@ The list/detail/pay/bulk-pay/cancel work above was the first pass. A direct read
 | Cancel / reverse a paid request | ✅ Built (`CancelPaymentModal`) — a real capability this doc hadn't previously scoped in, found during backend re-verification |
 | Fund-validation error surfacing | ✅ Built — `INSUFFICIENT_FUNDS` shown with the specific available/max-payable amounts, both in the live precheck and the submit-time error path |
 | Create-request type/linking/currency/documents | ✅ Built (`CreateRequestModal`) — request type → classification flags, clearance-file/trip/vehicle linking via `SearchableSelect`, currency, document attach |
-| Container-deposit sub-form (`shipping_line`/`container_size`/`is_container_deposit`) | 🔴 Not built — no equivalent field on `CashRequest` backend model; needs a backend migration first (see Thosmamis's `CreateRequest.tsx` container-deposit block for the reference shape) |
-| Expected-incurred-date (`expense_incurred_at`) | 🔴 Not built — same reason, no backend field |
-| Insights dashboard (`CashRequestInsights.tsx` equivalent) | 🔴 Still not built — the existing `FeatureAnalytics` strip (shared `/api/v1/analytics/` KPIs) was left as-is rather than replaced; a dedicated page using the backend's `/cash-requests/stats/` endpoint (by-payment-status, by-approval-status, by-classification, top requesters) is the next real gap, see Phase E below |
+| Container-deposit sub-form (`shipping_line`/`container_size`/`is_container_deposit`) | ✅ Built — post-create link via `POST /container-deposits/` with `cash_request` FK |
+| Expected-incurred-date (`expense_incurred_at`) | 🔴 Not built — no backend field on `CashRequest` |
+| Insights dashboard (`CashRequestInsights.tsx` equivalent) | ✅ Built — `cash/insights/page.tsx` against `GET /cash-requests/stats/` |
 | Live visual/interaction verification | 🔴 Not done this session — sandbox couldn't run `next build`/`next dev` (native SWC binary crashes here); only `tsc --noEmit` ran clean. Needs a real click-through before merge. |
 
 ## Implementation checklist
@@ -68,8 +68,8 @@ The list/detail/pay/bulk-pay/cancel work above was the first pass. A direct read
 
 **Phase D.5 — Create-request rebuild** — ✅ done 2026-08-12 (second pass), see "What changed 2026-08-12 (second pass)" above.
 
-**Phase E — Insights dashboard (still open)**
-- [ ] `cash/insights/page.tsx` (or a section on the list page) built against `GET /cash-requests/stats/` — `{overall, by_payment_status, by_approval_status, by_classification, by_user}` — reusing the KPI-card/top-table pattern the program's `cross-cutting/02-design-system-consistency.md` calls for once Module 4 builds the first instance of it
+**Phase E — Insights dashboard**
+- [x] `cash/insights/page.tsx` built against `GET /cash-requests/stats/`
 - [ ] Tests/manual pass
 
 **Phase F — Live verification (blocks calling this module 🟢 in `README.md`)**
