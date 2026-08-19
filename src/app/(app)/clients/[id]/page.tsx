@@ -5,14 +5,19 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { Card, Badge } from "@/components/primitives";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
+import { DetailActions } from "@/components/DetailActions";
+import { EditClientModal } from "@/components/clients/EditClientModal";
+import type { Client } from "@/components/clients/types";
 import { IconUsers, IconLayers, IconInvoice, IconFile } from "@/components/icons";
 
-interface Client {
-  id: string; name: string; email: string; phone: string; tin_number: string;
-  service_type: string; city: string; country: string; status: string;
-}
-
 function money(n: number | string) { return "TZS " + Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 }); }
+
+function serviceLabel(serviceType: string) {
+  if (serviceType === "clearance") return "Clearance";
+  if (serviceType === "transport") return "Transport";
+  if (serviceType === "both") return "Clearance & transport";
+  return serviceType || "—";
+}
 
 export default function ClientDetail() {
   const { id } = useParams<{ id: string }>();
@@ -20,10 +25,16 @@ export default function ClientDetail() {
   const [trips, setTrips] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
   const [files, setFiles] = useState<any[]>([]);
+  const [editOpen, setEditOpen] = useState(false);
+
+  const loadClient = () => {
+    if (!id) return;
+    api.get(`/api/v1/clients/${id}/`).then((r) => setClient(r.data)).catch(() => {});
+  };
 
   useEffect(() => {
     if (!id) return;
-    api.get(`/api/v1/clients/${id}/`).then((r) => setClient(r.data)).catch(() => {});
+    loadClient();
     api.get(`/api/v1/trips/?client=${id}`).then((r) => setTrips(r.data.results ?? r.data)).catch(() => {});
     api.get(`/api/v1/invoices/?client=${id}`).then((r) => setInvoices(r.data.results ?? r.data)).catch(() => {});
     api.get(`/api/v1/clearance-files/?client=${id}`).then((r) => setFiles(r.data.results ?? r.data)).catch(() => {});
@@ -33,6 +44,7 @@ export default function ClientDetail() {
 
   const totalBilled = invoices.reduce((s, i) => s + Number(i.total_amount || 0), 0);
   const totalOutstanding = invoices.reduce((s, i) => s + (Number(i.total_amount || 0) - Number(i.paid_amount || 0)), 0);
+  const addressLine = [client.physical_address, client.city, client.country].filter(Boolean).join(", ");
 
   return (
     <div>
@@ -45,15 +57,37 @@ export default function ClientDetail() {
               <IconUsers className="h-3.5 w-3.5 text-brand-500" /> Client
             </div>
             <div className="mt-1 text-2xl font-bold text-ink-900">{client.name}</div>
-            <div className="mt-1 text-sm text-ink-500">{client.city}{client.city && client.country ? ", " : ""}{client.country}</div>
+            <div className="mt-1 text-sm text-ink-500">{addressLine || "No address on file"}</div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Badge value={client.status === "suspended" ? "inactive" : client.status} />
+              <Badge value={client.service_type} />
+            </div>
           </div>
-          <Badge value={client.service_type} />
+          <DetailActions
+            primary={[{ id: "edit", label: "Edit", onClick: () => setEditOpen(true) }]}
+          />
         </div>
         <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div><div className="text-xs text-ink-400">Email</div><div className="text-sm font-medium text-ink-800">{client.email || "—"}</div></div>
           <div><div className="text-xs text-ink-400">Phone</div><div className="text-sm font-medium text-ink-800">{client.phone || "—"}</div></div>
           <div><div className="text-xs text-ink-400">TIN</div><div className="text-sm font-medium text-ink-800">{client.tin_number || "—"}</div></div>
-          <div><div className="text-xs text-ink-400">Status</div><Badge value={client.status} /></div>
+          <div><div className="text-xs text-ink-400">Services</div><div className="text-sm font-medium text-ink-800">{serviceLabel(client.service_type)}</div></div>
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-4 border-t border-ink-100 pt-4 sm:grid-cols-2">
+          <div>
+            <div className="text-xs text-ink-400">Physical address</div>
+            <div className="text-sm font-medium text-ink-800">{client.physical_address || "—"}</div>
+          </div>
+          <div>
+            <div className="text-xs text-ink-400">P.O. Box</div>
+            <div className="text-sm font-medium text-ink-800">{client.postal_address || "—"}</div>
+          </div>
+          {client.notes ? (
+            <div className="sm:col-span-2">
+              <div className="text-xs text-ink-400">Notes</div>
+              <div className="text-sm font-medium text-ink-800 whitespace-pre-wrap">{client.notes}</div>
+            </div>
+          ) : null}
         </div>
         <div className="mt-4 grid grid-cols-3 gap-4 border-t border-ink-100 pt-4">
           <div><div className="text-xs text-ink-400">Total billed</div><div className="text-lg font-bold text-ink-900">{money(totalBilled)}</div></div>
@@ -109,6 +143,16 @@ export default function ClientDetail() {
       <div className="mt-6">
         <DocumentsPanel appLabel="directory" modelName="client" objectId={client.id} />
       </div>
+
+      <EditClientModal
+        open={editOpen}
+        client={client}
+        onClose={() => setEditOpen(false)}
+        onDone={(updated) => {
+          setClient(updated);
+          setEditOpen(false);
+        }}
+      />
     </div>
   );
 }

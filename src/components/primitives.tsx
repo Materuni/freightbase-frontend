@@ -163,6 +163,8 @@ const TONES: Record<string, { cls: string; dot: string }> = {
   rejected: { cls: "bg-error-50 text-error-700", dot: "bg-error-500" },
   past_due: { cls: "bg-error-50 text-error-700", dot: "bg-error-500" },
   failed: { cls: "bg-error-50 text-error-700", dot: "bg-error-500" },
+  suspended: { cls: "bg-error-50 text-error-700", dot: "bg-error-500" },
+  inactive: { cls: "bg-error-50 text-error-700", dot: "bg-error-500" },
   // warning
   requested: { cls: "bg-warning-50 text-warning-700", dot: "bg-warning-500" },
   pending: { cls: "bg-warning-50 text-warning-700", dot: "bg-warning-500" },

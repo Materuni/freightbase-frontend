@@ -40,18 +40,20 @@
 - [ ] Tests/manual pass: approve/reject only renders for correct archetype; a direct API call from a non-Finance session still 403s (defense-in-depth check, not assumed)
 
 ## Phase D — Team/role management upgrade
-**Status:** not started
+**Status:** done (2026-08-19)
 **Depends on:** Phase A
 
-- [ ] Add `archetype` select to the existing Team page alongside `role`, allowing both to be set independently
-- [ ] Tests/manual pass: setting archetype without touching role (and vice versa) persists both correctly
+- [x] Add `archetype` select to the Team page alongside `role`, allowing both to be set independently
+- [x] Tests/manual pass: setting archetype without touching role (and vice versa) persists both correctly
 
-## Phase E — Department-aware user management (deferred)
-**Status:** not started, deliberately deferred
-**Depends on:** backend Module 1 Phase D (Department/JobCategory) — not started, revisit once it lands
+## Phase E — Department-aware user management
+**Status:** done (2026-08-19)
+**Depends on:** backend Module 1 Phase D (Department/JobCategory) — complete
 
-- [ ] Department assignment on the Team page
-- [ ] Bulk user updates screen (`BulkUserUpdates.tsx` equivalent) — lower priority, defer within this phase if time-constrained
+- [x] Department assignment on the Team page (invite + edit)
+- [x] Departments + job-categories screens (`/team/departments`)
+- [x] Bulk user updates screen (`/team/bulk`) against `POST /api/v1/auth/team/bulk-update/`
+- [x] User Management nav dropdown, gated to Owner/Admin/HOD (`RequirePermission` + `isOwnerOrHOD`)
 
 ---
 

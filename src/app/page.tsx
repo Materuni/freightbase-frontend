@@ -61,12 +61,15 @@ const FAQ = [
 export default function Home() {
   const router = useRouter();
   const access = useAuth((s) => s.access);
+  const [redirecting, setRedirecting] = useState(false);
 
   useEffect(() => {
-    if (subdomain()) router.replace(access ? "/dashboard" : "/login");
+    if (!subdomain()) return;
+    setRedirecting(true);
+    router.replace(access ? "/dashboard" : "/login");
   }, [access, router]);
 
-  if (typeof window !== "undefined" && subdomain()) return null;
+  if (redirecting) return null;
 
   return (
     <div className="bg-white text-ink-800">

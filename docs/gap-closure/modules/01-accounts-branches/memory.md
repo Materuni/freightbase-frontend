@@ -2,6 +2,21 @@
 
 ---
 
+### 2026-08-19 — User Management UI (Phases D–E) + cashier vs Head of Finance
+
+**Who/what:** agent, building Thosmamis-parity User Management against the already-complete backend Module 1 Phase D APIs, plus a real split Thosmamis expresses as job_title × department.
+
+**What was built:**
+- Users table at `/team` (tabs, search, role/job/department filters, invite + edit modals with archetype and department).
+- `/team/departments` — department CRUD plus a job-categories tab.
+- `/team/bulk` — checkbox table against `POST /api/v1/auth/team/bulk-update/`.
+- User Management nav dropdown (Users / Departments / Bulk updates), gated `isOwnerOrHOD` via `RequirePermission` on `team/layout.tsx`.
+- Backend: `cashier` archetype; `isFinance` includes cashier; `isHeadOfFinance` does not. Department fields on `MemberSerializer`; invite/patch accept department; HOD may invite/manage.
+
+**Not ported:** Django Groups / direct permissions, salary/DOB/hire-date, branch-authorization UI.
+
+---
+
 ### 2026-08-11 — Phase B (branch screens + branch picker) implemented, same session as Phase A
 
 **Who/what:** agent, continuing straight from Phase A's completed gate into Phase B per this program's auto-continue policy (no ready-made prompt file existed yet at `docs/gap-closure/prompts/01-accounts-branches/phase-B.md` — only `phase-A.md` — so this phase worked directly from `phases.md`/`design.md`/`architecture.md`, which RULES.md already treats as authoritative).

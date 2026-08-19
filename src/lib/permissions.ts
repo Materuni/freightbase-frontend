@@ -3,7 +3,7 @@ import { persist } from "zustand/middleware";
 import { api } from "./api";
 
 export type Role = "owner" | "admin" | "staff" | "viewer" | null;
-export type Archetype = "none" | "hod" | "finance" | null;
+export type Archetype = "none" | "hod" | "finance" | "cashier" | null;
 
 interface Derived {
   isOwner: boolean;
@@ -15,11 +15,8 @@ interface Derived {
   isOwnerOrHOD: boolean;
   isHOD: boolean;
   isFinance: boolean;
-  /** Mirrors backend IsHeadOfFinance: archetype === "finance", identical to
-   * isFinance today (User.is_head_of_finance()'s own docstring: launch scope
-   * collapses the two-dimensional Thosmamis check into one archetype value).
-   * Kept as its own boolean, not an alias, so call sites don't need to
-   * change if that ever diverges — same reasoning as the backend class. */
+  /** Mirrors backend IsHeadOfFinance: archetype === "finance" only.
+   * Cashiers (`cashier`) are isFinance but not isHeadOfFinance. */
   isHeadOfFinance: boolean;
 }
 
@@ -43,7 +40,7 @@ function derive(role: Role, archetype: Archetype): Derived {
   const isAdmin = role === "admin";
   const isOwnerOrAdmin = isOwner || isAdmin;
   const isHOD = archetype === "hod";
-  const isFinance = archetype === "finance";
+  const isFinance = archetype === "finance" || archetype === "cashier";
   return {
     isOwner,
     isAdmin,
@@ -51,7 +48,7 @@ function derive(role: Role, archetype: Archetype): Derived {
     isOwnerOrHOD: isOwnerOrAdmin || isHOD,
     isHOD,
     isFinance,
-    isHeadOfFinance: isFinance,
+    isHeadOfFinance: archetype === "finance",
   };
 }
 

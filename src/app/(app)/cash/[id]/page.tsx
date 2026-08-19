@@ -6,6 +6,8 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
 import { Button, Card, Badge, Avatar, Tag, Spinner } from "@/components/primitives";
+import { DetailActions } from "@/components/DetailActions";
+import { resolveSinglePrimaryActions } from "@/lib/detailActions";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import { ApprovalModal } from "@/components/cash/ApprovalModal";
 import { PayModal } from "@/components/cash/PayModal";
@@ -104,6 +106,7 @@ export default function CashRequestDetail() {
   const isOwner = usePermissions((s) => s.isOwner);
   const isHOD = usePermissions((s) => s.isHOD);
   const isFinance = usePermissions((s) => s.isFinance);
+  const permissionsLoaded = usePermissions((s) => s.loaded);
 
   const load = async () => {
     setLoading(true);
@@ -196,21 +199,44 @@ export default function CashRequestDetail() {
   const remaining = remainingToPay(req);
   const isRejected = req.approval_status === "rejected";
 
-  type HeaderAction = { label: string; onClick: () => void; variant: "primary" | "ghost" | "danger" };
-  const headerActions: HeaderAction[] = [];
-  if (canPay) headerActions.push({ label: "Process payment", onClick: () => setPayOpen(true), variant: "primary" });
-  else if (canDecide) headerActions.push({ label: "Decide", onClick: () => setApprovalOpen(true), variant: "primary" });
-  else if (canEdit) headerActions.push({ label: "Edit", onClick: () => setEditOpen(true), variant: "primary" });
-
-  if (canEdit && !headerActions.some((a) => a.label === "Edit")) {
-    headerActions.push({ label: "Edit", onClick: () => setEditOpen(true), variant: "ghost" });
-  }
-  if (canCancelRequest) {
-    headerActions.push({ label: "Cancel request", onClick: () => setCancelRequestOpen(true), variant: "danger" });
-  }
-  if (canCancelPayment) {
-    headerActions.push({ label: "Cancel payment", onClick: () => setCancelOpen(true), variant: "ghost" });
-  }
+  const { primary: headerPrimary, overflow: headerOverflow } = resolveSinglePrimaryActions([
+    {
+      id: "pay",
+      label: "Process payment",
+      shortLabel: "Pay",
+      when: canPay,
+      primaryPriority: 1,
+      onClick: () => setPayOpen(true),
+    },
+    {
+      id: "decide",
+      label: "Approve request",
+      shortLabel: "Approve",
+      when: canDecide,
+      primaryPriority: 2,
+      onClick: () => setApprovalOpen(true),
+    },
+    {
+      id: "edit",
+      label: "Edit",
+      when: canEdit,
+      primaryPriority: 3,
+      onClick: () => setEditOpen(true),
+    },
+    {
+      id: "cancel-request",
+      label: "Cancel request",
+      when: canCancelRequest,
+      destructive: true,
+      onClick: () => setCancelRequestOpen(true),
+    },
+    {
+      id: "cancel-payment",
+      label: "Cancel payment",
+      when: canCancelPayment,
+      onClick: () => setCancelOpen(true),
+    },
+  ]);
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -232,19 +258,11 @@ export default function CashRequestDetail() {
           </div>
         </div>
 
-        {headerActions.length > 0 && (
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {headerActions.map((action) => (
-              <Button
-                key={action.label}
-                variant={action.variant === "primary" ? "primary" : action.variant === "danger" ? "danger" : "ghost"}
-                onClick={action.onClick}
-              >
-                {action.label}
-              </Button>
-            ))}
-          </div>
-        )}
+        <DetailActions
+          primary={headerPrimary}
+          overflow={headerOverflow}
+          loading={!permissionsLoaded}
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

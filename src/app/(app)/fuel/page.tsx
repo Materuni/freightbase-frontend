@@ -31,14 +31,14 @@ export default function FuelOrders() {
           { value: "issued", label: "Issued" }, { value: "rejected", label: "Rejected" }] },
       ]}
       columns={[
-        { key: "order_number", label: "Order #", render: (r) => (
+        { key: "order_number", label: "Order number", render: (r) => (
           <Link href={`/fuel/${r.id}`} className="font-semibold text-brand-600 hover:underline">{r.order_number}</Link>
         ) },
-        { key: "vehicle_name", label: "Vehicle" },
-        { key: "liters_requested", label: "Requested (L)" },
-        { key: "liters_issued", label: "Issued (L)" },
+        { key: "provider_name", label: "Provider" },
+        { key: "liters_requested", label: "Liters" },
         { key: "total_cost", label: "Cost", money: true },
         { key: "order_status", label: "Status", badge: true },
+        { key: "created_at", label: "Created", render: (r) => r.created_at ? new Date(r.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—" },
       ]}
       formFields={[
         { name: "order_number", label: "Order number", required: true },

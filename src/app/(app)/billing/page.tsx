@@ -71,7 +71,7 @@ export default function Billing() {
     <div>
       <div className="mb-6">
         <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900"><span className="text-brand-500"><IconCard /></span> Billing</h1>
-        <p className="text-sm text-ink-500">Your plan, usage and available upgrades.</p>
+        <p className="text-sm text-ink-500">New workspaces start on a Starter trial. Upgrade anytime below.</p>
       </div>
 
       {msg && <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{msg}</p>}

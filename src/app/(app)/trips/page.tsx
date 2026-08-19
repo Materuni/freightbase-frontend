@@ -5,7 +5,6 @@ import { FeatureAnalytics } from "@/components/FeatureAnalytics";
 import { useAnalytics } from "@/lib/useAnalytics";
 import { IconLayers } from "@/components/icons";
 import { formatDate } from "@/components/trips/formatters";
-import { money } from "@/components/trips/money";
 
 export default function Trips() {
   const { data, loading } = useAnalytics();
@@ -45,15 +44,14 @@ export default function Trips() {
         ] },
       ]}
       columns={[
-        { key: "reference", label: "Reference", render: (r) => (
+        { key: "reference", label: "Trip", render: (r) => (
           <Link href={`/trips/${r.id}`} className="font-semibold text-brand-600 hover:underline">{r.reference}</Link>
         ) },
         { key: "client_name", label: "Client" },
-        { key: "origin", label: "Origin" },
         { key: "destination", label: "Destination" },
-        { key: "departure_date", label: "Departure", render: (r) => formatDate(r.departure_date) },
         { key: "trip_status", label: "Status", badge: true },
-        { key: "quotation_amount", label: "Quotation", render: (r) => money(r.quotation_amount, r.currency) },
+        { key: "direction", label: "Direction", badge: true },
+        { key: "created_at", label: "Created", render: (r) => formatDate(r.created_at) },
       ]}
       formFields={[]}
     />

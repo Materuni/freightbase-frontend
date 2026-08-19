@@ -20,11 +20,13 @@ interface MeProfile {
 
 function roleLabel(role: string | null, archetype: string | null) {
   if (!role) return "—";
-  const base = role.charAt(0).toUpperCase() + role.slice(1);
-  if (archetype && archetype !== "none") {
-    return `${base} · ${archetype.toUpperCase()}`;
-  }
-  return base;
+  const roles: Record<string, string> = { owner: "Owner", admin: "Administrator", staff: "Staff", viewer: "Viewer" };
+  const jobs: Record<string, string> = {
+    none: "", hod: "Head of Department", finance: "Head of Finance", cashier: "Cashier",
+  };
+  const base = roles[role] ?? role;
+  const job = archetype && jobs[archetype] ? jobs[archetype] : "";
+  return job ? `${base} · ${job}` : base;
 }
 
 export default function MyAccountPage() {

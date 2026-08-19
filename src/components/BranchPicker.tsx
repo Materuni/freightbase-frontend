@@ -28,6 +28,7 @@ interface BranchPickerProps {
    * becomes a real constraint. */
   currency?: string;
   label?: string;
+  hint?: string;
   required?: boolean;
   /** Exclude one branch id from the options — e.g. a transfer's source
    * branch shouldn't also be selectable as its own destination. */
@@ -40,7 +41,7 @@ interface BranchPickerProps {
  * Scoping mirrors the backend: Owner/Admin/HOD/Finance see every branch,
  * everyone else sees only what they're explicitly authorized on.
  */
-export function BranchPicker({ value, onChange, onlyAccessible = true, label = "Branch", required, exclude }: BranchPickerProps) {
+export function BranchPicker({ value, onChange, onlyAccessible = true, label = "Branch", hint, required, exclude }: BranchPickerProps) {
   const canViewAll = usePermissions((s) => s.isOwnerOrAdmin || s.isHOD || s.isFinance);
   const endpoint = onlyAccessible && !canViewAll ? "/api/v1/branches/accessible/" : "/api/v1/branches/";
   const { items, loading } = useList<Branch>(endpoint);
@@ -52,6 +53,7 @@ export function BranchPicker({ value, onChange, onlyAccessible = true, label = "
   return (
     <Select
       label={label}
+      hint={hint}
       required={required}
       value={value ?? ""}
       onChange={(e) => onChange(e.target.value)}

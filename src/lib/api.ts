@@ -31,8 +31,12 @@ function forceLogout() {
 
 api.interceptors.request.use((config) => {
   config.baseURL = apiBase();
-  const token = useAuth.getState().access;
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  // Login/resolve/handoff/register must not send a leftover (often expired)
+  // Bearer token — JWTAuthentication treats a bad token as 401 even on AllowAny.
+  if (!isAuthRequest(config.url)) {
+    const token = useAuth.getState().access;
+    if (token) config.headers.Authorization = `Bearer ${token}`;
+  }
   return config;
 });
 

@@ -5,7 +5,8 @@ import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
 import { Card, Select } from "@/components/primitives";
 import { formatBranchMoney, type Branch } from "@/components/branches/types";
-import { IconBuilding, IconSearch } from "@/components/icons";
+import { IconBuilding } from "@/components/icons";
+import { ListFilterBar } from "@/components/ListFiltersCollapse";
 
 interface DailyRow {
   branchId: string;
@@ -70,16 +71,16 @@ export default function DailyBranchBalancesPage() {
       </h1>
       <p className="mb-6 text-sm text-ink-500">Closing balances derived from approved transactions.</p>
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
-          <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search branch…"
-            className="w-full rounded-xl border border-ink-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10" />
-        </div>
-        <Select value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-32">
-          <option value="TZS">TZS</option><option value="USD">USD</option><option value="ZMW">ZMW</option>
-        </Select>
-      </div>
+      <ListFilterBar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search branch…"
+        trailing={
+          <Select value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-32">
+            <option value="TZS">TZS</option><option value="USD">USD</option><option value="ZMW">ZMW</option>
+          </Select>
+        }
+      />
 
       <div className="mb-4 flex flex-wrap gap-2">
         <button onClick={() => setBranchTab("")}

@@ -46,12 +46,10 @@ export default function BondFiles() {
             <Link href={`/bond/${r.id}`} className="font-semibold text-brand-600 hover:underline">{r.reference_number}</Link>
           ) },
           { key: "client_name", label: "Client" },
-          { key: "bl_number", label: "B/L number" },
-          { key: "number_of_units", label: "Units" },
-          { key: "chassis_count", label: "Chassis" },
-          { key: "released_count", label: "Released" },
-          { key: "exited_count", label: "Exited" },
+          { key: "bl_number", label: "BL" },
           { key: "close_status", label: "Status", badge: true },
+          { key: "chassis_count", label: "Chassis" },
+          { key: "created_at", label: "Created", render: (r) => r.created_at ? new Date(r.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—" },
         ]}
         formFields={[
           { name: "client", label: "Client", type: "select", required: true,

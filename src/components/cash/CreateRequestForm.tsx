@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { useList } from "@/lib/useList";
@@ -34,13 +34,20 @@ const CURRENCIES = [
 /** Full-page create form — field order matches Thosmamis CreateRequest.tsx. */
 export function CreateRequestForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const prefillType = searchParams.get("type");
+  const prefillFile = searchParams.get("clearance_file") ?? "";
   const { items: providers } = useList<Lookup>("/api/v1/cash-service-providers/");
 
   const [categories, setCategories] = useState<Lookup[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [shippingLines, setShippingLines] = useState<Lookup[]>([]);
 
-  const [type, setType] = useState<RequestType>("");
+  const [type, setType] = useState<RequestType>(() => (
+    prefillType === "office" || prefillType === "clearance" || prefillType === "transportation"
+      ? prefillType
+      : ""
+  ));
   const [isIou, setIsIou] = useState(false);
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
@@ -50,7 +57,9 @@ export function CreateRequestForm() {
   const [amount, setAmount] = useState("");
   const [urgency, setUrgency] = useState("normal");
   const [method, setMethod] = useState("cash");
-  const [clearanceFile, setClearanceFile] = useState("");
+  const [clearanceFile, setClearanceFile] = useState(prefillFile);
+  const [prefillFileLabel, setPrefillFileLabel] = useState("");
+  const skipTypeReset = useRef(true);
   const [trip, setTrip] = useState("");
   const [vehicle, setVehicle] = useState("");
   const [isContainerDeposit, setIsContainerDeposit] = useState(false);
@@ -78,7 +87,19 @@ export function CreateRequestForm() {
   );
 
   useEffect(() => {
+    if (!prefillFile) return;
+    api.get(`/api/v1/clearance-files/${prefillFile}/`)
+      .then((r) => setPrefillFileLabel(r.data.file_number || prefillFile))
+      .catch(() => setPrefillFileLabel(prefillFile));
+  }, [prefillFile]);
+
+  useEffect(() => {
+    if (skipTypeReset.current) {
+      skipTypeReset.current = false;
+      return;
+    }
     setClearanceFile("");
+    setPrefillFileLabel("");
     setTrip("");
     setVehicle("");
     setIsContainerDeposit(false);
@@ -289,15 +310,19 @@ export function CreateRequestForm() {
               label="Clearance file *"
               placeholder="Type to search file number…"
               value={clearanceFile}
-              onChange={setClearanceFile}
+              onChange={(v, opt) => {
+                setClearanceFile(v);
+                setPrefillFileLabel(opt?.label ?? "");
+              }}
               endpoint="/api/v1/clearance-files/"
               minSearchLength={1}
               emptyHint="Type a file number, BL, or client name to search…"
-              mapItem={(f: any) => ({
+              mapItem={(f: { id: string; file_number: string; client_name?: string; bl_number?: string }) => ({
                 value: f.id,
                 label: f.file_number,
                 description: [f.client_name, f.bl_number && `BL ${f.bl_number}`].filter(Boolean).join(" · "),
               })}
+              initialOption={clearanceFile ? { value: clearanceFile, label: prefillFileLabel || "Selected file" } : null}
               error={errors.clearance_file}
             />
             <div className="flex items-center gap-2">

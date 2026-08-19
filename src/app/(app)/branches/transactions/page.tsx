@@ -7,8 +7,9 @@ import { usePermissions } from "@/lib/permissions";
 import { BranchTransactionTable } from "@/components/branches/BranchTransactionTable";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
 import { isPendingApproval, type Branch, type BranchTransaction } from "@/components/branches/types";
-import { IconBuilding, IconSearch } from "@/components/icons";
+import { IconBuilding } from "@/components/icons";
 import { api } from "@/lib/api";
+import { ListFilterBar, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
 
 type TabKey = "all" | "pending" | "deposits" | "transfers";
 
@@ -82,18 +83,18 @@ export default function BranchTransactionsPage() {
         ))}
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
-          <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search…"
-            className="w-full rounded-xl border border-ink-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10" />
-        </div>
-        <select value={branchId} onChange={(e) => setBranchId(e.target.value)}
-          className="rounded-xl border border-ink-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-400">
+      <ListFilterBar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search…"
+        activeFilterCount={countActiveFilters({ branchId })}
+        onClear={() => setBranchId("")}
+      >
+        <select value={branchId} onChange={(e) => setBranchId(e.target.value)} className={filterFieldClass}>
           <option value="">All branches</option>
           {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
-      </div>
+      </ListFilterBar>
 
       <BranchTransactionTable
         items={filtered}

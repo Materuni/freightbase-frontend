@@ -3,32 +3,64 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { Badge } from "@/components/primitives";
+import { Badge, Spinner } from "@/components/primitives";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import {
   useClearanceFileWorkflow,
   ClearanceFileActionBar,
   ClearanceFileWorkflowModals,
-  ClearanceFileDetailSections,
 } from "@/components/clearance/ClearanceFileWorkflow";
+import { ClearanceFileDetailSections } from "@/components/clearance/ClearanceDetailsSections";
+import { ClearanceExpensesSection } from "@/components/clearance/ClearanceExpenses";
 import type { ClearanceFileDetail } from "@/components/clearance/types";
 
-export default function ClearanceFileDetail() {
+export default function ClearanceFileDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [file, setFile] = useState<ClearanceFileDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const load = () => {
-    api.get(`/api/v1/clearance-files/${id}/`).then((r) => setFile(r.data)).catch(() => {});
+    if (!id) return;
+    setError(null);
+    return api.get(`/api/v1/clearance-files/${id}/`)
+      .then((r) => setFile(r.data))
+      .catch((e: { response?: { status?: number; data?: { detail?: string } } }) => {
+        setFile(null);
+        setError(e.response?.status === 404
+          ? "This clearance file could not be found."
+          : (e.response?.data?.detail || "Failed to load this clearance file."));
+      });
   };
 
   useEffect(() => {
     if (!id) return;
-    load();
+    setLoading(true);
+    load()?.finally(() => setLoading(false));
   }, [id]);
 
-  if (!file) return <div className="text-sm text-ink-400">Loading…</div>;
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-24">
+        <Spinner className="h-8 w-8 text-brand-500" />
+      </div>
+    );
+  }
 
-  return <ClearanceFileDetailContent id={id} file={file} onReload={load} />;
+  if (!file) {
+    return (
+      <div>
+        <Link href="/clearance" className="text-sm font-semibold text-brand-600 hover:underline">
+          ← Clearance files
+        </Link>
+        <p className="mt-4 rounded-xl border border-error-100 bg-error-50 px-4 py-3 text-sm text-error-700">
+          {error || "This clearance file could not be found."}
+        </p>
+      </div>
+    );
+  }
+
+  return <ClearanceFileDetailContent id={id} file={file} onReload={() => { void load(); }} />;
 }
 
 function ClearanceFileDetailContent({
@@ -74,7 +106,9 @@ function ClearanceFileDetailContent({
 
       <ClearanceFileDetailSections file={file} />
 
-      <DocumentsPanel appLabel="operations" modelName="clearancefile" objectId={file.id} />
+      <ClearanceExpensesSection fileId={file.id} />
+
+      <DocumentsPanel appLabel="clearance" modelName="clearancefile" objectId={file.id} />
 
       <ClearanceFileWorkflowModals wf={wf} />
     </div>

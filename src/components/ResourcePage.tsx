@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { useList } from "@/lib/useList";
 import { Button, Card, Badge, Field, Select } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
-import { IconSearch, IconFilter } from "@/components/icons";
+import { ListFilterBar, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
 
 export interface Column {
   key: string;
@@ -143,29 +143,27 @@ export function ResourcePage({
       {analytics && <div className="mb-6">{analytics}</div>}
 
       {(search || quickFilters?.length) && (
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          {search && (
-            <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
-              <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
-              <input value={searchInput} onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={search.placeholder ?? "Search…"}
-                className="w-full rounded-xl border border-ink-200 bg-white py-2.5 pl-9 pr-3 text-sm text-ink-700 outline-none placeholder:text-ink-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10" />
-            </div>
-          )}
-          {quickFilters?.map((f) => (
-            <select key={f.name} value={filterValues[f.name] ?? ""} onChange={(e) => setFilterValues((s) => ({ ...s, [f.name]: e.target.value }))}
-              className="rounded-xl border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-700 outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10">
-              <option value="">{f.label}: All</option>
-              {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          ))}
-          {filtersActive && (
-            <button onClick={() => { setSearchInput(""); setFilterValues({}); }}
-              className="flex items-center gap-1 rounded-xl px-3 py-2.5 text-xs font-semibold text-ink-500 hover:bg-ink-100">
-              <IconFilter className="h-3.5 w-3.5" /> Clear
-            </button>
-          )}
-        </div>
+        <ListFilterBar
+          searchValue={searchInput}
+          onSearchChange={setSearchInput}
+          searchPlaceholder={search?.placeholder ?? "Search…"}
+          activeFilterCount={countActiveFilters(filterValues)}
+          onClear={() => setFilterValues({})}
+        >
+          {quickFilters && quickFilters.length > 0
+            ? quickFilters.map((f) => (
+              <select
+                key={f.name}
+                value={filterValues[f.name] ?? ""}
+                onChange={(e) => setFilterValues((s) => ({ ...s, [f.name]: e.target.value }))}
+                className={filterFieldClass}
+              >
+                <option value="">{f.label}: All</option>
+                {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            ))
+            : null}
+        </ListFilterBar>
       )}
 
       <Card className="overflow-hidden">

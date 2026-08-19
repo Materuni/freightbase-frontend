@@ -10,7 +10,7 @@ export default function Vehicles() {
 
   return (
     <ResourcePage
-      title="Fleet" subtitle="Trucks, trailers and vehicles" endpoint="/api/v1/vehicles/"
+      title="Vehicles" subtitle="Trucks, trailers and other vehicles" endpoint="/api/v1/vehicles/"
       icon={<IconTruck className="h-5 w-5" />}
       analytics={
         <FeatureAnalytics
@@ -34,12 +34,11 @@ export default function Vehicles() {
           { value: "pickup", label: "Pickup" }, { value: "van", label: "Van" }, { value: "other", label: "Other" }] },
       ]}
       columns={[
-        { key: "name", label: "Name", render: (r) => (
+        { key: "name", label: "Vehicle", render: (r) => (
           <Link href={`/vehicles/${r.id}`} className="font-semibold text-brand-600 hover:underline">{r.name}</Link>
         ) },
-        { key: "plate_number", label: "Plate" },
+        { key: "plate_number", label: "Plate number" },
         { key: "vehicle_type", label: "Type", badge: true },
-        { key: "capacity_tons", label: "Capacity (t)" },
         { key: "operational_status", label: "Status", badge: true },
       ]}
       formFields={[

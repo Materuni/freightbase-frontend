@@ -2,9 +2,9 @@
 
 /* ── Freightbase design system v2 ────────────────────────────────────────
    Inspired by modern East-African fintech/SaaS: confident sky blue + deep
-   navy-ink, a warm orange accent for emphasis, Plus Jakarta Sans throughout.
-   Same token names as v1 — components using bg-brand-*, text-ink-*,
-   brand-gradient etc. pick this up automatically, no component edits needed. */
+   navy-ink, a warm orange accent for emphasis, Outfit throughout (same
+   family as Thosmamis). Same token names as v1 — components using
+   bg-brand-*, text-ink-*, brand-gradient etc. pick this up automatically. */
 @theme {
   --color-brand-50: #eaf7ff;
   --color-brand-100: #d3edff;
@@ -60,7 +60,8 @@
   --color-error-700: #b42318;
 
   --radius-xl: 1rem;
-  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--font-outfit), Outfit, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-outfit), Outfit, ui-sans-serif, system-ui, sans-serif;
 }
 
 html, body, #root { height: 100%; }
@@ -70,6 +71,7 @@ body {
   background: var(--color-ink-50);
   color: var(--color-ink-800);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 /* Auth / marketing screens use a deep navy-ink canvas with brand glow */

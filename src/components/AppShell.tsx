@@ -6,8 +6,9 @@ import { useAuth, useAuthHydrated } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
 import { api } from "@/lib/api";
 import { workspaceUrlFromDomain, apexUrl } from "@/lib/tenant";
+import { Avatar } from "@/components/primitives";
 import {
-  IconGrid, IconUsers, IconTruck, IconLayers, IconFile, IconInvoice, IconFuel,
+  IconGrid, IconUsers, IconTruck, IconFile, IconInvoice, IconFuel,
   IconSearch, IconBell, IconChevronDown, IconCheck, IconCard, IconShield, IconCash, IconMail, IconReport, IconBuilding,
 } from "@/components/icons";
 
@@ -42,58 +43,59 @@ interface NavEntry {
 
 const NAV: NavEntry[] = [
   { href: "/dashboard", label: "Dashboard", Icon: IconGrid },
-  { label: "Clients", Icon: IconUsers, subItems: [
-    { href: "/clients", label: "All Clients" },
-    { href: "/clients?action=create", label: "Create Client" },
-  ] },
-  { label: "Branches", Icon: IconBuilding, subItems: [
+  { label: "Branch Management", Icon: IconBuilding, subItems: [
     { href: "/branches", label: "All Branches" },
     { href: "/branches/transactions", label: "Transactions" },
     { href: "/branches/daily-balances", label: "Daily Balances" },
     { href: "/branches?action=create", label: "Create Branch", require: (p) => p.isOwnerOrHOD },
   ] },
-  { label: "Fleet", Icon: IconTruck, subItems: [
-    { href: "/vehicles", label: "All Vehicles" },
-    { href: "/vehicles?action=create", label: "Create Vehicle" },
+  { label: "Client Management", Icon: IconUsers, subItems: [
+    { href: "/clients", label: "All Clients" },
+    { href: "/clients/create", label: "Create Client" },
   ] },
-  { label: "Trips", Icon: IconLayers, subItems: [
-    { href: "/trips", label: "All Trips" },
-    { href: "/trips/create", label: "Create Trip" },
-  ] },
-  { label: "Clearance", Icon: IconFile, subItems: [
+  { label: "Clearance Management", Icon: IconFile, subItems: [
     { href: "/clearance", label: "All Files" },
     { href: "/clearance/create", label: "Create File" },
-    { href: "/clearance/workflow-types", label: "Workflow Types" },
   ] },
-  { label: "Bond", Icon: IconShield, subItems: [
-    { href: "/bond", label: "In-Bond Files" },
-    { href: "/bond?action=create", label: "Create File" },
-    { href: "/bond/accounts", label: "Bond Accounts" },
-  ] },
-  { label: "Cash", Icon: IconCash, subItems: [
+  { label: "Cash Management", Icon: IconCash, subItems: [
     { href: "/cash", label: "All Requests" },
     { href: "/cash/create", label: "Create Request" },
     { href: "/cash/deposits", label: "Container Deposits" },
-    { href: "/cash/lookups", label: "Categories & Lookups" },
+    { href: "/cash/lookups", label: "Categories" },
     { href: "/cash/insights", label: "Insights" },
   ] },
-  { label: "Letters", Icon: IconMail, subItems: [
+  { label: "Bond Management", Icon: IconShield, subItems: [
+    { href: "/bond", label: "Bond Files" },
+    { href: "/bond?action=create", label: "Create Bond File" },
+    { href: "/bond/accounts", label: "Bond Accounts" },
+  ] },
+  { label: "Transportation", Icon: IconTruck, subItems: [
+    { href: "/trips", label: "All Trips" },
+    { href: "/trips/create", label: "Create Trip" },
+    { href: "/vehicles", label: "Vehicles" },
+    { href: "/drivers", label: "Drivers" },
+  ] },
+  { label: "Fuel Management", Icon: IconFuel, subItems: [
+    { href: "/fuel", label: "Fuel Orders" },
+    { href: "/fuel?action=create", label: "Create Order" },
+  ] },
+  { label: "Letters Management", Icon: IconMail, subItems: [
     { href: "/letters", label: "All Letters" },
     { href: "/letters?action=create", label: "Create Letter" },
     { href: "/letters/organizations", label: "Organizations" },
   ] },
-  { label: "Invoices", Icon: IconInvoice, subItems: [
-    { href: "/invoices", label: "All Invoices" },
+  { label: "Finance Management", Icon: IconInvoice, subItems: [
+    { href: "/invoices", label: "Invoices" },
     { href: "/invoices?action=create", label: "Create Invoice" },
-  ] },
-  { label: "Fuel", Icon: IconFuel, subItems: [
-    { href: "/fuel", label: "All Orders" },
-    { href: "/fuel?action=create", label: "Create Order" },
   ] },
   { href: "/reports", label: "Reports", Icon: IconReport },
 ];
 const NAV_TEAM: NavEntry[] = [
-  { href: "/team", label: "Team", Icon: IconUsers },
+  { label: "User Management", Icon: IconUsers, require: (p) => p.isOwnerOrHOD, subItems: [
+    { href: "/team", label: "Users" },
+    { href: "/team/departments", label: "Departments" },
+    { href: "/team/bulk", label: "Bulk updates" },
+  ] },
   { href: "/billing", label: "Billing", Icon: IconCard },
 ];
 
@@ -101,15 +103,18 @@ const ROUTE_KEYWORDS: Record<string, string> = {
   client: "/clients", clients: "/clients",
   branch: "/branches", branches: "/branches",
   fleet: "/vehicles", vehicle: "/vehicles", vehicles: "/vehicles", truck: "/vehicles",
-  trip: "/trips", trips: "/trips",
+  driver: "/drivers", drivers: "/drivers",
+  trip: "/trips", trips: "/trips", transportation: "/trips",
   clearance: "/clearance", file: "/clearance", files: "/clearance",
   bond: "/bond", chassis: "/bond", "in-bond": "/bond", inbond: "/bond",
   cash: "/cash", deposit: "/cash/deposits", deposits: "/cash/deposits", container: "/cash/deposits",
   letter: "/letters", letters: "/letters", correspondence: "/letters",
   report: "/reports", reports: "/reports", export: "/reports", csv: "/reports",
-  invoice: "/invoices", invoices: "/invoices",
+  invoice: "/invoices", invoices: "/invoices", finance: "/invoices",
   fuel: "/fuel",
-  team: "/team", staff: "/team",
+  team: "/team", staff: "/team", users: "/team",
+  department: "/team/departments", departments: "/team/departments",
+  "bulk update": "/team/bulk",
   billing: "/billing", plan: "/billing", subscription: "/billing", upgrade: "/billing",
 };
 
@@ -133,6 +138,14 @@ function timeAgo(iso: string) {
  * rendering for a cosmetic distinction. */
 function hrefPath(href: string) {
   return href.split("?")[0];
+}
+
+/** Two-letter mark from the company name (e.g. "Kilimanjaro Traders" → "KT"). */
+function workspaceInitials(name: string | null) {
+  const parts = (name ?? "").trim().split(/\s+/).filter((w) => w && !/^(the|and|&|of)$/i.test(w));
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  if (parts[0]) return parts[0].slice(0, 2).toUpperCase();
+  return "W";
 }
 
 /**
@@ -173,7 +186,12 @@ function NavList({ items, perm, path }: { items: NavEntry[]; perm: Perm; path: s
               <div className="overflow-hidden transition-all duration-200" style={{ maxHeight: open ? visibleSubItems.length * 40 + 8 : 0 }}>
                 <div className="ml-[22px] mt-1 space-y-0.5 border-l border-ink-100 pl-4">
                   {visibleSubItems.map((s) => {
-                    const subActive = path === hrefPath(s.href) || path.startsWith(`${hrefPath(s.href)}/`);
+                    const thisBase = hrefPath(s.href);
+                    const longerSiblingMatch = visibleSubItems.some((other) => {
+                      const otherBase = hrefPath(other.href);
+                      return other.href !== s.href && path.startsWith(otherBase) && otherBase.length > thisBase.length;
+                    });
+                    const subActive = !longerSiblingMatch && (path === thisBase || path.startsWith(`${thisBase}/`));
                     return (
                       <Link key={s.href} href={s.href}
                         className={`block rounded-lg px-2.5 py-1.5 text-sm transition ${
@@ -236,6 +254,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => { setSidebarOpen(false); }, [path]);
 
   useEffect(() => {
+    document.title = tenantName ? `${tenantName} · Freightbase` : "Freightbase";
+  }, [tenantName]);
+
+  useEffect(() => {
     if (!userMenuOpen || workspaces !== null) return;
     setWsLoading(true);
     api.get("/api/v1/auth/workspaces/")
@@ -295,11 +317,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex h-screen bg-ink-50">
       {sidebarOpen && <div className="fixed inset-0 z-30 bg-ink-950/40 lg:hidden" onClick={() => setSidebarOpen(false)} />}
 
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-ink-100 bg-white transition-transform duration-200 lg:static lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : ""}`}>
-        <div className="flex items-center gap-2.5 px-6 py-6">
-          <div className="grid h-9 w-9 place-items-center rounded-xl brand-gradient font-extrabold text-white">F</div>
-          <div className="font-bold text-ink-900">Freight<span className="text-brand-500">base</span></div>
-        </div>
+      <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col border-r border-ink-100 bg-white transition-transform duration-200 lg:static lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : ""}`}>
+        <Link href="/dashboard" className="flex items-center gap-2.5 px-5 py-5 hover:bg-ink-50/80">
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl brand-gradient text-[13px] font-extrabold text-white">
+            {workspaceInitials(tenantName)}
+          </div>
+          <div className="min-w-0">
+            <div className="font-display truncate text-sm font-extrabold tracking-tight text-ink-900">
+              {tenantName ?? "Workspace"}
+            </div>
+            <div className="text-[11px] font-medium text-ink-400">
+              Freight<span className="text-brand-500">base</span>
+            </div>
+          </div>
+        </Link>
 
         <nav className="flex-1 space-y-6 overflow-y-auto px-4 pb-4">
           <div>
@@ -316,14 +347,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </nav>
 
-        <button onClick={() => setUserMenuOpen(true)} className="m-4 rounded-2xl navy-gradient p-4 text-left text-white transition hover:brightness-110">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-white/70">Workspace</span>
-            <IconChevronDown className="h-3.5 w-3.5 text-white/60" />
+        <Link
+          href="/account"
+          className="m-4 mt-auto rounded-2xl border border-ink-100 bg-ink-50/70 p-3 transition hover:border-brand-200 hover:bg-brand-50/50"
+        >
+          <div className="flex items-center gap-3">
+            <Avatar name={displayName || email || "?"} size="md" />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-semibold text-ink-900">{displayName || email || "Account"}</div>
+              {email && displayName && displayName !== email && (
+                <div className="truncate text-[11px] text-ink-400">{email}</div>
+              )}
+            </div>
           </div>
-          <div className="mt-1 truncate text-sm font-bold">{tenantName ?? "—"}</div>
-          <div className="mt-1 text-[11px] text-white/60">Isolated · click to switch</div>
-        </button>
+        </Link>
       </aside>
 
       <div className="flex flex-1 flex-col overflow-hidden">

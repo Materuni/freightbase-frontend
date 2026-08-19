@@ -33,15 +33,15 @@ export function AuthSplitShell({
           Back
         </Link>
 
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
+        <div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center py-10">
           <div className="mb-8 flex items-center gap-2.5">
             <div className="grid h-10 w-10 place-items-center rounded-xl brand-gradient text-lg font-extrabold text-white">F</div>
-            <span className="text-lg font-extrabold text-ink-900">Freight<span className="text-brand-500">base</span></span>
+            <span className="font-display text-lg font-extrabold tracking-tight text-ink-900">Freight<span className="text-brand-500">base</span></span>
           </div>
 
           {eyebrow && <span className="mb-2 text-xs font-bold uppercase tracking-wide text-accent-500">{eyebrow}</span>}
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">{title}</h1>
-          <p className="mt-2 text-sm text-ink-500">{subtitle}</p>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">{title}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-ink-500">{subtitle}</p>
 
           <div className="mt-8">{children}</div>
           {footer && <div className="mt-6">{footer}</div>}
@@ -53,19 +53,19 @@ export function AuthSplitShell({
       {/* ── Branded panel ── */}
       <div className="relative hidden lg:block">
         <PhotoCard seed="freightbase-auth-panel" width={1200} height={1600} overlay="navy" className="h-full w-full" priority>
-          <div className="relative z-10 flex h-full flex-col justify-between p-12">
-            <div>
+          <div className="relative z-10 flex h-full flex-col items-start justify-center gap-8 px-12 py-16">
+            <div className="w-full max-w-lg">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wide text-brand-200 backdrop-blur-sm">
                 Your own subdomain, your own workspace
               </span>
-              <h2 className="mt-6 max-w-md text-3xl font-extrabold leading-tight text-white">
+              <h2 className="font-display mt-5 text-3xl font-extrabold leading-tight tracking-tight text-white xl:text-4xl">
                 Every clearing file, truck and invoice — tracked the moment it happens.
               </h2>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-white/10 p-6 backdrop-blur-xl">
-              <p className="text-lg leading-relaxed text-white">&ldquo;{TESTIMONIAL.quote}&rdquo;</p>
-              <div className="mt-5 flex items-center gap-3 border-t border-white/10 pt-5">
+            <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-white/10 p-6 backdrop-blur-xl">
+              <p className="text-base leading-relaxed text-white">&ldquo;{TESTIMONIAL.quote}&rdquo;</p>
+              <div className="mt-4 flex items-center gap-3 border-t border-white/10 pt-4">
                 <div className="grid h-10 w-10 place-items-center rounded-full brand-gradient text-sm font-bold text-white">
                   {TESTIMONIAL.name.split(" ").map((n) => n[0]).join("")}
                 </div>
@@ -74,10 +74,10 @@ export function AuthSplitShell({
                   <div className="text-xs text-ink-300">{TESTIMONIAL.role}</div>
                 </div>
               </div>
-              <div className="mt-5 flex gap-3">
+              <div className="mt-4 flex gap-3">
                 {TESTIMONIAL.stats.map((s) => (
                   <div key={s.l} className="flex-1 rounded-xl bg-white/10 px-3 py-2.5 text-center">
-                    <div className="text-sm font-extrabold text-white">{s.v}</div>
+                    <div className="font-display text-sm font-extrabold text-white">{s.v}</div>
                     <div className="text-[10px] text-ink-300">{s.l}</div>
                   </div>
                 ))}

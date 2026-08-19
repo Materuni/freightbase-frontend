@@ -16,7 +16,6 @@ export default function LoginPage() {
   const router = useRouter();
   const setSession = useAuth((s) => s.setSession);
   const setPermissions = usePermissions((s) => s.setPermissions);
-  const onSubdomain = subdomain() !== null;
 
   const [f, setF] = useState({ email: "", password: "" });
   const [err, setErr] = useState<string | null>(null);
@@ -29,6 +28,7 @@ export default function LoginPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setErr(null);
+    const onSubdomain = subdomain() !== null;
     try {
       if (onSubdomain) {
         // Already on a tenant's own subdomain — sign in directly, same origin.
@@ -47,7 +47,12 @@ export default function LoginPage() {
       if (found.length === 1) { goToWorkspace(found[0]); return; }
       setWorkspaces(found);
     } catch (e: any) {
-      setErr(e.response?.data?.detail ?? "Invalid credentials, or no access to this workspace.");
+      const d = e.response?.data;
+      const msg = d?.detail
+        ?? (Array.isArray(d?.non_field_errors) ? d.non_field_errors[0] : d?.non_field_errors)
+        ?? (typeof d === "object" && d ? Object.values(d).flat().join(" ") : null)
+        ?? "Invalid credentials, or no access to this workspace.";
+      setErr(typeof msg === "string" ? msg : "Invalid credentials, or no access to this workspace.");
     } finally { setBusy(false); }
   }
 
@@ -77,7 +82,7 @@ export default function LoginPage() {
     <AuthSplitShell
       eyebrow="Welcome back"
       title="Sign in to your workspace"
-      subtitle={onSubdomain ? "Enter your credentials to access this company's isolated workspace." : "Enter your credentials — we'll take you straight to your workspace."}
+      subtitle="Enter your email and password to continue."
       footer={
         <p className="text-center text-sm text-ink-500">
           New to Freightbase? <Link href="/register" className="font-semibold text-brand-600 hover:underline">Create a workspace</Link>
@@ -85,8 +90,8 @@ export default function LoginPage() {
       }
     >
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required autoFocus />
-        <Field label="Password" type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required />
+        <Field label="Email" type="email" name="email" autoComplete="username" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required autoFocus />
+        <Field label="Password" type="password" name="password" autoComplete="current-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required />
         {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{err}</p>}
         <Button type="submit" disabled={busy} className="w-full">{busy ? "Signing in…" : "Sign in"}</Button>
       </form>

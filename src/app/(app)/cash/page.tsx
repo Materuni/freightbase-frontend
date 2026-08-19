@@ -8,10 +8,11 @@ import { useList } from "@/lib/useList";
 import { Button, Card, Badge } from "@/components/primitives";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
 import { BranchPicker } from "@/components/BranchPicker";
-import { IconCash, IconSearch, IconCheck } from "@/components/icons";
+import { IconCash, IconCheck } from "@/components/icons";
 import { BulkPayModal } from "@/components/cash/BulkPayModal";
 import { money } from "@/components/cash/money";
 import type { CashRequest } from "@/components/cash/types";
+import { ListFilterBar, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
 
 const PAYMENT_METHOD_CHIP: Record<string, string> = { cash: "Cash", bank: "Bank", cheque: "Chq", mobile: "Mob" };
 
@@ -139,37 +140,36 @@ export default function CashRequests() {
         ))}
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
-          <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
-          <input value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Search requests, names, categories…"
-            className="w-full rounded-xl border border-ink-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10" />
-        </div>
-        <select value={paymentFilter} onChange={(e) => setPaymentFilter(e.target.value)}
-          className="rounded-xl border border-ink-200 bg-white px-3 py-2.5 text-sm outline-none">
-          <option value="">Payment: All</option>
-          <option value="not_paid">Not paid</option>
-          <option value="partially_paid">Partially paid</option>
-          <option value="paid">Paid</option>
-        </select>
-        <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}
-          className="rounded-xl border border-ink-200 bg-white px-3 py-2.5 text-sm outline-none">
-          <option value="">Category: All</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-        {canSeeAll && (
-          <div className="min-w-[12rem]">
-            <BranchPicker label="Payment branch" value={branchFilter} onChange={(id) => setBranchFilter(id || null)} onlyAccessible={false} />
-          </div>
-        )}
-        {selected.size > 0 && (
+      <ListFilterBar
+        searchValue={searchInput}
+        onSearchChange={setSearchInput}
+        searchPlaceholder="Search requests, names, categories…"
+        activeFilterCount={countActiveFilters({ paymentFilter, categoryFilter, branchFilter })}
+        onClear={() => { setPaymentFilter(""); setCategoryFilter(""); setBranchFilter(null); }}
+        trailing={selected.size > 0 ? (
           <div className="ml-auto flex items-center gap-3 rounded-xl bg-brand-50 px-4 py-2">
             <span className="text-sm font-semibold text-brand-700">{selected.size} selected</span>
             <button onClick={() => setSelected(new Set())} className="text-xs font-medium text-brand-600 hover:underline">Clear</button>
             {canBulkPay && <Button className="!py-1.5" onClick={() => setBulkPayOpen(true)}>Pay selected</Button>}
           </div>
-        )}
-      </div>
+        ) : null}
+      >
+        <select value={paymentFilter} onChange={(e) => setPaymentFilter(e.target.value)} className={filterFieldClass}>
+          <option value="">Payment: All</option>
+          <option value="not_paid">Not paid</option>
+          <option value="partially_paid">Partially paid</option>
+          <option value="paid">Paid</option>
+        </select>
+        <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className={filterFieldClass}>
+          <option value="">Category: All</option>
+          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        {canSeeAll ? (
+          <div className="min-w-0">
+            <BranchPicker label="Payment branch" value={branchFilter} onChange={(id) => setBranchFilter(id || null)} onlyAccessible={false} />
+          </div>
+        ) : null}
+      </ListFilterBar>
 
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
@@ -180,8 +180,8 @@ export default function CashRequests() {
                   <Checkbox checked={payable.length > 0 && payable.every((r) => selected.has(r.id))} onChange={toggleAll} />
                 </th>
                 <th className="whitespace-nowrap px-4 py-3">Category</th>
-                <th className="whitespace-nowrap px-4 py-3">Approval</th>
-                <th className="whitespace-nowrap px-4 py-3">Payment</th>
+                <th className="whitespace-nowrap px-4 py-3">Approval status</th>
+                <th className="whitespace-nowrap px-4 py-3">Payment status</th>
                 <th className="whitespace-nowrap px-4 py-3">Amount</th>
                 <th className="whitespace-nowrap px-4 py-3">Requested by</th>
                 <th className="whitespace-nowrap px-4 py-3">Created</th>

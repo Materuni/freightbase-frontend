@@ -26,12 +26,15 @@ interface SearchableSelectProps {
   hint?: string;
   emptyHint?: string;
   minSearchLength?: number;
+  /** Shown when `value` is set but not yet in the loaded options (prefill). */
+  initialOption?: SearchableOption | null;
 }
 
 /** Type-to-search combobox — remote API search or local filter over preloaded options. */
 export function SearchableSelect({
   label, placeholder = "Search…", value, onChange, endpoint, mapItem, options: staticOptions,
   loadingOptions = false, params, disabled, error, hint, emptyHint, minSearchLength = 0,
+  initialOption,
 }: SearchableSelectProps) {
   const isLocal = staticOptions !== undefined;
   const [open, setOpen] = useState(false);
@@ -49,8 +52,11 @@ export function SearchableSelect({
     if (isLocal) {
       const found = staticOptions.find((o) => o.value === value);
       if (found) setSelected(found);
+      else if (initialOption?.value === value) setSelected(initialOption);
+      return;
     }
-  }, [value, isLocal, staticOptions]);
+    if (initialOption?.value === value) setSelected(initialOption);
+  }, [value, isLocal, staticOptions, initialOption]);
 
   useEffect(() => {
     function onClickOutside(e: MouseEvent) {

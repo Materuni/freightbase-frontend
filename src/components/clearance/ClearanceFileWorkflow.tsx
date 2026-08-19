@@ -1,19 +1,69 @@
 "use client";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { downloadFile } from "@/lib/download";
 import { fetchAllListItems } from "@/lib/fetchAllListItems";
-import { Button, Badge } from "@/components/primitives";
+import { Button } from "@/components/primitives";
+import { DetailActions } from "@/components/DetailActions";
+import type { DetailActionItem } from "@/lib/detailActions";
 import { Modal } from "@/components/Modal";
 import { ConfirmModal } from "@/components/cash/ConfirmModal";
+import { SearchableSelect } from "@/components/SearchableSelect";
 import type {
   ClearanceFileDetail,
-  ClearanceFileTransfer,
   ClearanceStatusCatalogItem,
+  TransferRouteMode,
 } from "@/components/clearance/types";
+import {
+  filterCandidatesByRoute,
+  lastIsRejectionReturn,
+  submitToHodBlurb,
+  transferModalBlurb,
+} from "./transferRoute";
 
 function extractError(e: unknown, fallback: string) {
   const err = e as { response?: { data?: { detail?: string; error?: string } } };
   return err.response?.data?.detail || err.response?.data?.error || fallback;
+}
+
+type EditForm = {
+  client: string;
+  description: string;
+  bl_number: string;
+  other_reference: string;
+  sub_client: string;
+  client_invoice_number: string;
+  container_or_chasis: string;
+  file_type: string;
+  clearance_sub_type: string;
+  opened_date: string;
+  priority: string;
+  quotation_agreed: string;
+  agency_fee: string;
+  debt_note: string;
+  dollar_rate: string;
+  currency: string;
+};
+
+function editFormFromFile(file: ClearanceFileDetail): EditForm {
+  return {
+    client: file.client || "",
+    description: file.description || "",
+    bl_number: file.bl_number || "",
+    other_reference: file.other_reference || "",
+    sub_client: file.sub_client || "",
+    client_invoice_number: file.client_invoice_number || "",
+    container_or_chasis: file.container_or_chasis || "",
+    file_type: file.file_type || "",
+    clearance_sub_type: file.clearance_sub_type || "",
+    opened_date: file.opened_date ? file.opened_date.slice(0, 10) : "",
+    priority: file.priority || "standard",
+    quotation_agreed: file.quotation_agreed || "0",
+    agency_fee: file.agency_fee || "0",
+    debt_note: file.debt_note || "0",
+    dollar_rate: file.dollar_rate ?? "",
+    currency: file.currency || "TZS",
+  };
 }
 
 export function useClearanceFileWorkflow(
@@ -30,6 +80,7 @@ export function useClearanceFileWorkflow(
   const [transferConfirmOpen, setTransferConfirmOpen] = useState(false);
   const [transferUserId, setTransferUserId] = useState("");
   const [transferDeptId, setTransferDeptId] = useState("");
+  const [routeMode, setRouteMode] = useState<TransferRouteMode>("");
 
   const [respondOpen, setRespondOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -46,7 +97,10 @@ export function useClearanceFileWorkflow(
 
   const [refsOpen, setRefsOpen] = useState(false);
   const [refsForm, setRefsForm] = useState({ pad: file.file_reference_pad ?? "", tansad: file.file_reference_tansad ?? "" });
-  const [actionsOpen, setActionsOpen] = useState(false);
+
+  const [editOpen, setEditOpen] = useState(false);
+  const [editForm, setEditForm] = useState<EditForm>(() => editFormFromFile(file));
+  const [pdfBusy, setPdfBusy] = useState<"clearance" | "financial" | null>(null);
 
   useEffect(() => {
     setRefsForm({ pad: file.file_reference_pad ?? "", tansad: file.file_reference_tansad ?? "" });
@@ -61,9 +115,19 @@ export function useClearanceFileWorkflow(
       .catch(() => fetchAllListItems<ClearanceStatusCatalogItem>("/api/v1/clearance-status-catalog/").then(setCatalog));
   }, [file.status_department_type]);
 
+  const rejectionRouteSplit = Boolean(
+    perms.can_transfer && lastIsRejectionReturn(file)
+      && (file.status_department_type === "Declaration" || file.status_department_type === "Operation"),
+  );
+
+  const routedCandidates = useMemo(
+    () => (rejectionRouteSplit ? filterCandidatesByRoute(file.transfer_candidates, routeMode) : file.transfer_candidates),
+    [file.transfer_candidates, rejectionRouteSplit, routeMode],
+  );
+
   const selectedTransfer = useMemo(
-    () => file.transfer_candidates.find((c) => c.user_id === transferUserId),
-    [file.transfer_candidates, transferUserId],
+    () => routedCandidates.find((c) => c.user_id === transferUserId),
+    [routedCandidates, transferUserId],
   );
   const selectedStatus = useMemo(
     () => catalog.find((c) => c.id === statusForm.status_id),
@@ -81,16 +145,10 @@ export function useClearanceFileWorkflow(
   const statusPrimary = perms.can_update_status && !perms.can_accept_reject && !submitPrimary && !perms.can_transfer;
   const statusInMore = perms.can_update_status && !statusPrimary;
 
-  const transferBlurb = useMemo(() => {
-    if (file.routing_policy.skip_operations && file.file_status !== "Opened") {
-      return "This file type bypasses Operations. Send directly to Finance or Declaration staff.";
-    }
-    const last = file.transfers[0];
-    if (last?.transfer_type === "Rejected") {
-      return "Staff rejected this file. Choose who should receive it next.";
-    }
-    return "Select who should receive this file next.";
-  }, [file]);
+  const transferBlurb = useMemo(
+    () => transferModalBlurb(file, rejectionRouteSplit),
+    [file, rejectionRouteSplit],
+  );
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -108,44 +166,64 @@ export function useClearanceFileWorkflow(
   function openSubmit() {
     setSubmitHodId(file.submit_hod_candidates.length === 1 ? file.submit_hod_candidates[0].user_id : "");
     setErr(null);
-    setActionsOpen(false);
     setSubmitOpen(true);
   }
 
   function openTransfer() {
     setTransferUserId("");
     setTransferDeptId("");
+    setRouteMode("");
     setErr(null);
-    setActionsOpen(false);
     setTransferOpen(true);
   }
 
   function openStatus() {
     setStatusForm({ status_id: "", rejection_notes: "" });
     setErr(null);
-    setActionsOpen(false);
     setStatusOpen(true);
   }
 
   function openRefs() {
     setRefsForm({ pad: file.file_reference_pad ?? "", tansad: file.file_reference_tansad ?? "" });
     setErr(null);
-    setActionsOpen(false);
     setRefsOpen(true);
   }
 
+  function openEdit() {
+    setEditForm(editFormFromFile(file));
+    setErr(null);
+    setEditOpen(true);
+  }
+
+  async function downloadReport(kind: "clearance" | "financial") {
+    setPdfBusy(kind);
+    setErr(null);
+    try {
+      const path = kind === "clearance"
+        ? `/api/v1/clearance-files/${fileId}/clearance-report/`
+        : `/api/v1/clearance-files/${fileId}/financial-report/`;
+      const name = kind === "clearance"
+        ? `${file.file_number}_clearance.pdf`
+        : `${file.file_number}_financial.pdf`;
+      await downloadFile(path, name);
+    } catch {
+      setErr("Could not download the report.");
+    } finally {
+      setPdfBusy(null);
+    }
+  }
+
   const hasPrimary = perms.can_accept_reject || submitPrimary || perms.can_transfer || statusPrimary;
-  const hasMore = submitInMore || statusInMore;
-  const showActionsMenu = hasPrimary || hasMore;
-  const padPrimary = !showActionsMenu;
+  const hasMore = submitInMore || statusInMore || perms.can_edit_file;
+  const padPrimary = !hasPrimary && !hasMore;
 
   return {
     busy,
     err,
+    setErr,
     perms,
     hasPrimary,
     hasMore,
-    showActionsMenu,
     padPrimary,
     submitPrimary,
     submitInMore,
@@ -163,6 +241,10 @@ export function useClearanceFileWorkflow(
     setTransferUserId,
     transferDeptId,
     setTransferDeptId,
+    routeMode,
+    setRouteMode,
+    rejectionRouteSplit,
+    routedCandidates,
     respondOpen,
     setRespondOpen,
     rejectOpen,
@@ -187,14 +269,19 @@ export function useClearanceFileWorkflow(
     setRefsOpen,
     refsForm,
     setRefsForm,
-    actionsOpen,
-    setActionsOpen,
+    editOpen,
+    setEditOpen,
+    editForm,
+    setEditForm,
+    pdfBusy,
     catalog,
     run,
     openSubmit,
     openTransfer,
     openStatus,
     openRefs,
+    openEdit,
+    downloadReport,
     fileId,
     file,
   };
@@ -203,116 +290,137 @@ export function useClearanceFileWorkflow(
 export type ClearanceWorkflowState = ReturnType<typeof useClearanceFileWorkflow>;
 
 export function ClearanceFileActionBar({ wf }: { wf: ClearanceWorkflowState }) {
-  const { perms, busy, submitPrimary, submitInMore, statusPrimary, statusInMore, hasPrimary, showActionsMenu, padPrimary } = wf;
+  const { perms, busy, submitPrimary, submitInMore, statusPrimary, statusInMore, padPrimary } = wf;
 
-  return (
-    <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-      {perms.can_accept_reject && (
-        <Button disabled={busy} onClick={() => { wf.setErr(null); wf.setRespondOpen(true); }} className="shrink-0">
-          <span className="hidden sm:inline">Respond to transfer</span>
-          <span className="sm:hidden">Respond</span>
-        </Button>
-      )}
-      {submitPrimary && (
-        <Button disabled={busy} onClick={wf.openSubmit}>Submit to HOD</Button>
-      )}
-      {perms.can_transfer && (
-        <Button disabled={busy} onClick={wf.openTransfer}>Transfer file</Button>
-      )}
-      {statusPrimary && (
-        <Button disabled={busy} onClick={wf.openStatus}>Update status</Button>
-      )}
-      {padPrimary && (
-        <Button disabled={busy} onClick={wf.openRefs}>Update PAD/TANSAD</Button>
-      )}
-      {showActionsMenu && (
-        <div className="relative">
-          <Button variant="ghost" disabled={busy} onClick={() => wf.setActionsOpen((v) => !v)} className="border border-ink-200">
-            Actions ▾
-          </Button>
-          {wf.actionsOpen && (
-            <>
-              <button type="button" className="fixed inset-0 z-10" aria-label="Close menu" onClick={() => wf.setActionsOpen(false)} />
-              <div className="absolute right-0 z-20 mt-1 min-w-[11rem] rounded-xl border border-ink-200 bg-white py-1 shadow-lg">
-                {submitInMore && (
-                  <button type="button" className="block w-full px-3 py-2 text-left text-sm text-ink-700 hover:bg-ink-50" onClick={wf.openSubmit}>
-                    Submit to HOD
-                  </button>
-                )}
-                {statusInMore && (
-                  <button type="button" className="block w-full px-3 py-2 text-left text-sm text-ink-700 hover:bg-ink-50" onClick={wf.openStatus}>
-                    Update status
-                  </button>
-                )}
-                <button type="button" className="block w-full px-3 py-2 text-left text-sm text-ink-700 hover:bg-ink-50" onClick={wf.openRefs}>
-                  Update PAD/TANSAD
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-      {!hasPrimary && !showActionsMenu && !padPrimary && (
-        <span className="py-2 text-sm text-ink-400">No actions available</span>
-      )}
-    </div>
-  );
-}
+  const primary = useMemo(() => {
+    const items: DetailActionItem[] = [];
+    if (perms.can_accept_reject) {
+      items.push({
+        id: "respond",
+        label: "Respond to transfer",
+        shortLabel: "Respond",
+        onClick: () => { wf.setErr(null); wf.setRespondOpen(true); },
+      });
+    }
+    if (submitPrimary) {
+      items.push({ id: "submit-hod", label: "Submit to HOD", onClick: wf.openSubmit });
+    }
+    if (perms.can_transfer) {
+      items.push({ id: "transfer", label: "Transfer file", onClick: wf.openTransfer });
+    }
+    if (statusPrimary) {
+      items.push({ id: "update-status", label: "Update status", onClick: wf.openStatus });
+    }
+    if (padPrimary) {
+      items.push({ id: "update-refs", label: "Update PAD/TANSAD", onClick: wf.openRefs });
+    }
+    return items;
+  }, [perms, submitPrimary, statusPrimary, padPrimary, wf]);
 
-export function ClearanceFileTransferTimeline({ transfers }: { transfers: ClearanceFileTransfer[] }) {
-  if (transfers.length === 0) {
-    return <p className="text-sm text-ink-500">No transfers yet.</p>;
-  }
-  return (
-    <ul className="-mb-6">
-      {transfers.map((t, i) => (
-        <li key={t.id}>
-          <div className="relative pb-6">
-            {i < transfers.length - 1 && (
-              <span className="absolute top-4 left-4 -ml-px h-full w-0.5 bg-ink-200" />
-            )}
-            <div className="relative flex gap-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600 ring-4 ring-white">
-                →
-              </span>
-              <div className="min-w-0 flex-1 pt-0.5">
-                <p className="text-sm font-medium text-ink-900">
-                  {t.from_user_email ?? "System"} → {t.to_user_email ?? "—"}
-                </p>
-                <p className="text-sm text-ink-500">{t.transfer_type}</p>
-                {(t.from_department_name || t.to_department_name) && (
-                  <p className="text-xs text-ink-400">
-                    {t.from_department_name ?? "—"} → {t.to_department_name ?? "—"}
-                  </p>
-                )}
-                {t.description && <p className="text-xs text-ink-500">{t.description}</p>}
-                <time className="text-xs text-ink-400">{new Date(t.created_at).toLocaleString()}</time>
-              </div>
-            </div>
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
+  const overflow = useMemo(() => {
+    const items: DetailActionItem[] = [];
+    if (perms.can_edit_file) {
+      items.push({ id: "edit", label: "Edit file", onClick: wf.openEdit });
+    }
+    if (submitInMore) {
+      items.push({ id: "submit-hod-more", label: "Submit to HOD", onClick: wf.openSubmit });
+    }
+    if (statusInMore) {
+      items.push({ id: "update-status-more", label: "Update status", onClick: wf.openStatus });
+    }
+    if (!padPrimary) {
+      items.push({ id: "update-refs-more", label: "Update PAD/TANSAD", onClick: wf.openRefs });
+    }
+    items.push({
+      id: "financial-report",
+      label: "Financial report PDF",
+      disabled: wf.pdfBusy !== null,
+      loading: wf.pdfBusy === "financial",
+      onClick: () => wf.downloadReport("financial"),
+    });
+    items.push({
+      id: "clearance-report",
+      label: "Clearance report PDF",
+      disabled: wf.pdfBusy !== null,
+      loading: wf.pdfBusy === "clearance",
+      onClick: () => wf.downloadReport("clearance"),
+    });
+    return items;
+  }, [perms, submitInMore, statusInMore, padPrimary, wf]);
+
+  return <DetailActions primary={primary} overflow={overflow} disabled={busy} />;
 }
 
 export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState }) {
   const { file, fileId, perms, busy, run, transferBlurb, selectedTransfer, selectedStatus, selectedHod, catalog } = wf;
+  const skipOps = Boolean(file.routing_policy?.skip_operations);
+  const declarationSplit = wf.rejectionRouteSplit && file.status_department_type === "Declaration";
+  const operationsSplit = wf.rejectionRouteSplit && file.status_department_type === "Operation";
 
   return (
     <>
       <Modal open={wf.transferOpen} onClose={() => wf.setTransferOpen(false)} title="Transfer file" subtitle={transferBlurb}>
         <form onSubmit={(e) => { e.preventDefault(); if (!wf.transferUserId) return; wf.setTransferConfirmOpen(true); }} className="space-y-4">
+          {declarationSplit && (
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-ink-600">Route to</span>
+              <select
+                required
+                value={wf.routeMode}
+                onChange={(e) => {
+                  wf.setRouteMode(e.target.value as TransferRouteMode);
+                  wf.setTransferUserId("");
+                  wf.setTransferDeptId("");
+                }}
+                className="w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm"
+              >
+                <option value="">Select route…</option>
+                <option value="declaration_staff">Declaration staff</option>
+                {skipOps ? (
+                  <option value="finance">Finance</option>
+                ) : (
+                  <option value="operations_hod">Operations HOD</option>
+                )}
+              </select>
+            </label>
+          )}
+          {operationsSplit && (
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-ink-600">Route to</span>
+              <select
+                required
+                value={wf.routeMode}
+                onChange={(e) => {
+                  wf.setRouteMode(e.target.value as TransferRouteMode);
+                  wf.setTransferUserId("");
+                  wf.setTransferDeptId("");
+                }}
+                className="w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm"
+              >
+                <option value="">Select route…</option>
+                <option value="operations_staff">Operations staff</option>
+                <option value="finance">Finance</option>
+              </select>
+            </label>
+          )}
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium text-ink-600">Recipient</span>
-            <select required value={wf.transferUserId} onChange={(e) => {
-              const id = e.target.value;
-              wf.setTransferUserId(id);
-              const c = file.transfer_candidates.find((x) => x.user_id === id);
-              wf.setTransferDeptId(c?.department_id ?? "");
-            }} className="w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm">
-              <option value="">Select recipient…</option>
-              {file.transfer_candidates.map((c) => (
+            <select
+              required
+              value={wf.transferUserId}
+              disabled={wf.rejectionRouteSplit && !wf.routeMode}
+              onChange={(e) => {
+                const id = e.target.value;
+                wf.setTransferUserId(id);
+                const c = wf.routedCandidates.find((x) => x.user_id === id);
+                wf.setTransferDeptId(c?.department_id ?? "");
+              }}
+              className="w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm disabled:bg-ink-50"
+            >
+              <option value="">
+                {wf.rejectionRouteSplit && !wf.routeMode ? "Select a route first…" : "Select recipient…"}
+              </option>
+              {wf.routedCandidates.map((c) => (
                 <option key={c.user_id} value={c.user_id}>
                   {c.display_name} {c.is_hod ? "(HOD)" : ""} — {c.department_name ?? "No dept"}
                 </option>
@@ -321,7 +429,7 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
           </label>
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="ghost" onClick={() => wf.setTransferOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={!wf.transferUserId}>Continue</Button>
+            <Button type="submit" disabled={!wf.transferUserId || (wf.rejectionRouteSplit && !wf.routeMode)}>Continue</Button>
           </div>
         </form>
       </Modal>
@@ -390,7 +498,7 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
       </Modal>
 
       <Modal open={wf.submitOpen} onClose={() => wf.setSubmitOpen(false)} title="Submit to HOD"
-        subtitle="Send this file back to your department head for review.">
+        subtitle={submitToHodBlurb(file)}>
         <form onSubmit={(e) => {
           e.preventDefault();
           if (file.submit_hod_candidates.length > 1 && !wf.submitHodId) return;
@@ -408,9 +516,12 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
               </select>
             </label>
           )}
+          {file.submit_hod_candidates.length === 0 && (
+            <p className="text-sm text-ink-500">No HOD is configured for this department.</p>
+          )}
           <div className="flex justify-end gap-3">
             <Button type="button" variant="ghost" onClick={() => wf.setSubmitOpen(false)}>Cancel</Button>
-            <Button type="submit">Continue</Button>
+            <Button type="submit" disabled={file.submit_hod_candidates.length === 0}>Continue</Button>
           </div>
         </form>
       </Modal>
@@ -498,81 +609,131 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
           </div>
         </form>
       </Modal>
+
+      <Modal
+        open={wf.editOpen}
+        onClose={() => wf.setEditOpen(false)}
+        title="Edit clearance file"
+        subtitle="Before the first transfer, only Declaration office users may change these fields."
+        size="lg"
+      >
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          if (!wf.editForm.description.trim()) {
+            wf.setErr("File description is required.");
+            return;
+          }
+          run(async () => {
+            await api.patch(`/api/v1/clearance-files/${fileId}/`, {
+              client: wf.editForm.client,
+              description: wf.editForm.description.trim(),
+              bl_number: wf.editForm.bl_number,
+              other_reference: wf.editForm.other_reference,
+              sub_client: wf.editForm.sub_client,
+              client_invoice_number: wf.editForm.client_invoice_number,
+              container_or_chasis: wf.editForm.container_or_chasis,
+              file_type: wf.editForm.file_type || null,
+              clearance_sub_type: wf.editForm.clearance_sub_type || null,
+              opened_date: wf.editForm.opened_date || null,
+              priority: wf.editForm.priority,
+              quotation_agreed: wf.editForm.quotation_agreed || "0",
+              agency_fee: wf.editForm.agency_fee || "0",
+              debt_note: wf.editForm.debt_note || "0",
+              dollar_rate: wf.editForm.dollar_rate || null,
+              currency: wf.editForm.currency,
+            });
+            wf.setEditOpen(false);
+          });
+        }} className="space-y-4">
+          <SearchableSelect
+            label="Client *"
+            placeholder="Search client…"
+            value={wf.editForm.client}
+            onChange={(v) => wf.setEditForm((p) => ({ ...p, client: v }))}
+            endpoint="/api/v1/clients/"
+            minSearchLength={0}
+            mapItem={(c: { id: string; name: string }) => ({ value: c.id, label: c.name })}
+            initialOption={file.client ? { value: file.client, label: file.client_name } : null}
+          />
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-ink-600">File description *</span>
+            <textarea
+              required
+              rows={3}
+              value={wf.editForm.description}
+              onChange={(e) => wf.setEditForm((p) => ({ ...p, description: e.target.value }))}
+              className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm"
+            />
+          </label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-ink-600">Bill of lading</span>
+              <input value={wf.editForm.bl_number} onChange={(e) => wf.setEditForm((p) => ({ ...p, bl_number: e.target.value }))}
+                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-ink-600">Invoice number</span>
+              <input value={wf.editForm.client_invoice_number} onChange={(e) => wf.setEditForm((p) => ({ ...p, client_invoice_number: e.target.value }))}
+                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-ink-600">Client reference</span>
+              <input value={wf.editForm.sub_client} onChange={(e) => wf.setEditForm((p) => ({ ...p, sub_client: e.target.value }))}
+                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-ink-600">Other reference</span>
+              <input value={wf.editForm.other_reference} onChange={(e) => wf.setEditForm((p) => ({ ...p, other_reference: e.target.value }))}
+                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+            </label>
+          </div>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-ink-600">Container / chassis</span>
+            <textarea rows={3} value={wf.editForm.container_or_chasis} onChange={(e) => wf.setEditForm((p) => ({ ...p, container_or_chasis: e.target.value }))}
+              className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+          </label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-ink-600">ETA</span>
+              <input type="date" value={wf.editForm.opened_date} onChange={(e) => wf.setEditForm((p) => ({ ...p, opened_date: e.target.value }))}
+                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-ink-600">Priority</span>
+              <select value={wf.editForm.priority} onChange={(e) => wf.setEditForm((p) => ({ ...p, priority: e.target.value }))}
+                className="w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm">
+                <option value="standard">Standard</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent</option>
+              </select>
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-ink-600">Agreed quote</span>
+              <input value={wf.editForm.quotation_agreed} onChange={(e) => wf.setEditForm((p) => ({ ...p, quotation_agreed: e.target.value }))}
+                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-ink-600">Agency fee + VAT</span>
+              <input value={wf.editForm.agency_fee} onChange={(e) => wf.setEditForm((p) => ({ ...p, agency_fee: e.target.value }))}
+                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-ink-600">Debt note</span>
+              <input value={wf.editForm.debt_note} onChange={(e) => wf.setEditForm((p) => ({ ...p, debt_note: e.target.value }))}
+                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-ink-600">Estimated rate ($)</span>
+              <input value={wf.editForm.dollar_rate} onChange={(e) => wf.setEditForm((p) => ({ ...p, dollar_rate: e.target.value }))}
+                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+            </label>
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <Button type="button" variant="ghost" onClick={() => wf.setEditOpen(false)}>Cancel</Button>
+            <Button type="submit" loading={busy} disabled={!wf.editForm.client || !wf.editForm.description.trim()}>Save file</Button>
+          </div>
+        </form>
+      </Modal>
     </>
-  );
-}
-
-function Section({ title, icon, children }: { title: string; icon?: ReactNode; children: ReactNode }) {
-  return (
-    <div className="overflow-hidden rounded-xl border border-ink-200 bg-white">
-      <div className="border-b border-ink-200 px-6 py-4">
-        <div className="flex items-center gap-3">
-          {icon && <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-600">{icon}</span>}
-          <h2 className="text-lg font-semibold text-ink-900">{title}</h2>
-        </div>
-      </div>
-      <div className="p-6">{children}</div>
-    </div>
-  );
-}
-
-export function ClearanceFileDetailSections({ file }: { file: ClearanceFileDetail }) {
-  return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_minmax(0,280px)]">
-      <div className="min-w-0 space-y-6">
-        <Section title="File information" icon={<span className="text-lg">📄</span>}>
-          <dl className="divide-y divide-ink-100">
-            <div className="grid grid-cols-1 gap-4 py-3 sm:grid-cols-2">
-              <div><dt className="text-sm text-ink-500">BL</dt><dd className="mt-1 text-sm font-medium text-ink-900">{file.bl_number || "—"}</dd></div>
-              <div><dt className="text-sm text-ink-500">Client</dt><dd className="mt-1 text-sm font-medium text-ink-900">{file.client_name}</dd></div>
-              <div><dt className="text-sm text-ink-500">Type</dt><dd className="mt-1 text-sm font-medium text-ink-900">{file.file_type_name ?? "—"}</dd></div>
-              <div><dt className="text-sm text-ink-500">Sub type</dt><dd className="mt-1 text-sm font-medium text-ink-900">{file.clearance_sub_type_name ?? "—"}</dd></div>
-              <div><dt className="text-sm text-ink-500">PAD</dt><dd className="mt-1 text-sm font-medium text-ink-900">{file.file_reference_pad || "—"}</dd></div>
-              <div><dt className="text-sm text-ink-500">TANSAD</dt><dd className="mt-1 text-sm font-medium text-ink-900">{file.file_reference_tansad || "—"}</dd></div>
-            </div>
-          </dl>
-        </Section>
-
-        <Section title="Transfer history">
-          <ClearanceFileTransferTimeline transfers={file.transfers} />
-        </Section>
-
-        <Section title="Clearance status history">
-          <div className="space-y-3">
-            {file.operational_status_events.length === 0 && <p className="text-sm text-ink-500">No clearance status recorded yet.</p>}
-            {file.operational_status_events.map((e) => (
-              <div key={e.id} className="border-l-2 border-emerald-200 pl-3">
-                <div className="text-sm font-medium text-ink-800">{e.status_name}</div>
-                {e.rejection_notes && <div className="text-xs text-ink-500">{e.rejection_notes}</div>}
-                <div className="text-[11px] text-ink-400">{e.changed_by_email ?? "system"} · {new Date(e.created_at).toLocaleString()}</div>
-              </div>
-            ))}
-          </div>
-        </Section>
-      </div>
-
-      <div className="space-y-6">
-        <Section title="Details">
-          <div className="space-y-4 text-sm">
-            <div>
-              <p className="text-ink-500">Workflow status</p>
-              <div className="mt-1"><Badge value={file.file_status} /></div>
-            </div>
-            <div>
-              <p className="text-ink-500">Clearance status</p>
-              <p className="mt-1 font-medium text-ink-900">{file.latest_clearance_status ?? "—"}</p>
-            </div>
-            <div>
-              <p className="text-ink-500">Assigned to</p>
-              <p className="mt-1 font-medium text-ink-900">{file.assigned_to_email ?? "No one yet"}</p>
-            </div>
-            <div>
-              <p className="text-ink-500">Priority</p>
-              <p className="mt-1 font-medium capitalize text-ink-900">{file.priority ?? "—"}</p>
-            </div>
-          </div>
-        </Section>
-      </div>
-    </div>
   );
 }

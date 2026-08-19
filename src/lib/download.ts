@@ -4,9 +4,8 @@ import { api } from "./api";
  * browser download. A plain <a href> can't carry the Authorization header
  * axios attaches, and the API's raw file_url fields aren't served directly —
  * every download must go through an authenticated /download/ action. */
-export async function downloadFile(url: string, filename: string) {
-  const res = await api.get(url, { responseType: "blob" });
-  const blobUrl = URL.createObjectURL(res.data);
+function triggerBlobDownload(data: Blob, filename: string) {
+  const blobUrl = URL.createObjectURL(data);
   const a = document.createElement("a");
   a.href = blobUrl;
   a.download = filename;
@@ -14,6 +13,17 @@ export async function downloadFile(url: string, filename: string) {
   a.click();
   a.remove();
   URL.revokeObjectURL(blobUrl);
+}
+
+export async function downloadFile(url: string, filename: string) {
+  const res = await api.get(url, { responseType: "blob" });
+  triggerBlobDownload(res.data, filename);
+}
+
+/** Authenticated POST that saves the response body as a file (PDF exports). */
+export async function downloadPostFile(url: string, body: unknown, filename: string) {
+  const res = await api.post(url, body, { responseType: "blob" });
+  triggerBlobDownload(res.data, filename);
 }
 
 /** Same fetch, but returns the raw text — for parsing a CSV client-side
