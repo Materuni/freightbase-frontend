@@ -142,7 +142,7 @@ export function useClearanceFileWorkflow(
 
   const submitPrimary = perms.can_submit_to_hod && (hasPadAndTansad || !perms.can_update_status);
   const submitInMore = perms.can_submit_to_hod && !submitPrimary;
-  const statusPrimary = perms.can_update_status && !perms.can_accept_reject && !submitPrimary && !perms.can_transfer;
+  const statusPrimary = perms.can_update_status && !perms.can_accept_reject && !submitPrimary;
   const statusInMore = perms.can_update_status && !statusPrimary;
 
   const transferBlurb = useMemo(
@@ -427,6 +427,11 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
               ))}
             </select>
           </label>
+          {wf.routedCandidates.length === 0 && !(wf.rejectionRouteSplit && !wf.routeMode) && (
+            <p className="text-sm text-ink-500">
+              No eligible recipients yet. Assign Declaration staff (and Operations or Finance HODs for later lanes) on the Team page, then try again.
+            </p>
+          )}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="ghost" onClick={() => wf.setTransferOpen(false)}>Cancel</Button>
             <Button type="submit" disabled={!wf.transferUserId || (wf.rejectionRouteSplit && !wf.routeMode)}>Continue</Button>

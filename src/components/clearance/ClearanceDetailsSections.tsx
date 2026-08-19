@@ -1,6 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { Badge } from "@/components/primitives";
+import { Badge, Button } from "@/components/primitives";
 import { IconFile } from "@/components/icons";
 import { downloadFile } from "@/lib/download";
 import type { ClearanceFileDetail, ClearanceFileTransfer } from "./types";
@@ -65,9 +65,22 @@ function ChassisField({ value }: { value: string | null | undefined }) {
   );
 }
 
-export function ClearanceFileTransferTimeline({ transfers }: { transfers: ClearanceFileTransfer[] }) {
+export function ClearanceFileTransferTimeline({
+  transfers,
+  onTransfer,
+}: {
+  transfers: ClearanceFileTransfer[];
+  onTransfer?: () => void;
+}) {
   if (transfers.length === 0) {
-    return <p className="text-sm text-ink-500">No transfers yet.</p>;
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-ink-500">
+          No transfers yet. Declaration HOD assigns staff, staff submit back to HOD, then the file moves to Operations or Finance.
+        </p>
+        {onTransfer && <Button onClick={onTransfer}>Transfer file</Button>}
+      </div>
+    );
   }
   return (
     <ul className="-mb-6">
@@ -104,7 +117,15 @@ export function ClearanceFileTransferTimeline({ transfers }: { transfers: Cleara
   );
 }
 
-export function ClearanceFileDetailSections({ file }: { file: ClearanceFileDetail }) {
+export function ClearanceFileDetailSections({
+  file,
+  onTransfer,
+  onUpdateStatus,
+}: {
+  file: ClearanceFileDetail;
+  onTransfer?: () => void;
+  onUpdateStatus?: () => void;
+}) {
   const holder = personLabel(
     file.transfers[0]?.to_user_name || file.assigned_to_name,
     file.transfers[0]?.to_user_email || file.assigned_to_email,
@@ -175,7 +196,7 @@ export function ClearanceFileDetailSections({ file }: { file: ClearanceFileDetai
           </Section>
 
           <Section title="Transfer history">
-            <ClearanceFileTransferTimeline transfers={file.transfers} />
+            <ClearanceFileTransferTimeline transfers={file.transfers} onTransfer={onTransfer} />
           </Section>
         </div>
 
@@ -238,7 +259,10 @@ export function ClearanceFileDetailSections({ file }: { file: ClearanceFileDetai
 
       <Section title="Status history" subtitle="Timeline of status changes for this clearance file">
         {file.operational_status_events.length === 0 ? (
-          <p className="text-sm text-ink-500">No status updates yet.</p>
+          <div className="space-y-3">
+            <p className="text-sm text-ink-500">No status updates yet. Set a catalog status for the current lane before handing the file on.</p>
+            {onUpdateStatus && <Button onClick={onUpdateStatus}>Update status</Button>}
+          </div>
         ) : (
           <div className="-mx-6 overflow-x-auto">
             <table className="min-w-full text-sm">

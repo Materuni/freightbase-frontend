@@ -104,7 +104,11 @@ function ClearanceFileDetailContent({
         <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{wf.err}</p>
       )}
 
-      <ClearanceFileDetailSections file={file} />
+      <ClearanceFileDetailSections
+        file={file}
+        onTransfer={file.action_permissions.can_transfer ? wf.openTransfer : undefined}
+        onUpdateStatus={file.action_permissions.can_update_status ? wf.openStatus : undefined}
+      />
 
       <ClearanceExpensesSection fileId={file.id} />
 
