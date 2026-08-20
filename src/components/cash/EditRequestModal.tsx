@@ -7,6 +7,7 @@ import { Modal } from "@/components/Modal";
 import { Button, Field, Select, TextArea } from "@/components/primitives";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import type { CashRequest } from "@/components/cash/types";
+import { formatAmountForAPI, formatAmountForDisplay, maskAmountInput } from "@/lib/amountFormatting";
 
 interface Lookup { id: string; name: string }
 
@@ -45,7 +46,7 @@ export function EditRequestModal({
     setDescription(request.description);
     setCategory(request.category ?? "");
     setServiceProvider(request.service_provider ?? "");
-    setAmount(request.amount_requested);
+    setAmount(formatAmountForDisplay(request.amount_requested, request.currency));
     setCurrency(request.currency);
     setUrgency(request.urgency);
     setMethod(request.preferred_payment_method);
@@ -64,7 +65,7 @@ export function EditRequestModal({
     try {
       const payload: Record<string, unknown> = {
         description,
-        amount_requested: amount,
+        amount_requested: formatAmountForAPI(amount),
         currency,
         urgency,
         preferred_payment_method: method,
@@ -88,7 +89,8 @@ export function EditRequestModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Edit request" subtitle={request.request_number} size="lg">
+    <Modal open={open} onClose={onClose} title="Edit request"
+      subtitle={`${request.request_number} — change amounts or details before it is paid.`} size="lg">
       <form onSubmit={submit} className="space-y-4">
         {request.is_file_request && (
           <SearchableSelect label="Clearance file" value={clearanceFile} onChange={setClearanceFile}
@@ -115,8 +117,19 @@ export function EditRequestModal({
         </div>
         <TextArea label="Description" value={description} onChange={(e) => setDescription(e.target.value)} required rows={3} />
         <div className="grid grid-cols-3 gap-3">
-          <Field label="Amount" type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
-          <Select label="Currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+          <Field
+            label="Amount"
+            type="text"
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(maskAmountInput(e.target.value, currency))}
+            required
+          />
+          <Select label="Currency" value={currency} onChange={(e) => {
+            const next = e.target.value;
+            setCurrency(next);
+            if (amount) setAmount(maskAmountInput(amount, next));
+          }}>
             <option value="TZS">TZS</option><option value="USD">USD</option><option value="ZMW">ZMW</option>
           </Select>
           <Select label="Priority" value={urgency} onChange={(e) => setUrgency(e.target.value)}>

@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { downloadFile } from "@/lib/download";
 import { fetchAllListItems } from "@/lib/fetchAllListItems";
 import { Button } from "@/components/primitives";
 import { DetailActions } from "@/components/DetailActions";
 import type { DetailActionItem } from "@/lib/detailActions";
-import { Modal } from "@/components/Modal";
+import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import { ConfirmModal } from "@/components/cash/ConfirmModal";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import type {
@@ -16,10 +17,11 @@ import type {
 } from "@/components/clearance/types";
 import {
   filterCandidatesByRoute,
-  lastIsRejectionReturn,
+  lastTransferFromOperations,
   submitToHodBlurb,
   transferModalBlurb,
 } from "./transferRoute";
+import { titleCase } from "./format";
 
 function extractError(e: unknown, fallback: string) {
   const err = e as { response?: { data?: { detail?: string; error?: string } } };
@@ -72,6 +74,7 @@ export function useClearanceFileWorkflow(
   onReload: () => void,
 ) {
   const perms = file.action_permissions;
+  const { email: myEmail } = useAuth();
   const [catalog, setCatalog] = useState<ClearanceStatusCatalogItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -115,14 +118,24 @@ export function useClearanceFileWorkflow(
       .catch(() => fetchAllListItems<ClearanceStatusCatalogItem>("/api/v1/clearance-status-catalog/").then(setCatalog));
   }, [file.status_department_type]);
 
-  const rejectionRouteSplit = Boolean(
-    perms.can_transfer && lastIsRejectionReturn(file)
-      && (file.status_department_type === "Declaration" || file.status_department_type === "Operation"),
+  const declarationHoldSplit = Boolean(
+    perms.can_transfer
+      && file.status_department_type === "Declaration"
+      && file.transfers.length > 0,
   );
+  const operationsHoldSplit = Boolean(
+    perms.can_transfer
+      && file.status_department_type === "Operation"
+      && lastTransferFromOperations(file),
+  );
+  const transferRouteSplit = declarationHoldSplit || operationsHoldSplit;
 
   const routedCandidates = useMemo(
-    () => (rejectionRouteSplit ? filterCandidatesByRoute(file.transfer_candidates, routeMode) : file.transfer_candidates),
-    [file.transfer_candidates, rejectionRouteSplit, routeMode],
+    () => {
+      const source = transferRouteSplit ? filterCandidatesByRoute(file.transfer_candidates, routeMode) : file.transfer_candidates;
+      return source.filter((c) => !myEmail || c.email !== myEmail);
+    },
+    [file.transfer_candidates, transferRouteSplit, routeMode, myEmail],
   );
 
   const selectedTransfer = useMemo(
@@ -133,21 +146,26 @@ export function useClearanceFileWorkflow(
     () => catalog.find((c) => c.id === statusForm.status_id),
     [catalog, statusForm.status_id],
   );
+  const submitHodCandidates = useMemo(
+    () => file.submit_hod_candidates.filter((c) => !myEmail || c.email !== myEmail),
+    [file.submit_hod_candidates, myEmail],
+  );
+
   const selectedHod = useMemo(
-    () => file.submit_hod_candidates.find((c) => c.user_id === submitHodId),
-    [file.submit_hod_candidates, submitHodId],
+    () => submitHodCandidates.find((c) => c.user_id === submitHodId),
+    [submitHodCandidates, submitHodId],
   );
 
   const hasPadAndTansad = Boolean((file.file_reference_pad || "").trim() && (file.file_reference_tansad || "").trim());
 
-  const submitPrimary = perms.can_submit_to_hod && (hasPadAndTansad || !perms.can_update_status);
+  const submitPrimary = perms.can_submit_to_hod && (hasPadAndTansad || !perms.can_update_declaration_refs);
   const submitInMore = perms.can_submit_to_hod && !submitPrimary;
   const statusPrimary = perms.can_update_status && !perms.can_accept_reject && !submitPrimary;
   const statusInMore = perms.can_update_status && !statusPrimary;
 
   const transferBlurb = useMemo(
-    () => transferModalBlurb(file, rejectionRouteSplit),
-    [file, rejectionRouteSplit],
+    () => transferModalBlurb(file, transferRouteSplit),
+    [file, transferRouteSplit],
   );
 
   async function run(action: () => Promise<void>) {
@@ -164,7 +182,7 @@ export function useClearanceFileWorkflow(
   }
 
   function openSubmit() {
-    setSubmitHodId(file.submit_hod_candidates.length === 1 ? file.submit_hod_candidates[0].user_id : "");
+    setSubmitHodId(submitHodCandidates.length === 1 ? submitHodCandidates[0].user_id : "");
     setErr(null);
     setSubmitOpen(true);
   }
@@ -215,7 +233,7 @@ export function useClearanceFileWorkflow(
 
   const hasPrimary = perms.can_accept_reject || submitPrimary || perms.can_transfer || statusPrimary;
   const hasMore = submitInMore || statusInMore || perms.can_edit_file;
-  const padPrimary = !hasPrimary && !hasMore;
+  const padPrimary = Boolean(perms.can_update_declaration_refs && !hasPrimary && !hasMore);
 
   return {
     busy,
@@ -233,6 +251,7 @@ export function useClearanceFileWorkflow(
     selectedTransfer,
     selectedStatus,
     selectedHod,
+    submitHodCandidates,
     transferOpen,
     setTransferOpen,
     transferConfirmOpen,
@@ -243,7 +262,7 @@ export function useClearanceFileWorkflow(
     setTransferDeptId,
     routeMode,
     setRouteMode,
-    rejectionRouteSplit,
+    transferRouteSplit,
     routedCandidates,
     respondOpen,
     setRespondOpen,
@@ -328,7 +347,7 @@ export function ClearanceFileActionBar({ wf }: { wf: ClearanceWorkflowState }) {
     if (statusInMore) {
       items.push({ id: "update-status-more", label: "Update status", onClick: wf.openStatus });
     }
-    if (!padPrimary) {
+    if (perms.can_update_declaration_refs && !padPrimary) {
       items.push({ id: "update-refs-more", label: "Update PAD/TANSAD", onClick: wf.openRefs });
     }
     items.push({
@@ -354,12 +373,12 @@ export function ClearanceFileActionBar({ wf }: { wf: ClearanceWorkflowState }) {
 export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState }) {
   const { file, fileId, perms, busy, run, transferBlurb, selectedTransfer, selectedStatus, selectedHod, catalog } = wf;
   const skipOps = Boolean(file.routing_policy?.skip_operations);
-  const declarationSplit = wf.rejectionRouteSplit && file.status_department_type === "Declaration";
-  const operationsSplit = wf.rejectionRouteSplit && file.status_department_type === "Operation";
+  const declarationSplit = wf.transferRouteSplit && file.status_department_type === "Declaration";
+  const operationsSplit = wf.transferRouteSplit && file.status_department_type === "Operation";
 
   return (
     <>
-      <Modal open={wf.transferOpen} onClose={() => wf.setTransferOpen(false)} title="Transfer file" subtitle={transferBlurb}>
+      <Modal open={wf.transferOpen} onClose={() => wf.setTransferOpen(false)} title="Transfer file" subtitle={transferBlurb} overflow="visible">
         <form onSubmit={(e) => { e.preventDefault(); if (!wf.transferUserId) return; wf.setTransferConfirmOpen(true); }} className="space-y-4">
           {declarationSplit && (
             <label className="block">
@@ -403,38 +422,31 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
               </select>
             </label>
           )}
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-ink-600">Recipient</span>
-            <select
-              required
-              value={wf.transferUserId}
-              disabled={wf.rejectionRouteSplit && !wf.routeMode}
-              onChange={(e) => {
-                const id = e.target.value;
-                wf.setTransferUserId(id);
-                const c = wf.routedCandidates.find((x) => x.user_id === id);
-                wf.setTransferDeptId(c?.department_id ?? "");
-              }}
-              className="w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm disabled:bg-ink-50"
-            >
-              <option value="">
-                {wf.rejectionRouteSplit && !wf.routeMode ? "Select a route first…" : "Select recipient…"}
-              </option>
-              {wf.routedCandidates.map((c) => (
-                <option key={c.user_id} value={c.user_id}>
-                  {c.display_name} {c.is_hod ? "(HOD)" : ""} — {c.department_name ?? "No dept"}
-                </option>
-              ))}
-            </select>
-          </label>
-          {wf.routedCandidates.length === 0 && !(wf.rejectionRouteSplit && !wf.routeMode) && (
+          <SearchableSelect
+            label="Recipient"
+            placeholder={wf.transferRouteSplit && !wf.routeMode ? "Select a route first…" : "Search staff…"}
+            value={wf.transferUserId}
+            disabled={wf.transferRouteSplit && !wf.routeMode}
+            options={wf.routedCandidates.map((c) => ({
+              value: c.user_id,
+              label: `${c.display_name}${c.is_hod ? " (HOD)" : ""}`,
+              description: c.department_name ?? "No department",
+            }))}
+            onChange={(id) => {
+              wf.setTransferUserId(id);
+              const c = wf.routedCandidates.find((x) => x.user_id === id);
+              wf.setTransferDeptId(c?.department_id ?? "");
+            }}
+            emptyHint="No eligible recipients yet. Assign staff on the Team page, then try again."
+          />
+          {wf.routedCandidates.length === 0 && !(wf.transferRouteSplit && !wf.routeMode) && (
             <p className="text-sm text-ink-500">
               No eligible recipients yet. Assign Declaration staff (and Operations or Finance HODs for later lanes) on the Team page, then try again.
             </p>
           )}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="ghost" onClick={() => wf.setTransferOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={!wf.transferUserId || (wf.rejectionRouteSplit && !wf.routeMode)}>Continue</Button>
+            <Button type="submit" disabled={!wf.transferUserId || (wf.transferRouteSplit && !wf.routeMode)}>Continue</Button>
           </div>
         </form>
       </Modal>
@@ -450,19 +462,30 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
           wf.setTransferOpen(false);
         })}
         title="Confirm file transfer"
-        subtitle={`Send this file to ${selectedTransfer?.display_name ?? "recipient"}? They will receive it in their queue.`}
+        subtitle={file.bl_number ? `BL ${file.bl_number}` : file.file_number}
+        question={`Send this file to ${selectedTransfer?.display_name ?? "the recipient"}? They will receive it in their queue.`}
         confirmLabel="Confirm transfer"
         loading={busy}
       >
-        {file.bl_number && <p className="mb-2 text-sm text-ink-600">BL: {file.bl_number}</p>}
+        {selectedTransfer && (
+          <p>Recipient: <span className="font-semibold text-ink-900">{selectedTransfer.display_name}</span>
+            {selectedTransfer.department_name ? ` · ${selectedTransfer.department_name}` : ""}</p>
+        )}
       </ConfirmModal>
 
       <Modal open={wf.respondOpen} onClose={() => wf.setRespondOpen(false)} title="Respond to transfer"
-        subtitle="Accept to take ownership of this file, or reject with a reason.">
-        <div className="flex flex-wrap gap-3">
-          <Button onClick={() => wf.setAcceptConfirmOpen(true)} disabled={busy}>Accept</Button>
-          <Button variant="danger" onClick={() => { wf.setRejectReason(""); wf.setRejectOpen(true); }} disabled={busy}>Reject</Button>
+        subtitle={file.bl_number ? `BL ${file.bl_number}` : "A clearance file is waiting for your decision."}>
+        <p className="text-sm leading-relaxed text-ink-600">
+          Someone transferred this file to you. Accept to take ownership and work it in your queue, or reject it with a reason so it returns to the sender.
+        </p>
+        <div className="mt-4">
+          <ModalQuestion>Do you want to accept this file into your queue?</ModalQuestion>
         </div>
+        <ModalActions>
+          <Button variant="ghost" onClick={() => wf.setRespondOpen(false)} disabled={busy}>Close</Button>
+          <Button variant="danger" onClick={() => { wf.setRejectReason(""); wf.setRejectOpen(true); }} disabled={busy}>Reject</Button>
+          <Button onClick={() => wf.setAcceptConfirmOpen(true)} disabled={busy}>Accept</Button>
+        </ModalActions>
       </Modal>
       <ConfirmModal
         open={wf.acceptConfirmOpen}
@@ -474,11 +497,13 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
           wf.setRespondOpen(false);
         })}
         title="Accept transfer"
-        subtitle="You will become the current holder of this file."
-        confirmLabel="Accept"
+        subtitle={file.bl_number ? `BL ${file.bl_number}` : file.file_number}
+        question="Accept this file? You will become the current holder."
+        confirmLabel="Accept file"
         loading={busy}
       />
-      <Modal open={wf.rejectOpen} onClose={() => wf.setRejectOpen(false)} title="Reject transfer">
+      <Modal open={wf.rejectOpen} onClose={() => wf.setRejectOpen(false)} title="Reject transfer"
+        subtitle="The file goes back to the sender with your reason." tone="danger">
         <form onSubmit={(e) => {
           e.preventDefault();
           if (!wf.rejectReason.trim() || !perms.pending_transfer_id) return;
@@ -495,38 +520,40 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
             <textarea required value={wf.rejectReason} onChange={(e) => wf.setRejectReason(e.target.value)} rows={3}
               className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" placeholder="Why are you rejecting this transfer?" />
           </label>
-          <div className="flex justify-end gap-3">
+          <ModalQuestion tone="danger">Reject this transfer? The file returns to the sender.</ModalQuestion>
+          <ModalActions>
             <Button type="button" variant="ghost" onClick={() => wf.setRejectOpen(false)}>Cancel</Button>
             <Button type="submit" variant="danger" loading={busy}>Reject transfer</Button>
-          </div>
+          </ModalActions>
         </form>
       </Modal>
 
       <Modal open={wf.submitOpen} onClose={() => wf.setSubmitOpen(false)} title="Submit to HOD"
-        subtitle={submitToHodBlurb(file)}>
+        subtitle={submitToHodBlurb(file)} overflow="visible">
         <form onSubmit={(e) => {
           e.preventDefault();
-          if (file.submit_hod_candidates.length > 1 && !wf.submitHodId) return;
+          if (wf.submitHodCandidates.length > 1 && !wf.submitHodId) return;
           wf.setSubmitConfirmOpen(true);
         }} className="space-y-4">
-          {file.submit_hod_candidates.length > 1 && (
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-ink-600">Head of department</span>
-              <select required value={wf.submitHodId} onChange={(e) => wf.setSubmitHodId(e.target.value)}
-                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm">
-                <option value="">Select HOD…</option>
-                {file.submit_hod_candidates.map((h) => (
-                  <option key={h.user_id} value={h.user_id}>{h.display_name}</option>
-                ))}
-              </select>
-            </label>
+          {wf.submitHodCandidates.length > 1 && (
+            <SearchableSelect
+              label="Head of department"
+              placeholder="Search HOD…"
+              value={wf.submitHodId}
+              options={wf.submitHodCandidates.map((h) => ({
+                value: h.user_id,
+                label: h.display_name,
+                description: h.email,
+              }))}
+              onChange={(id) => wf.setSubmitHodId(id)}
+            />
           )}
-          {file.submit_hod_candidates.length === 0 && (
+          {wf.submitHodCandidates.length === 0 && (
             <p className="text-sm text-ink-500">No HOD is configured for this department.</p>
           )}
           <div className="flex justify-end gap-3">
             <Button type="button" variant="ghost" onClick={() => wf.setSubmitOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={file.submit_hod_candidates.length === 0}>Continue</Button>
+            <Button type="submit" disabled={wf.submitHodCandidates.length === 0}>Continue</Button>
           </div>
         </form>
       </Modal>
@@ -534,28 +561,34 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
         open={wf.submitConfirmOpen}
         onClose={() => wf.setSubmitConfirmOpen(false)}
         onConfirm={() => run(async () => {
-          const hodId = wf.submitHodId || file.submit_hod_candidates[0]?.user_id;
+          const hodId = wf.submitHodId || wf.submitHodCandidates[0]?.user_id;
           await api.post(`/api/v1/clearance-files/${fileId}/submit/`, hodId ? { to_user_id: hodId } : {});
           wf.setSubmitConfirmOpen(false);
           wf.setSubmitOpen(false);
         })}
         title="Confirm submit to HOD"
-        subtitle={`Submit this file to ${selectedHod?.display_name ?? file.submit_hod_candidates[0]?.display_name ?? "HOD"}?`}
+        subtitle={file.bl_number ? `BL ${file.bl_number}` : file.file_number}
+        question={`Submit this file to ${selectedHod?.display_name ?? wf.submitHodCandidates[0]?.display_name ?? "HOD"} for review?`}
         confirmLabel="Submit to HOD"
         loading={busy}
       />
 
       <Modal open={wf.statusOpen} onClose={() => wf.setStatusOpen(false)} title="Update clearance status"
-        subtitle={`Showing ${file.status_department_type} status options for your current workflow lane.`}>
+        subtitle={`Showing ${file.status_department_type} status options for your current workflow lane.`}
+        overflow="visible">
         <form onSubmit={(e) => { e.preventDefault(); if (!wf.statusForm.status_id) return; wf.setStatusConfirmOpen(true); }} className="space-y-4">
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-ink-600">Status</span>
-            <select required value={wf.statusForm.status_id} onChange={(e) => wf.setStatusForm((p) => ({ ...p, status_id: e.target.value }))}
-              className="w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm">
-              <option value="">{catalog.length ? "Select status…" : "Loading…"}</option>
-              {catalog.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          </label>
+          <SearchableSelect
+            label="Status"
+            placeholder={catalog.length ? "Search status…" : "Loading…"}
+            value={wf.statusForm.status_id}
+            loadingOptions={!catalog.length}
+            options={catalog.map((s) => ({
+              value: s.id,
+              label: titleCase(s.name),
+            }))}
+            onChange={(id) => wf.setStatusForm((p) => ({ ...p, status_id: id }))}
+            emptyHint={`No ${file.status_department_type.toLowerCase()} statuses yet.`}
+          />
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium text-ink-600">Rejection notes (optional)</span>
             <textarea value={wf.statusForm.rejection_notes}
@@ -581,7 +614,8 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
           wf.setStatusOpen(false);
         })}
         title="Confirm clearance status"
-        subtitle={`Save status as "${selectedStatus?.name ?? "selected"}"? Current: ${file.latest_clearance_status ?? "—"}`}
+        subtitle={`Current status: ${titleCase(file.latest_clearance_status) || "none yet"}`}
+        question={`Save status as “${titleCase(selectedStatus?.name) || "selected"}”?`}
         confirmLabel="Update status"
         loading={busy}
       />

@@ -14,7 +14,7 @@ export default function CreateCashRequestPage() {
           </h1>
           <p className="text-sm text-ink-500">Submit a new cash request for approval</p>
         </div>
-        <Link href="/cash" className="shrink-0 text-sm font-semibold text-brand-600 hover:underline">
+        <Link href="/cash" className="shrink-0 text-sm font-semibold text-brand-600 hover:text-brand-700">
           ← Back to requests
         </Link>
       </div>

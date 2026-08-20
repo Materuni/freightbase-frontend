@@ -53,7 +53,7 @@ export default function TripDetail() {
   if (!trip) {
     return (
       <div>
-        <Link href="/trips" className="text-sm font-semibold text-brand-600 hover:underline">← Trips</Link>
+        <Link href="/trips" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Trips</Link>
         <Card className="mt-4 p-6">
           <p className="text-sm text-error-700">This trip could not be found.</p>
         </Card>
@@ -65,7 +65,7 @@ export default function TripDetail() {
 
   return (
     <div>
-      <Link href="/trips" className="text-sm font-semibold text-brand-600 hover:underline">← Trips</Link>
+      <Link href="/trips" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Trips</Link>
 
       <Card className="mt-4 mb-6 p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">

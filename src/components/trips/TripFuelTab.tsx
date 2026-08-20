@@ -207,10 +207,10 @@ function CheckpointModal({ checkpoint, onClose, onDone }: {
   }
 
   return (
-    <Modal open={!!checkpoint} onClose={onClose} title="Update consumption checkpoint">
+    <Modal open={!!checkpoint} onClose={onClose} title="Update consumption checkpoint"
+      subtitle={checkpoint ? `${checkpoint.from_location_name} → ${checkpoint.to_location_name} · ${checkpoint.vehicle_plate}` : undefined}>
       {checkpoint && (
         <form onSubmit={submit} className="space-y-4">
-          <p className="text-sm text-ink-600">{checkpoint.from_location_name} → {checkpoint.to_location_name} · {checkpoint.vehicle_plate}</p>
           <div className="grid grid-cols-2 gap-4">
             <Field label="From odometer" type="number" value={fromOdo} onChange={(e) => setFromOdo(e.target.value)} />
             <Field label="To odometer" type="number" value={toOdo} onChange={(e) => setToOdo(e.target.value)} />

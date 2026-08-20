@@ -45,7 +45,7 @@ export default function Trips() {
       ]}
       columns={[
         { key: "reference", label: "Trip", render: (r) => (
-          <Link href={`/trips/${r.id}`} className="font-semibold text-brand-600 hover:underline">{r.reference}</Link>
+          <Link href={`/trips/${r.id}`} className="font-semibold text-brand-600 hover:text-brand-700">{r.reference}</Link>
         ) },
         { key: "client_name", label: "Client" },
         { key: "destination", label: "Destination" },

@@ -5,7 +5,7 @@ import { ResourcePage } from "@/components/ResourcePage";
 export default function LetterOrganizations() {
   return (
     <div className="space-y-8">
-      <Link href="/letters" className="text-sm font-semibold text-brand-600 hover:underline">← Letters</Link>
+      <Link href="/letters" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Letters</Link>
 
       <ResourcePage
         title="Organizations" subtitle="Who official letters get sent to — revenue authorities, agencies, etc."

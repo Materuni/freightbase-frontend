@@ -42,6 +42,8 @@ export interface ClearanceActionPermissions {
   can_submit_to_hod: boolean;
   can_update_status: boolean;
   can_edit_file: boolean;
+  can_update_declaration_refs: boolean;
+  can_upload_documents: boolean;
   pending_transfer_id: string | null;
   current_holder_id: string | null;
 }

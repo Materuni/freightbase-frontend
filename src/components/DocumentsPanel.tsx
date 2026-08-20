@@ -19,7 +19,11 @@ const DOC_TYPES = [
 
 /** Drop into any detail page to attach/list files against that record —
  * backed by the generic Document model (works for any resource type). */
-export function DocumentsPanel({ appLabel, modelName, objectId }: { appLabel: string; modelName: string; objectId: string }) {
+export function DocumentsPanel({
+  appLabel, modelName, objectId, canUpload = true,
+}: {
+  appLabel: string; modelName: string; objectId: string; canUpload?: boolean;
+}) {
   const [docs, setDocs] = useState<Doc[]>([]);
   const [docType, setDocType] = useState("other");
   const [uploading, setUploading] = useState(false);
@@ -77,15 +81,17 @@ export function DocumentsPanel({ appLabel, modelName, objectId }: { appLabel: st
           </button>
         ))}
       </div>
+      {canUpload && (
       <form onSubmit={upload} className="mt-4 flex flex-wrap items-end gap-2">
         <select value={docType} onChange={(e) => setDocType(e.target.value)}
-          className="rounded-xl border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10">
+          className="rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10">
           {DOC_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
         </select>
         <input ref={fileInput} type="file"
           className="flex-1 min-w-[10rem] rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm text-ink-600 file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-brand-700" />
         <Button type="submit" disabled={uploading}>{uploading ? "Uploading…" : "Upload"}</Button>
       </form>
+      )}
       {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
     </Card>
   );

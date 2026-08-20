@@ -1,6 +1,15 @@
+export interface DepartmentAssignmentSeat {
+  department_id: string;
+  department_name: string;
+  department_category: string;
+  seat: "staff" | "head";
+  is_home: boolean;
+  can_pay: boolean;
+}
+
 export interface TeamMember {
   id: string;
-  user_id: string;
+  user_id: string | null;
   email: string;
   display_name: string;
   role: "owner" | "admin" | "staff" | "viewer";
@@ -11,9 +20,15 @@ export interface TeamMember {
   department_category: string | null;
   job_category_id: string | null;
   job_category_name: string | null;
+  home_department_id: string | null;
+  home_seat: "staff" | "head" | null;
+  can_pay: boolean;
+  assignments: DepartmentAssignmentSeat[];
   branch_id: string | null;
   branch_name: string | null;
   created_at: string;
+  invite_code?: string | null;
+  expires_at?: string | null;
 }
 
 export interface Choice { value: string; label: string }
@@ -34,6 +49,7 @@ export interface JobCategory {
   department: string;
   department_name: string;
   description: string;
+  can_process_payments: boolean;
   status: string;
 }
 

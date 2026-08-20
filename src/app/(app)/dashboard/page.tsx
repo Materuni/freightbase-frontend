@@ -90,7 +90,7 @@ export default function Home() {
         <Card className="overflow-hidden p-0">
           <div className="flex items-center justify-between px-6 py-4">
             <h2 className="font-semibold text-ink-900">Recent invoices</h2>
-            <Link href="/invoices" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:underline">
+            <Link href="/invoices" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700">
               All invoices <IconArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>

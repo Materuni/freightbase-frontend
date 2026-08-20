@@ -40,7 +40,7 @@ export default function WorkflowTypeDetail() {
 
   return (
     <div>
-      <Link href="/clearance/workflow-types" className="text-sm font-semibold text-brand-600 hover:underline">← Workflow types</Link>
+      <Link href="/clearance/workflow-types" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Workflow types</Link>
       <h1 className="mt-2 text-2xl font-bold text-ink-900">{wt.name}</h1>
       {wt.description && <p className="text-sm text-ink-500">{wt.description}</p>}
 

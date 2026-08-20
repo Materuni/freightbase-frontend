@@ -80,18 +80,18 @@ export function ClearanceExpensesSection({ fileId }: { fileId: string }) {
                     return (
                       <tr key={cr.id} className="border-b border-ink-100 last:border-0">
                         <td className="px-4 py-3">
-                          <Link href={`/cash/${cr.id}`} className="font-semibold text-brand-600 hover:underline" title={category}>
+                          <Link href={`/cash/${cr.id}`} className="font-semibold text-brand-600 hover:text-brand-700" title={category}>
                             {category}
                           </Link>
                         </td>
                         <td className="px-4 py-3 text-ink-700">{cr.requested_by_name || cr.requested_by_email || "—"}</td>
                         <td className="px-4 py-3">
-                          <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${PAYMENT_STYLES[cr.payment_status] ?? "bg-ink-100 text-ink-600"}`}>
+                          <span className={`inline-flex rounded-md px-2 py-0.5 text-xs font-medium ${PAYMENT_STYLES[cr.payment_status] ?? "bg-ink-100 text-ink-600"}`}>
                             {titleCase(cr.payment_status.replace(/_/g, " "))}
                           </span>
                         </td>
                         <td className="px-4 py-3">
-                          <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${APPROVAL_STYLES[cr.approval_status] ?? "bg-ink-100 text-ink-600"}`}>
+                          <span className={`inline-flex rounded-md px-2 py-0.5 text-xs font-medium ${APPROVAL_STYLES[cr.approval_status] ?? "bg-ink-100 text-ink-600"}`}>
                             {titleCase(cr.approval_status)}
                           </span>
                         </td>

@@ -48,6 +48,10 @@ export interface CashRequest {
   trip: string | null;
   clearance_file: string | null;
   vehicle: string | null;
+  can_approve?: boolean;
+  can_reject?: boolean;
+  can_pay?: boolean;
+  can_cancel_payment?: boolean;
   created_at: string;
   updated_at: string;
 }

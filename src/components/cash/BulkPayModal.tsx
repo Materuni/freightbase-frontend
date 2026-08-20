@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Button, Field, TextArea, Select } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
-import { IconCash } from "@/components/icons";
 import { money } from "./money";
+import { formatAmountForAPI, maskAmountInput, parseAmountFromDisplay } from "@/lib/amountFormatting";
 import type { CashRequest } from "./types";
 
 const PAYMENT_METHODS = [
@@ -73,7 +73,7 @@ export function BulkPayModal({
   if (!requests.length) return null;
   const currency = requests[0].currency;
   const subtotal = requests.reduce((sum, r) => sum + (Number(r.amount_approved) - Number(r.amount_paid)), 0);
-  const chargesNum = charges ? Number(charges) : 0;
+  const chargesNum = charges ? Number(parseAmountFromDisplay(charges)) : 0;
   const total = subtotal + (isNaN(chargesNum) ? 0 : chargesNum);
   const cannotPay = !precheck?.branch_name || precheck.error_code === "NO_BRANCH_ASSIGNED";
 
@@ -85,7 +85,7 @@ export function BulkPayModal({
       await api.post("/api/v1/cash-requests/bulk-pay/", {
         cash_requests: requests.map((r) => r.id),
         payment_method: method,
-        total_charges: charges || undefined,
+        total_charges: charges ? formatAmountForAPI(charges) : undefined,
         reference_number: reference,
         notes,
       });
@@ -106,8 +106,8 @@ export function BulkPayModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} size="lg" title="Bulk payment" icon={<IconCash className="h-4 w-4" />}
-      subtitle={`Pay ${requests.length} approved request${requests.length === 1 ? "" : "s"} in a single transaction.`}>
+    <Modal open={open} onClose={onClose} size="lg" title="Bulk payment"
+      subtitle={`Pay ${requests.length} approved request${requests.length === 1 ? "" : "s"} in a single transaction from your assigned branch.`}>
       <form onSubmit={submit} className="space-y-5">
         <div className="max-h-48 overflow-y-auto rounded-xl border border-ink-200 bg-ink-50 p-4">
           <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-400">Selected requests ({requests.length})</div>
@@ -141,8 +141,8 @@ export function BulkPayModal({
           <Select label="Payment method" value={method} onChange={(e) => setMethod(e.target.value)}>
             {PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
           </Select>
-          <Field label="Shared charges (optional)" type="number" step="0.01" min="0" value={charges}
-            onChange={(e) => setCharges(e.target.value)} hint="One fee for the whole batch, e.g. a single bank transfer fee." />
+          <Field label="Shared charges (optional)" type="text" inputMode="decimal" value={charges}
+            onChange={(e) => setCharges(maskAmountInput(e.target.value, currency))} hint="One fee for the whole batch, e.g. a single bank transfer fee." />
         </div>
 
         {method === "bank" && (

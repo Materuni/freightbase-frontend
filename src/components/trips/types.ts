@@ -165,6 +165,7 @@ export interface FuelConsumptionCheckpoint {
 }
 
 export interface DraftAssignment {
+  tempId: string;
   vehicle: string;
   vehicleLabel: string;
   vehiclePlate: string;

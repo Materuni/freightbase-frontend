@@ -48,7 +48,7 @@ export default function ClientDetail() {
 
   return (
     <div>
-      <Link href="/clients" className="text-sm font-semibold text-brand-600 hover:underline">← Clients</Link>
+      <Link href="/clients" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Clients</Link>
 
       <Card className="mt-4 mb-6 p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">

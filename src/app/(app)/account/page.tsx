@@ -14,19 +14,20 @@ interface MeProfile {
   display_name: string;
   role: string | null;
   archetype: string | null;
+  job_category_name: string | null;
   membership_status: string | null;
   tenant: { id: string; name: string; schema: string } | null;
 }
 
-function roleLabel(role: string | null, archetype: string | null) {
+function roleLabel(role: string | null, archetype: string | null, jobTitle: string | null) {
   if (!role) return "—";
   const roles: Record<string, string> = { owner: "Owner", admin: "Administrator", staff: "Staff", viewer: "Viewer" };
-  const jobs: Record<string, string> = {
-    none: "", hod: "Head of Department", finance: "Head of Finance", cashier: "Cashier",
+  const seats: Record<string, string> = {
+    hod: "Head of Department", finance: "Head of Finance", cashier: "Cashier",
   };
   const base = roles[role] ?? role;
-  const job = archetype && jobs[archetype] ? jobs[archetype] : "";
-  return job ? `${base} · ${job}` : base;
+  const desk = jobTitle || (archetype && seats[archetype]) || "";
+  return desk ? `${base} · ${desk}` : base;
 }
 
 export default function MyAccountPage() {
@@ -140,7 +141,7 @@ export default function MyAccountPage() {
             </div>
             <div>
               <dt className="text-sm font-medium text-ink-500">Role</dt>
-              <dd className="mt-1 text-sm font-semibold capitalize text-ink-900">{roleLabel(profile.role, profile.archetype)}</dd>
+              <dd className="mt-1 text-sm font-semibold capitalize text-ink-900">{roleLabel(profile.role, profile.archetype, profile.job_category_name)}</dd>
             </div>
             <div>
               <dt className="text-sm font-medium text-ink-500">Status</dt>
@@ -148,7 +149,7 @@ export default function MyAccountPage() {
             </div>
           </dl>
           <p className="mt-4 text-sm text-ink-500">
-            Need to manage team members? <Link href="/team" className="font-semibold text-brand-600 hover:underline">Go to Team</Link>
+            Need to manage team members? <Link href="/team" className="font-semibold text-brand-600 hover:text-brand-700">Go to Team</Link>
           </p>
         </Card>
 

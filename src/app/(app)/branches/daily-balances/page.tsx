@@ -65,7 +65,7 @@ export default function DailyBranchBalancesPage() {
 
   return (
     <div>
-      <Link href="/branches" className="text-sm font-semibold text-brand-600 hover:underline">← Branches</Link>
+      <Link href="/branches" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Branches</Link>
       <h1 className="mt-2 flex items-center gap-2 text-2xl font-bold text-ink-900">
         <span className="text-brand-500"><IconBuilding className="h-5 w-5" /></span> Daily branch balances
       </h1>
@@ -84,12 +84,12 @@ export default function DailyBranchBalancesPage() {
 
       <div className="mb-4 flex flex-wrap gap-2">
         <button onClick={() => setBranchTab("")}
-          className={`rounded-full px-4 py-1.5 text-xs font-semibold ${!branchTab ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600"}`}>
+          className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold ${!branchTab ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600"}`}>
           All ({rows.length})
         </button>
         {branches.map((b) => (
           <button key={b.id} onClick={() => setBranchTab(b.id)}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold ${branchTab === b.id ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600"}`}>
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold ${branchTab === b.id ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600"}`}>
             {b.branch_code}
           </button>
         ))}
@@ -102,7 +102,7 @@ export default function DailyBranchBalancesPage() {
           <Card key={r.branchId} className="p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <Link href={`/branches/${r.branchId}`} className="font-bold text-brand-600 hover:underline">{r.branchName}</Link>
+                <Link href={`/branches/${r.branchId}`} className="font-bold text-brand-600 hover:text-brand-700">{r.branchName}</Link>
                 <div className="text-xs text-ink-500">{r.branchCode}</div>
               </div>
               <div className="text-sm font-bold text-ink-900">

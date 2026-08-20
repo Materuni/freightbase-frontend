@@ -6,6 +6,7 @@ import { Button, Card, Badge, Field, Select, RowActionButton } from "@/component
 import { Modal } from "@/components/Modal";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { IconInvoice } from "@/components/icons";
+import { formatAmountForAPI, maskAmountInput } from "@/lib/amountFormatting";
 
 interface Deposit {
   id: string;
@@ -36,7 +37,7 @@ export default function ContainerDeposits() {
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setSaving(true); setErr(null);
     try {
-      await api.post("/api/v1/container-deposits/", form);
+      await api.post("/api/v1/container-deposits/", { ...form, amount: formatAmountForAPI(form.amount) });
       setOpen(false); setForm({ shipping_line: "", container_size: "", amount: "" }); load();
     } catch (e: any) {
       const d = e.response?.data;
@@ -65,12 +66,12 @@ export default function ContainerDeposits() {
     <div>
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <Link href="/cash" className="text-sm font-semibold text-brand-600 hover:underline">← Cash requests</Link>
+          <Link href="/cash" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Cash requests</Link>
           <h1 className="mt-2 flex items-center gap-2 text-2xl font-bold text-ink-900"><span className="text-brand-500"><IconInvoice /></span> Container deposits</h1>
           <p className="text-sm text-ink-500">Refundable deposits paid to shipping lines.</p>
         </div>
         <div className="flex items-center gap-3">
-          <Link href="/cash/lookups" className="text-sm font-semibold text-brand-600 hover:underline">Manage shipping lines →</Link>
+          <Link href="/cash/lookups" className="text-sm font-semibold text-brand-600 hover:text-brand-700">Manage shipping lines →</Link>
           <Button onClick={() => { setErr(null); setOpen(true); }}>+ New deposit</Button>
         </div>
       </div>
@@ -99,7 +100,7 @@ export default function ContainerDeposits() {
                   <td className="px-5 py-3.5 text-ink-700">{Number(d.amount).toLocaleString()}</td>
                   <td className="px-5 py-3.5"><Badge value={d.deposit_status} /></td>
                   <td className="px-5 py-3.5">
-                    {d.cash_request ? <Link href={`/cash/${d.cash_request}`} className="text-brand-600 hover:underline">View</Link> : "—"}
+                    {d.cash_request ? <Link href={`/cash/${d.cash_request}`} className="text-brand-600 hover:text-brand-700">View</Link> : "—"}
                   </td>
                   <td className="px-5 py-3.5 text-right">
                     {["pending", "paid"].includes(d.deposit_status) && (
@@ -116,7 +117,8 @@ export default function ContainerDeposits() {
         </div>
       </Card>
 
-      <Modal open={open} onClose={() => setOpen(false)} title="New container deposit" icon={<IconInvoice className="h-4 w-4" />}>
+      <Modal open={open} onClose={() => setOpen(false)} title="New container deposit"
+        subtitle="Record a refundable deposit paid to a shipping line.">
         <form onSubmit={submit} className="space-y-4">
           <Select label="Shipping line" required value={form.shipping_line} onChange={(e) => setForm({ ...form, shipping_line: e.target.value })}>
             <option value="">Select…</option>
@@ -124,7 +126,7 @@ export default function ContainerDeposits() {
           </Select>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Container size (ft)" type="number" value={form.container_size} onChange={(e) => setForm({ ...form, container_size: e.target.value })} />
-            <Field label="Amount" type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} required />
+            <Field label="Amount" type="text" inputMode="decimal" value={form.amount} onChange={(e) => setForm({ ...form, amount: maskAmountInput(e.target.value, "TZS") })} required />
           </div>
           {err && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{err}</p>}
           <div className="flex justify-end gap-3 border-t border-ink-100 pt-4">
@@ -135,7 +137,7 @@ export default function ContainerDeposits() {
       </Modal>
 
       <Modal open={!!rollover} onClose={() => setRollover(null)} title="Roll over deposit"
-        subtitle={rollover ? `${rollover.shipping_line_name} · ${Number(rollover.amount).toLocaleString()}` : undefined}>
+        subtitle={rollover ? `Move ${rollover.shipping_line_name} · ${Number(rollover.amount).toLocaleString()} onto a clearance file.` : undefined}>
         <form onSubmit={submitRollover} className="space-y-4">
           <SearchableSelect label="Target clearance file *" value={clearanceFile} onChange={setClearanceFile}
             endpoint="/api/v1/clearance-files/"

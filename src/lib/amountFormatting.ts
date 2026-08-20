@@ -35,3 +35,8 @@ export function validateFormattedAmount(value: string, currency: string): { isVa
 export function formatAmountForAPI(displayValue: string): string {
   return parseAmountFromDisplay(displayValue);
 }
+
+/** Re-apply thousand separators as the user types. Use with `type="text"` + `inputMode="decimal"` — not `type="number"`, which rejects commas. */
+export function maskAmountInput(raw: string, currency: string): string {
+  return formatAmountForDisplay(parseAmountFromDisplay(raw), currency);
+}

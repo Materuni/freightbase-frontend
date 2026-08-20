@@ -12,12 +12,12 @@ export function Spinner({ className = "" }: { className?: string }) {
 
 export function Button({ variant = "primary", className = "", loading = false, disabled, children, ...props }:
   ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "subtle" | "danger"; loading?: boolean }) {
-  const base = "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed";
+  const base = "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
   const variants = {
-    primary: "brand-gradient text-white shadow-lg shadow-brand-600/25 hover:brightness-110",
+    primary: "bg-brand-600 text-white shadow-sm hover:bg-brand-700",
     ghost: "border border-ink-200 bg-white text-ink-700 hover:bg-ink-50",
     subtle: "bg-brand-50 text-brand-700 hover:bg-brand-100",
-    danger: "bg-error-600 text-white shadow-lg shadow-error-600/20 hover:bg-error-700",
+    danger: "bg-error-600 text-white shadow-sm hover:bg-error-700",
   } as const;
   return (
     <button className={`${base} ${variants[variant]} ${className}`} disabled={disabled || loading} {...props}>
@@ -39,7 +39,7 @@ export function RowActionButton({ tone = "brand", className = "", children, ...p
   } as const;
   return (
     <button
-      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${tones[tone]} ${className}`}
+      className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${tones[tone]} ${className}`}
       {...props}
     >
       {children}
@@ -168,6 +168,7 @@ const TONES: Record<string, { cls: string; dot: string }> = {
   // warning
   requested: { cls: "bg-warning-50 text-warning-700", dot: "bg-warning-500" },
   pending: { cls: "bg-warning-50 text-warning-700", dot: "bg-warning-500" },
+  invited: { cls: "bg-warning-50 text-warning-700", dot: "bg-warning-500" },
   high: { cls: "bg-warning-50 text-warning-700", dot: "bg-warning-500" },
   urgent: { cls: "bg-warning-50 text-warning-700", dot: "bg-warning-500" },
   trialing: { cls: "bg-warning-50 text-warning-700", dot: "bg-warning-500" },
@@ -177,7 +178,7 @@ const TONES: Record<string, { cls: string; dot: string }> = {
 export function Badge({ value }: { value: string }) {
   const tone = TONES[value] ?? { cls: "bg-brand-50 text-brand-700", dot: "bg-brand-500" };
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${tone.cls}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-semibold capitalize ${tone.cls}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
       {String(value).replace(/_/g, " ")}
     </span>

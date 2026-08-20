@@ -62,7 +62,7 @@ export default function CreateClientPage() {
           </h1>
           <p className="text-sm text-ink-500">Add a business you clear or transport for</p>
         </div>
-        <Link href="/clients" className="shrink-0 text-sm font-semibold text-brand-600 hover:underline">
+        <Link href="/clients" className="shrink-0 text-sm font-semibold text-brand-600 hover:text-brand-700">
           ← Back to clients
         </Link>
       </div>

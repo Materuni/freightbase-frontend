@@ -10,7 +10,7 @@ import {
   formatAmountForAPI,
 } from "@/lib/amountFormatting";
 import { Button, Card, Badge, Field, Select, TextArea, RowActionButton } from "@/components/primitives";
-import { Modal } from "@/components/Modal";
+import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import type { Trip, TripPayment, TripAdditionalCharge, TransportationExpense, TruckAssignment } from "./types";
 import { chargeTypeLabel, formatDate, paymentTypeLabel } from "./formatters";
 import { money } from "./money";
@@ -223,13 +223,18 @@ export function TripFinanceTab({ trip, assignments }: { trip: Trip; assignments:
         onDone={() => { setChargeOpen(false); load(); }}
       />
 
-      <Modal open={!!cancelCharge} onClose={() => setCancelCharge(null)} title="Cancel charge">
+      <Modal open={!!cancelCharge} onClose={() => setCancelCharge(null)} title="Cancel charge" tone="danger"
+        subtitle={cancelCharge ? `${chargeTypeLabel(cancelCharge.charge_type)} · ${money(cancelCharge.amount, cancelCharge.currency)}` : undefined}>
         <form onSubmit={cancelChargeSubmit} className="space-y-4">
+          <p className="text-sm leading-relaxed text-ink-600">
+            {cancelCharge?.description || "This charge"} will be marked cancelled and will no longer bill on this trip.
+          </p>
           <TextArea label="Cancellation reason *" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={3} required />
-          <div className="flex justify-end gap-3">
+          <ModalQuestion tone="danger">Cancel this charge? It will no longer appear as billable.</ModalQuestion>
+          <ModalActions>
             <Button type="button" variant="ghost" onClick={() => setCancelCharge(null)}>Back</Button>
             <Button type="submit" variant="danger">Cancel charge</Button>
-          </div>
+          </ModalActions>
         </form>
       </Modal>
     </div>
@@ -287,7 +292,8 @@ function PaymentModal({ open, trip, onClose, onDone }: {
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Record client payment">
+    <Modal open={open} onClose={onClose} title="Record client payment"
+      subtitle={`Record money received against trip ${trip.reference}.`}>
       <form onSubmit={submit} className="space-y-4">
         <Select label="Payment type *" value={paymentType} onChange={(e) => setPaymentType(e.target.value)}>
           {PAYMENT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
@@ -367,7 +373,8 @@ function ChargeModal({ open, trip, assignments, onClose, onDone }: {
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Add additional charge" size="lg">
+    <Modal open={open} onClose={onClose} title="Add additional charge" size="lg"
+      subtitle={`Detention, demurrage, or other billable extras on ${trip.reference}.`}>
       <form onSubmit={submit} className="space-y-4">
         <Select label="Charge type *" value={chargeType} onChange={(e) => setChargeType(e.target.value)}>
           {CHARGE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}

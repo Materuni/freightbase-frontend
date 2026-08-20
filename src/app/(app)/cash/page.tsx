@@ -25,8 +25,6 @@ function truncateCategory(value: string | null | undefined, max = 12) {
 export default function CashRequests() {
   const email = useAuth((s) => s.email);
   const canSeeAll = usePermissions((s) => s.isOwnerOrAdmin || s.isHOD || s.isFinance);
-  const isOwner = usePermissions((s) => s.isOwner);
-  const isFinance = usePermissions((s) => s.isFinance);
 
   const [items, setItems] = useState<CashRequest[]>([]);
   const [tab, setTab] = useState<ListTab>("all");
@@ -77,10 +75,10 @@ export default function CashRequests() {
     rejected: items.filter((r) => r.approval_status === "rejected").length,
   }), [items, email]);
 
-  const payable = displayed.filter((r) => r.approval_status === "approved" && r.payment_status !== "paid");
+  const payable = displayed.filter((r) => r.can_pay);
   const selectedRows = displayed.filter((r) => selected.has(r.id));
   const selectionCurrency = selectedRows[0]?.currency;
-  const canBulkPay = isFinance || (isOwner && selectedRows.every((r) => r.preferred_payment_method === "bank"));
+  const canBulkPay = selectedRows.length > 0 && selectedRows.every((r) => r.can_pay);
 
   function toggleRow(row: CashRequest) {
     setSelected((prev) => {
@@ -121,8 +119,8 @@ export default function CashRequests() {
           <p className="text-sm text-ink-500">Manage and track cash requests across your workspace.</p>
         </div>
         <div className="flex items-center gap-3">
-          <Link href="/cash/insights" className="text-sm font-semibold text-brand-600 hover:underline">Insights →</Link>
-          <Link href="/cash/deposits" className="text-sm font-semibold text-brand-600 hover:underline">Deposits →</Link>
+          <Link href="/cash/insights" className="text-sm font-semibold text-brand-600 hover:text-brand-700">Insights →</Link>
+          <Link href="/cash/deposits" className="text-sm font-semibold text-brand-600 hover:text-brand-700">Deposits →</Link>
           <Link href="/cash/create"><Button>+ New request</Button></Link>
         </div>
       </div>
@@ -132,7 +130,7 @@ export default function CashRequests() {
       <div className="mb-4 flex flex-wrap gap-2">
         {tabs.map((t) => (
           <button key={t.key} onClick={() => setTab(t.key)}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
               tab === t.key ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600 hover:bg-ink-200"
             }`}>
             {t.label} ({t.count})
@@ -149,7 +147,7 @@ export default function CashRequests() {
         trailing={selected.size > 0 ? (
           <div className="ml-auto flex items-center gap-3 rounded-xl bg-brand-50 px-4 py-2">
             <span className="text-sm font-semibold text-brand-700">{selected.size} selected</span>
-            <button onClick={() => setSelected(new Set())} className="text-xs font-medium text-brand-600 hover:underline">Clear</button>
+            <button onClick={() => setSelected(new Set())} className="text-xs font-medium text-brand-600 hover:text-brand-700">Clear</button>
             {canBulkPay && <Button className="!py-1.5" onClick={() => setBulkPayOpen(true)}>Pay selected</Button>}
           </div>
         ) : null}
@@ -192,12 +190,12 @@ export default function CashRequests() {
                 <tr><td colSpan={7} className="px-4 py-10 text-center text-ink-400">No cash requests match.</td></tr>
               )}
               {displayed.map((r) => {
-                const eligible = r.approval_status === "approved" && r.payment_status !== "paid" && (!selectionCurrency || r.currency === selectionCurrency);
+                const eligible = Boolean(r.can_pay) && (!selectionCurrency || r.currency === selectionCurrency);
                 const categoryLabel = truncateCategory(r.category_name);
                 return (
                   <tr key={r.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
                     <td className="whitespace-nowrap px-4 py-3">
-                      {r.approval_status === "approved" && r.payment_status !== "paid" && (
+                      {r.can_pay && (
                         <Checkbox checked={selected.has(r.id)} onChange={() => toggleRow(r)} disabled={!eligible} />
                       )}
                     </td>
@@ -205,7 +203,7 @@ export default function CashRequests() {
                       <div className="flex max-w-[12ch] items-center gap-1.5">
                         <Link
                           href={`/cash/${r.id}`}
-                          className="truncate text-sm font-semibold text-brand-600 hover:underline"
+                          className="truncate text-sm font-semibold text-brand-600 hover:text-brand-700"
                           title={r.category_name ?? r.request_number}
                         >
                           {categoryLabel}

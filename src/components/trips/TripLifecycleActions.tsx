@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
 import { Button, TextArea } from "@/components/primitives";
-import { Modal } from "@/components/Modal";
+import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import type { Trip } from "./types";
 import { lifecycleActions, lifecycleActionLabel } from "./formatters";
 
@@ -82,12 +82,14 @@ export function TripLifecycleActions({ trip, onUpdated }: TripLifecycleActionsPr
         open={!!pending}
         onClose={() => setPending(null)}
         title={pending ? lifecycleActionLabel(pending) : ""}
-        subtitle={pending === "complete" && fuelGateError
-          ? "Fuel records must be finished before completing — or override with a reason."
-          : undefined}
+        subtitle={trip.reference}
+        tone={pending === "cancel" ? "danger" : "default"}
       >
         {pending === "cancel" && (
           <div className="space-y-4">
+            <p className="text-sm leading-relaxed text-ink-600">
+              This stops the trip. Trucks are released and the trip cannot continue from this state.
+            </p>
             <TextArea
               label="Cancellation reason"
               value={cancelReason}
@@ -95,12 +97,13 @@ export function TripLifecycleActions({ trip, onUpdated }: TripLifecycleActionsPr
               rows={3}
               placeholder="Why is this trip being cancelled?"
             />
+            <ModalQuestion tone="danger">Cancel trip {trip.reference}? This cannot be undone.</ModalQuestion>
           </div>
         )}
 
         {pending === "complete" && fuelGateError && (
           <div className="space-y-4">
-            <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{fuelGateError}</p>
+            <p className="rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-700">{fuelGateError}</p>
             <TextArea
               label="Override reason *"
               value={overrideReason}
@@ -108,22 +111,31 @@ export function TripLifecycleActions({ trip, onUpdated }: TripLifecycleActionsPr
               rows={3}
               placeholder="Explain why fuel records are incomplete…"
             />
+            <ModalQuestion>Complete this trip anyway, overriding the fuel check?</ModalQuestion>
           </div>
         )}
 
         {pending && pending !== "cancel" && !(pending === "complete" && fuelGateError) && (
-          <p className="text-sm text-ink-600">
-            {pending === "start" && "This will mark the trip in transit and attribute carry-over fuel balances."}
-            {pending === "deliver" && "Mark the trip as delivered at destination."}
-            {pending === "return" && "Mark the trip as returning — trucks re-enter in-transit for the return leg."}
-            {pending === "complete" && "Close out the trip and release truck assignments."}
-          </p>
+          <div className="space-y-4">
+            <p className="text-sm leading-relaxed text-ink-600">
+              {pending === "start" && "This marks the trip in transit and attributes carry-over fuel balances to the assigned trucks."}
+              {pending === "deliver" && "Confirm that cargo has been delivered at the destination."}
+              {pending === "return" && "Mark the trip as returning — trucks re-enter in-transit for the return leg."}
+              {pending === "complete" && "Close out the trip and release truck assignments back to the pool."}
+            </p>
+            <ModalQuestion>
+              {pending === "start" && `Start trip ${trip.reference} and mark it in transit?`}
+              {pending === "deliver" && `Mark ${trip.reference} as delivered?`}
+              {pending === "return" && `Mark ${trip.reference} as returning?`}
+              {pending === "complete" && `Complete trip ${trip.reference} and release the trucks?`}
+            </ModalQuestion>
+          </div>
         )}
 
         {error && <p className="mt-3 text-sm text-error-600">{error}</p>}
 
-        <div className="mt-5 flex justify-end gap-3">
-          <Button type="button" variant="ghost" onClick={() => setPending(null)}>Cancel</Button>
+        <ModalActions>
+          <Button type="button" variant="ghost" onClick={() => setPending(null)}>Back</Button>
           <Button
             type="button"
             variant={pending === "cancel" ? "danger" : "primary"}
@@ -131,9 +143,9 @@ export function TripLifecycleActions({ trip, onUpdated }: TripLifecycleActionsPr
             disabled={pending === "complete" && forceComplete && !overrideReason.trim()}
             onClick={() => pending && runTransition(pending)}
           >
-            Confirm
+            {pending === "cancel" ? "Cancel trip" : "Confirm"}
           </Button>
-        </div>
+        </ModalActions>
       </Modal>
     </>
   );

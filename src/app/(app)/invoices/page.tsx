@@ -34,7 +34,7 @@ export default function Invoices() {
       ]}
       columns={[
         { key: "invoice_number", label: "Invoice #", render: (r) => (
-          <Link href={`/invoices/${r.id}`} className="font-semibold text-brand-600 hover:underline">{r.invoice_number}</Link>
+          <Link href={`/invoices/${r.id}`} className="font-semibold text-brand-600 hover:text-brand-700">{r.invoice_number}</Link>
         ) },
         { key: "client_name", label: "Client" },
         { key: "invoice_type", label: "Type", badge: true },

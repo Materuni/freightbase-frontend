@@ -76,7 +76,7 @@ export default function InBondFileDetail() {
   return (
     <div>
       <div className="mb-4">
-        <Link href="/bond" className="text-sm font-semibold text-brand-600 hover:underline">← Back to in-bond files</Link>
+        <Link href="/bond" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Back to in-bond files</Link>
       </div>
 
       <Card className="mb-6 p-6">

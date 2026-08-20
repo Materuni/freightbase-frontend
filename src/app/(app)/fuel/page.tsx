@@ -32,7 +32,7 @@ export default function FuelOrders() {
       ]}
       columns={[
         { key: "order_number", label: "Order number", render: (r) => (
-          <Link href={`/fuel/${r.id}`} className="font-semibold text-brand-600 hover:underline">{r.order_number}</Link>
+          <Link href={`/fuel/${r.id}`} className="font-semibold text-brand-600 hover:text-brand-700">{r.order_number}</Link>
         ) },
         { key: "provider_name", label: "Provider" },
         { key: "liters_requested", label: "Liters" },

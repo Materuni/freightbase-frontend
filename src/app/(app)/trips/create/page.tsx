@@ -14,7 +14,7 @@ export default function CreateTripPage() {
           </h1>
           <p className="text-sm text-ink-500">Plan a new transportation job with truck assignments</p>
         </div>
-        <Link href="/trips" className="shrink-0 text-sm font-semibold text-brand-600 hover:underline">
+        <Link href="/trips" className="shrink-0 text-sm font-semibold text-brand-600 hover:text-brand-700">
           ← Back to trips
         </Link>
       </div>

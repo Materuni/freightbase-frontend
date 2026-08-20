@@ -221,7 +221,9 @@ export function ResourcePage({
         </div>
       </Card>
 
-      <Modal open={open && !createHref} onClose={() => setOpen(false)} title={`New ${title.replace(/s$/, "")}`}>
+      <Modal open={open && !createHref} onClose={() => setOpen(false)}
+        title={`New ${title.replace(/s$/, "")}`}
+        subtitle={`Add a ${title.replace(/s$/, "").toLowerCase()} to this workspace.`}>
         <form onSubmit={submit} className="space-y-4">
           {formFields.map((f) => (
             <FormInput key={f.name} field={f} value={form[f.name] ?? ""} onChange={(v) => setForm((s) => ({ ...s, [f.name]: v }))} />
@@ -235,7 +237,8 @@ export function ResourcePage({
       </Modal>
 
       {rowAction && (
-        <Modal open={!!actionRow} onClose={() => setActionRow(null)} title={rowAction.label}>
+        <Modal open={!!actionRow} onClose={() => setActionRow(null)} title={rowAction.label}
+          subtitle="Review the details below, then confirm this action.">
           <form onSubmit={submitAction} className="space-y-4">
             {rowAction.fields.map((f) => (
               <FormInput key={f.name} field={f} value={actionForm[f.name] ?? ""} onChange={(v) => setActionForm((s) => ({ ...s, [f.name]: v }))} />

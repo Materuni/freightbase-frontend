@@ -29,6 +29,8 @@ export const IconLayers = (p: any) => <I {...p}><path d="m12 2 9 5-9 5-9-5z" /><
 export const IconGrid = (p: any) => <I {...p}><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></I>;
 export const IconSearch = (p: any) => <I {...p}><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></I>;
 export const IconBell = (p: any) => <I {...p}><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></I>;
+export const IconSun = (p: any) => <I {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></I>;
+export const IconMoon = (p: any) => <I {...p}><path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5z" /></I>;
 export const IconChevronDown = (p: any) => <I {...p}><path d="m6 9 6 6 6-6" /></I>;
 export const IconFilter = (p: any) => <I {...p}><path d="M22 3H2l8 9.46V19l4 2v-8.54z" /></I>;
 export const IconCard = (p: any) => <I {...p}><rect x="2" y="5" width="20" height="14" rx="2.5" /><path d="M2 10h20M6 15h4" /></I>;

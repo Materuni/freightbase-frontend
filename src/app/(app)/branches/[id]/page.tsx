@@ -39,7 +39,7 @@ export default function BranchDetail() {
 
   return (
     <div>
-      <Link href="/branches" className="text-sm font-semibold text-brand-600 hover:underline">← Branches</Link>
+      <Link href="/branches" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Branches</Link>
 
       <Card className="mt-4 mb-6 p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -72,7 +72,7 @@ export default function BranchDetail() {
         <Card className="mb-6 p-4">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-sm font-bold text-ink-900">Recent transactions</h3>
-            <Link href={`/branches/transactions?branch=${id}`} className="text-xs font-semibold text-brand-600 hover:underline">View all →</Link>
+            <Link href={`/branches/transactions?branch=${id}`} className="text-xs font-semibold text-brand-600 hover:text-brand-700">View all →</Link>
           </div>
           <ul className="divide-y divide-ink-100 text-sm">
             {recent.map((t) => (

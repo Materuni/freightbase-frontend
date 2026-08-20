@@ -23,6 +23,8 @@ export function CreateClearanceFileForm() {
   const [clients, setClients] = useState<Client[]>([]);
   const [clientsLoading, setClientsLoading] = useState(true);
   const [fileTypes, setFileTypes] = useState<Lookup[]>([]);
+  const [fileTypesLoading, setFileTypesLoading] = useState(true);
+  const [fileTypesError, setFileTypesError] = useState<string | null>(null);
   const [subTypes, setSubTypes] = useState<Lookup[]>([]);
   const [subTypesLoading, setSubTypesLoading] = useState(false);
 
@@ -52,9 +54,18 @@ export function CreateClearanceFileForm() {
       .then((rows) => setClients(rows.filter((c) => c.service_type === "clearance" || c.service_type === "both")))
       .catch(() => setClients([]))
       .finally(() => setClientsLoading(false));
+    setFileTypesLoading(true);
+    setFileTypesError(null);
     fetchAllListItems<Lookup>("/api/v1/clearance-file-types/")
-      .then(setFileTypes)
-      .catch(() => setFileTypes([]));
+      .then((rows) => {
+        setFileTypes(rows);
+        if (rows.length === 0) setFileTypesError("No clearance types are available for this workspace yet.");
+      })
+      .catch(() => {
+        setFileTypes([]);
+        setFileTypesError("Couldn't load clearance types. Check that the API is running on port 8010.");
+      })
+      .finally(() => setFileTypesLoading(false));
   }, []);
 
   useEffect(() => {
@@ -79,10 +90,11 @@ export function CreateClearanceFileForm() {
     [clients],
   );
 
-  const fileTypeOptions = useMemo(
-    () => fileTypes.map((t) => ({ value: t.id, label: t.name })),
-    [fileTypes],
-  );
+  const fileTypeOptions = useMemo(() => {
+    const placeholders = new Set(["Import", "Export", "Ex-bond", "Direct", "Reexport"]);
+    const preferred = fileTypes.filter((t) => !placeholders.has(t.name));
+    return (preferred.length ? preferred : fileTypes).map((t) => ({ value: t.id, label: t.name }));
+  }, [fileTypes]);
 
   const subTypeOptions = useMemo(
     () => subTypes.map((s) => ({ value: s.id, label: s.name })),
@@ -257,7 +269,10 @@ export function CreateClearanceFileForm() {
             value={fileType}
             onChange={(v) => { setFileType(v); setSubType(""); }}
             options={fileTypeOptions}
+            loadingOptions={fileTypesLoading}
+            emptyHint={fileTypesError ?? "No file types found"}
             placeholder="Select file type"
+            error={fileTypesError ?? undefined}
           />
           <SearchableSelect
             label="Clearance sub type"

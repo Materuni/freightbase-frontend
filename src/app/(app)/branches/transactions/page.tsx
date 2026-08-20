@@ -59,7 +59,7 @@ export default function BranchTransactionsPage() {
 
   return (
     <div>
-      <Link href="/branches" className="text-sm font-semibold text-brand-600 hover:underline">← Branches</Link>
+      <Link href="/branches" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Branches</Link>
       <h1 className="mt-2 flex items-center gap-2 text-2xl font-bold text-ink-900">
         <span className="text-brand-500"><IconBuilding className="h-5 w-5" /></span> Branch transactions
       </h1>
@@ -75,7 +75,7 @@ export default function BranchTransactionsPage() {
           ["transfers", "Transfers"],
         ] as const).map(([key, label]) => (
           <button key={key} onClick={() => setTab(key)}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
               tab === key ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600 hover:bg-ink-200"
             }`}>
             {label} ({counts[key]})

@@ -14,6 +14,7 @@ import { PayModal } from "@/components/cash/PayModal";
 import { CancelPaymentModal } from "@/components/cash/CancelPaymentModal";
 import { CancelRequestModal } from "@/components/cash/CancelRequestModal";
 import { EditRequestModal } from "@/components/cash/EditRequestModal";
+import { RejectRequestModal } from "@/components/cash/RejectRequestModal";
 import { formatDate, paymentMethodLabel, remainingToPay, requestTypeLabel } from "@/components/cash/formatters";
 import { money } from "@/components/cash/money";
 import type { CashRequest } from "@/components/cash/types";
@@ -57,6 +58,18 @@ interface BranchRef {
   branch_code: string;
 }
 
+interface PaymentTranche {
+  id: string;
+  amount: string;
+  charges: string;
+  currency: string;
+  transaction_type: string;
+  is_reversed: boolean;
+  created_at: string;
+  description: string;
+  branch_name: string | null;
+}
+
 function SectionCard({ title, subtitle, action, children }: {
   title: string;
   subtitle?: string;
@@ -90,6 +103,7 @@ export default function CashRequestDetail() {
   const { id } = useParams<{ id: string }>();
   const email = useAuth((s) => s.email);
   const [req, setReq] = useState<CashRequest | null>(null);
+  const [payments, setPayments] = useState<PaymentTranche[]>([]);
   const [loading, setLoading] = useState(true);
   const [clearance, setClearance] = useState<ClearanceFileRef | null>(null);
   const [trip, setTrip] = useState<TripRef | null>(null);
@@ -100,12 +114,11 @@ export default function CashRequestDetail() {
   const [approvalOpen, setApprovalOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelTx, setCancelTx] = useState<PaymentTranche | null>(null);
+  const [rejectOpen, setRejectOpen] = useState(false);
   const [cancelRequestOpen, setCancelRequestOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
 
-  const isOwner = usePermissions((s) => s.isOwner);
-  const isHOD = usePermissions((s) => s.isHOD);
-  const isFinance = usePermissions((s) => s.isFinance);
   const permissionsLoaded = usePermissions((s) => s.loaded);
 
   const load = async () => {
@@ -113,8 +126,15 @@ export default function CashRequestDetail() {
     try {
       const r = await api.get(`/api/v1/cash-requests/${id}/`);
       setReq(r.data);
+      try {
+        const p = await api.get(`/api/v1/cash-requests/${id}/payments/`);
+        setPayments(p.data);
+      } catch {
+        setPayments([]);
+      }
     } catch {
       setReq(null);
+      setPayments([]);
     } finally {
       setLoading(false);
     }
@@ -180,7 +200,7 @@ export default function CashRequestDetail() {
   if (!req) {
     return (
       <div className="mx-auto max-w-4xl">
-        <Link href="/cash" className="text-sm font-semibold text-brand-600 hover:underline">← Cash requests</Link>
+        <Link href="/cash" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Cash requests</Link>
         <Card className="mt-4 p-6">
           <p className="text-sm text-error-700">This request could not be found.</p>
         </Card>
@@ -189,11 +209,10 @@ export default function CashRequestDetail() {
   }
 
   const isCanceled = req.status === "suspended";
-  const canDecide = !isCanceled && (isOwner || isHOD || isFinance) && req.approval_status === "pending";
-  const canPay = !isCanceled && (isFinance || (isOwner && req.preferred_payment_method === "bank"))
-    && req.approval_status === "approved"
-    && req.payment_status !== "paid";
-  const canCancelPayment = !isCanceled && (isFinance || isOwner) && Number(req.amount_paid) > 0;
+  const canDecide = Boolean(req.can_approve);
+  const canPay = Boolean(req.can_pay);
+  const canCancelPayment = Boolean(req.can_cancel_payment);
+  const canRejectAfterApprove = Boolean(req.can_reject) && req.approval_status === "approved";
   const canEdit = !isCanceled && req.approval_status === "pending" && req.requested_by_email === email;
   const canCancelRequest = canEdit;
   const remaining = remainingToPay(req);
@@ -231,16 +250,23 @@ export default function CashRequestDetail() {
       onClick: () => setCancelRequestOpen(true),
     },
     {
+      id: "reject",
+      label: "Reject request",
+      when: canRejectAfterApprove,
+      destructive: true,
+      onClick: () => setRejectOpen(true),
+    },
+    {
       id: "cancel-payment",
-      label: "Cancel payment",
+      label: "Cancel all payments",
       when: canCancelPayment,
-      onClick: () => setCancelOpen(true),
+      onClick: () => { setCancelTx(null); setCancelOpen(true); },
     },
   ]);
 
   return (
     <div className="mx-auto max-w-6xl">
-      <Link href="/cash" className="text-sm font-semibold text-brand-600 hover:underline">← Cash requests</Link>
+      <Link href="/cash" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Cash requests</Link>
 
       <div className="mt-4 mb-8 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
@@ -329,6 +355,41 @@ export default function CashRequestDetail() {
               <div className="mt-4 rounded-lg bg-ink-50 px-3 py-2 text-sm text-ink-600">{req.approval_notes}</div>
             )}
           </SectionCard>
+
+          {payments.length > 0 && (
+            <SectionCard title="Payment transactions" subtitle="Each disbursement can be reversed on its own.">
+              <ul className="divide-y divide-ink-100">
+                {payments.map((t) => (
+                  <li key={t.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                    <div>
+                      <p className="text-sm font-semibold text-ink-800">
+                        {t.transaction_type === "expense" ? "Cash / mobile payment" : "Bank / cheque payment"}
+                        {t.is_reversed && <span className="ml-2 text-xs font-medium text-warning-700">Cancelled</span>}
+                      </p>
+                      <p className="mt-0.5 text-sm tabular-nums text-ink-700">{money(t.amount, t.currency)}</p>
+                      {Number(t.charges) > 0 && (
+                        <p className="text-xs text-ink-500">Charges {money(t.charges, t.currency)}</p>
+                      )}
+                      {t.branch_name && <p className="text-xs text-ink-500">Branch: {t.branch_name}</p>}
+                      {t.description && <p className="mt-1 text-xs text-ink-400">{t.description}</p>}
+                    </div>
+                    <div className="flex flex-col items-end gap-2">
+                      <span className="text-xs text-ink-400">{formatDate(t.created_at, true)}</span>
+                      {canCancelPayment && !t.is_reversed && (
+                        <button
+                          type="button"
+                          className="text-xs font-semibold text-error-600 hover:text-error-700"
+                          onClick={() => { setCancelOpen(false); setCancelTx(t); }}
+                        >
+                          Cancel this payment
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </SectionCard>
+          )}
 
           {req.is_file_request && req.clearance_file && (
             <SectionCard
@@ -440,7 +501,15 @@ export default function CashRequestDetail() {
 
       <ApprovalModal open={approvalOpen} onClose={() => setApprovalOpen(false)} request={req} onDone={load} />
       <PayModal open={payOpen} onClose={() => setPayOpen(false)} request={req} onDone={load} />
-      <CancelPaymentModal open={cancelOpen} onClose={() => setCancelOpen(false)} request={req} onDone={load} />
+      <CancelPaymentModal
+        open={cancelOpen || !!cancelTx}
+        onClose={() => { setCancelOpen(false); setCancelTx(null); }}
+        request={req}
+        onDone={load}
+        transactionId={cancelTx?.id}
+        trancheAmount={cancelTx?.amount}
+      />
+      <RejectRequestModal open={rejectOpen} onClose={() => setRejectOpen(false)} request={req} onDone={load} />
       <CancelRequestModal open={cancelRequestOpen} onClose={() => setCancelRequestOpen(false)} request={req} onDone={load} />
       <EditRequestModal open={editOpen} onClose={() => setEditOpen(false)} request={req} onDone={load} />
     </div>

@@ -69,7 +69,8 @@ export function EditBranchModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={isEdit ? "Edit branch" : "New branch"}>
+    <Modal open={open} onClose={onClose} title={isEdit ? "Edit branch" : "New branch"}
+      subtitle={isEdit ? "Update this branch’s details. Balances are not changed here." : "Add a cash-holding branch. Staff are assigned to it from Team → Users."}>
       <form onSubmit={submit} className="space-y-4">
         {FORM_FIELDS.map((f) =>
           f.type === "select" ? (

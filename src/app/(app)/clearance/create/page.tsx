@@ -14,7 +14,7 @@ export default function CreateClearanceFilePage() {
           </h1>
           <p className="text-sm text-ink-500">Create a new clearance file for processing</p>
         </div>
-        <Link href="/clearance" className="shrink-0 text-sm font-semibold text-brand-600 hover:underline">
+        <Link href="/clearance" className="shrink-0 text-sm font-semibold text-brand-600 hover:text-brand-700">
           ← Back to clearance
         </Link>
       </div>

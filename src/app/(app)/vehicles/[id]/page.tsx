@@ -34,7 +34,7 @@ export default function VehicleDetail() {
 
   return (
     <div>
-      <Link href="/vehicles" className="text-sm font-semibold text-brand-600 hover:underline">← Fleet</Link>
+      <Link href="/vehicles" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Fleet</Link>
 
       <Card className="mt-4 mb-6 p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">

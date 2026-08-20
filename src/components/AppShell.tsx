@@ -1,15 +1,16 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth, useAuthHydrated } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
 import { api } from "@/lib/api";
 import { workspaceUrlFromDomain, apexUrl } from "@/lib/tenant";
+import { toggleTheme } from "@/lib/theme";
 import { Avatar } from "@/components/primitives";
 import {
   IconGrid, IconUsers, IconTruck, IconFile, IconInvoice, IconFuel,
-  IconSearch, IconBell, IconChevronDown, IconCheck, IconCard, IconShield, IconCash, IconMail, IconReport, IconBuilding,
+  IconSearch, IconBell, IconSun, IconMoon, IconChevronDown, IconCheck, IconCard, IconShield, IconCash, IconMail, IconReport, IconBuilding,
 } from "@/components/icons";
 
 type Perm = ReturnType<typeof usePermissions.getState>;
@@ -61,7 +62,7 @@ const NAV: NavEntry[] = [
     { href: "/cash", label: "All Requests" },
     { href: "/cash/create", label: "Create Request" },
     { href: "/cash/deposits", label: "Container Deposits" },
-    { href: "/cash/lookups", label: "Categories" },
+    { href: "/cash/lookups", label: "Settings" },
     { href: "/cash/insights", label: "Insights" },
   ] },
   { label: "Bond Management", Icon: IconShield, subItems: [
@@ -235,6 +236,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [wsLoading, setWsLoading] = useState(false);
   const [notifs, setNotifs] = useState<Notif[] | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+  const notifRef = useRef<HTMLDivElement>(null);
 
   const hydrated = useAuthHydrated();
 
@@ -251,7 +254,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, [access, setSession]);
 
-  useEffect(() => { setSidebarOpen(false); }, [path]);
+  useEffect(() => { setSidebarOpen(false); setUserMenuOpen(false); setNotifOpen(false); }, [path]);
+
+  useEffect(() => {
+    if (!userMenuOpen && !notifOpen) return;
+    function onPointerDown(e: PointerEvent) {
+      const t = e.target as Node;
+      if (userMenuOpen && userMenuRef.current && !userMenuRef.current.contains(t)) setUserMenuOpen(false);
+      if (notifOpen && notifRef.current && !notifRef.current.contains(t)) setNotifOpen(false);
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setUserMenuOpen(false);
+        setNotifOpen(false);
+      }
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [userMenuOpen, notifOpen]);
 
   useEffect(() => {
     document.title = tenantName ? `${tenantName} · Freightbase` : "Freightbase";
@@ -377,7 +401,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </form>
 
           <div className="ml-auto flex items-center gap-2">
-            <div className="relative">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="grid h-10 w-10 place-items-center rounded-full text-ink-500 hover:bg-ink-50"
+              aria-label="Toggle color theme"
+              title="Toggle color theme"
+            >
+              <IconMoon className="h-5 w-5 dark:hidden" />
+              <IconSun className="hidden h-5 w-5 dark:block" />
+            </button>
+            <div className="relative" ref={notifRef}>
               <button onClick={() => { setNotifOpen((v) => !v); setUserMenuOpen(false); if (!notifOpen) loadNotifs(); }}
                 className="grid h-10 w-10 place-items-center rounded-full text-ink-500 hover:bg-ink-50">
                 <span className="relative">
@@ -418,7 +452,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               )}
             </div>
 
-            <div className="relative">
+            <div className="relative" ref={userMenuRef}>
               <button onClick={() => { setUserMenuOpen((v) => !v); setNotifOpen(false); }}
                 className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-ink-50">
                 <div className="grid h-9 w-9 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">

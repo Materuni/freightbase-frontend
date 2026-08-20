@@ -85,7 +85,7 @@ export default function Clients() {
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
               tab === t.key ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600 hover:bg-ink-200"
             }`}
           >
@@ -136,7 +136,7 @@ export default function Clients() {
               {!loading && items.map((c) => (
                 <tr key={c.id} className="border-b border-ink-100 last:border-0">
                   <td className="px-4 py-3">
-                    <Link href={`/clients/${c.id}`} className="font-semibold text-brand-600 hover:underline">
+                    <Link href={`/clients/${c.id}`} className="font-semibold text-brand-600 hover:text-brand-700">
                       {c.name}
                     </Link>
                   </td>

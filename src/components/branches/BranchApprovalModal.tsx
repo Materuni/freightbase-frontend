@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { api } from "@/lib/api";
-import { Modal } from "@/components/Modal";
+import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import { Button, TextArea } from "@/components/primitives";
 import { formatBranchMoney, parseApiError, type BranchTransaction } from "@/components/branches/types";
 
@@ -46,9 +46,10 @@ export function BranchApprovalModal({
       onClose={onClose}
       title={mode === "approve" ? "Approve transaction" : "Reject transaction"}
       subtitle={`${transaction.transaction_type.replace(/_/g, " ")} · ${formatBranchMoney(transaction.amount, transaction.currency)}`}
+      tone={mode === "reject" ? "danger" : "default"}
     >
       <form onSubmit={submit} className="space-y-4">
-        <p className="text-sm text-ink-600">
+        <p className="text-sm leading-relaxed text-ink-600">
           {mode === "approve"
             ? "This will update branch balance(s) immediately once approved."
             : "The request will be marked rejected and balances will not change."}
@@ -60,12 +61,17 @@ export function BranchApprovalModal({
           rows={3}
         />
         {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>}
-        <div className="flex justify-end gap-3 border-t border-ink-100 pt-4">
+        <ModalQuestion tone={mode === "reject" ? "danger" : "default"}>
+          {mode === "approve"
+            ? "Approve this transaction and apply the balance change?"
+            : "Reject this transaction? Balances will stay as they are."}
+        </ModalQuestion>
+        <ModalActions>
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
           <Button type="submit" variant={mode === "reject" ? "danger" : "primary"} loading={busy}>
             {mode === "approve" ? "Approve" : "Reject"}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Modal>
   );

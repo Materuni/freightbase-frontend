@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { Button, Card, Badge, Field, Select } from "@/components/primitives";
-import { Modal } from "@/components/Modal";
+import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import { FeatureAnalytics } from "@/components/FeatureAnalytics";
 import { useAnalytics } from "@/lib/useAnalytics";
 import { IconFile } from "@/components/icons";
@@ -91,7 +91,7 @@ export default function Letters() {
           <p className="text-sm text-ink-500">Official correspondence — approve, sign and send.</p>
         </div>
         <div className="flex items-center gap-3">
-          <Link href="/letters/organizations" className="text-sm font-semibold text-brand-600 hover:underline">Organizations & categories →</Link>
+          <Link href="/letters/organizations" className="text-sm font-semibold text-brand-600 hover:text-brand-700">Organizations & categories →</Link>
           <Button onClick={() => { setErr(null); setOpen(true); }}>+ New letter</Button>
         </div>
       </div>
@@ -147,7 +147,7 @@ export default function Letters() {
               {items.map((l) => (
                 <tr key={l.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
                   <td className="px-5 py-3.5">
-                    <Link href={`/letters/${l.id}`} className="font-semibold text-brand-600 hover:underline">{l.reference_number}</Link>
+                    <Link href={`/letters/${l.id}`} className="font-semibold text-brand-600 hover:text-brand-700">{l.reference_number}</Link>
                     <div className="text-xs text-ink-500">{l.subject || "(no subject)"}</div>
                   </td>
                   <td className="px-5 py-3.5 text-ink-700">{l.sent_to_name}</td>
@@ -177,7 +177,8 @@ export default function Letters() {
         </div>
       </Card>
 
-      <Modal open={open} onClose={() => setOpen(false)} title="New letter">
+      <Modal open={open} onClose={() => setOpen(false)} title="New letter"
+        subtitle="Draft a letter for internal approval before it is sent.">
         <form onSubmit={submit} className="space-y-4">
           <Field label="Subject" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} required autoFocus />
           <div className="grid grid-cols-2 gap-3">
@@ -206,14 +207,19 @@ export default function Letters() {
         </form>
       </Modal>
 
-      <Modal open={!!rejectRow} onClose={() => setRejectRow(null)} title="Reject letter">
+      <Modal open={!!rejectRow} onClose={() => setRejectRow(null)} title="Reject letter" tone="danger"
+        subtitle={rejectRow ? `${rejectRow.reference_number} · ${rejectRow.subject}` : undefined}>
         <form onSubmit={reject} className="space-y-4">
+          <p className="text-sm leading-relaxed text-ink-600">
+            This returns the letter to draft. The sender can revise and resubmit.
+          </p>
           <Field label="Reason" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} required autoFocus />
           {actionErr && <p className="text-sm text-red-600">{actionErr}</p>}
-          <div className="flex justify-end gap-3 pt-2">
+          <ModalQuestion tone="danger">Reject this letter?</ModalQuestion>
+          <ModalActions>
             <Button type="button" variant="ghost" onClick={() => setRejectRow(null)}>Cancel</Button>
-            <Button type="submit">Reject</Button>
-          </div>
+            <Button type="submit" variant="danger">Reject letter</Button>
+          </ModalActions>
         </form>
       </Modal>
     </div>

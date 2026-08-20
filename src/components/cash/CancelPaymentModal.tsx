@@ -2,40 +2,48 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Button, TextArea } from "@/components/primitives";
-import { Modal } from "@/components/Modal";
+import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import { money } from "./money";
 import type { CashRequest } from "./types";
 
 /**
- * Reverses an already-paid request, crediting the branch back — the real
- * backend action (CashRequestViewSet.cancel) has no Thosmamis-UI reference
- * to port from (Thosmamis's own cancel view is what this was corrected
- * against, per the backend's design.md), so this modal is new, not a port.
- * Deliberately not a list-row action — reversing money that already moved
- * is a considered, one-record decision, not a bulk/quick one.
+ * Reverse a paid request (all tranches) or one disbursement tranche.
+ * Per-tranche cancel matches Thosmamis POST .../cancel/ with transaction_id.
  */
 export function CancelPaymentModal({
-  open, onClose, request, onDone,
+  open, onClose, request, onDone, transactionId, trancheAmount,
 }: {
   open: boolean;
   onClose: () => void;
   request: CashRequest | null;
   onDone: () => void;
+  /** When set, reverse only this payment row instead of every payment. */
+  transactionId?: string | null;
+  trancheAmount?: string | number | null;
 }) {
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const single = Boolean(transactionId);
+
   useEffect(() => { if (open) { setReason(""); setError(null); } }, [open]);
 
   if (!request) return null;
+
+  const amountLabel = single
+    ? money(trancheAmount ?? 0, request.currency)
+    : money(request.amount_paid, request.currency);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     setError(null);
     try {
-      await api.post(`/api/v1/cash-requests/${request!.id}/cancel/`, { reason });
+      await api.post(`/api/v1/cash-requests/${request!.id}/cancel/`, {
+        reason,
+        ...(transactionId ? { transaction_id: transactionId } : {}),
+      });
       onDone();
       onClose();
     } catch (err: any) {
@@ -46,17 +54,29 @@ export function CancelPaymentModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Cancel payment" size="sm">
+    <Modal open={open} onClose={onClose} title={single ? "Cancel this payment" : "Cancel payment"} tone="danger"
+      subtitle={single
+        ? `${request.request_number} — reverse one disbursement tranche.`
+        : `${request.request_number} — reverse money that has already been paid.`}>
       <form onSubmit={submit} className="space-y-4">
-        <p className="rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-700">
-          This reverses {money(request.amount_paid, request.currency)} already paid on {request.request_number} — the paying branch is credited back the full amount.
+        <p className="text-sm leading-relaxed text-ink-600">
+          {single
+            ? `This reverses ${amountLabel} on ${request.request_number}. Cash/mobile amounts are credited back to the paying branch; the request's paid total is reduced by this tranche only.`
+            : `This reverses ${amountLabel} already paid on ${request.request_number}. The paying branch is credited back the full amount.`}
         </p>
         <TextArea label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} required autoFocus />
         {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>}
-        <div className="flex justify-end gap-3 border-t border-ink-100 pt-4">
-          <Button type="button" variant="ghost" onClick={onClose}>Back</Button>
-          <Button type="submit" variant="danger" loading={saving}>Cancel payment</Button>
-        </div>
+        <ModalQuestion tone="danger">
+          {single
+            ? "Reverse only this disbursement? This credits the branch for this tranche and cannot be undone from here."
+            : "Reverse this payment? This credits the branch and cannot be undone from here."}
+        </ModalQuestion>
+        <ModalActions>
+          <Button type="button" variant="ghost" onClick={onClose}>Keep payment</Button>
+          <Button type="submit" variant="danger" loading={saving}>
+            {single ? "Cancel this payment" : "Cancel payment"}
+          </Button>
+        </ModalActions>
       </form>
     </Modal>
   );

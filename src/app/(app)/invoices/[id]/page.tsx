@@ -7,6 +7,7 @@ import { Button, Card, Badge, Field, Select } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import { IconInvoice } from "@/components/icons";
+import { formatAmountForAPI, maskAmountInput } from "@/lib/amountFormatting";
 
 interface Invoice {
   id: string; invoice_number: string; client_name: string; invoice_type: string; invoice_status: string;
@@ -35,7 +36,7 @@ export default function InvoiceDetail() {
   async function recordPayment(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setErr(null);
     try {
-      await api.post(`/api/v1/invoices/${id}/record-payment/`, form);
+      await api.post(`/api/v1/invoices/${id}/record-payment/`, { ...form, amount: formatAmountForAPI(form.amount) });
       setPayOpen(false); setForm({ amount: "", method: "bank", reference: "", payment_date: "" }); load();
     } catch (e: any) {
       setErr(e.response?.data?.detail ?? "Couldn't record payment.");
@@ -47,7 +48,7 @@ export default function InvoiceDetail() {
 
   return (
     <div>
-      <Link href="/invoices" className="text-sm font-semibold text-brand-600 hover:underline">← Invoices</Link>
+      <Link href="/invoices" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Invoices</Link>
 
       <Card className="mt-4 mb-6 p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -94,9 +95,10 @@ export default function InvoiceDetail() {
         <DocumentsPanel appLabel="finance" modelName="invoice" objectId={invoice.id} />
       </div>
 
-      <Modal open={payOpen} onClose={() => setPayOpen(false)} title="Record payment">
+      <Modal open={payOpen} onClose={() => setPayOpen(false)} title="Record payment"
+        subtitle={`${invoice.invoice_number} · outstanding ${money(invoice.outstanding_amount, invoice.currency)}`}>
         <form onSubmit={recordPayment} className="space-y-4">
-          <Field label="Amount received" type="number" required autoFocus value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+          <Field label="Amount received" type="text" inputMode="decimal" required autoFocus value={form.amount} onChange={(e) => setForm({ ...form, amount: maskAmountInput(e.target.value, invoice.currency) })} />
           <Select label="Method" value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })}>
             <option value="bank">Bank Transfer</option><option value="mobile">Mobile Money</option>
             <option value="cash">Cash</option><option value="cheque">Cheque</option>

@@ -137,7 +137,7 @@ export function SearchableSelect({
       ) : null}
 
       {open && !disabled && (
-        <div className="absolute z-20 mt-1.5 w-full overflow-hidden rounded-xl border border-ink-200 bg-white shadow-lg">
+        <div className="absolute z-50 mt-1.5 w-full overflow-hidden rounded-xl border border-ink-200 bg-white shadow-lg">
           <div className="relative border-b border-ink-100 p-2">
             <IconSearch className="pointer-events-none absolute left-4.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-400" />
             <input

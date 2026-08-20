@@ -1,6 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { Badge, Button } from "@/components/primitives";
+import { Button } from "@/components/primitives";
 import { IconFile } from "@/components/icons";
 import { downloadFile } from "@/lib/download";
 import type { ClearanceFileDetail, ClearanceFileTransfer } from "./types";
@@ -133,7 +133,7 @@ export function ClearanceFileDetailSections({
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_minmax(0,280px)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
         <div className="min-w-0 space-y-6">
           <Section title="File information" icon={<IconFile />}>
             <dl className="divide-y divide-ink-100">
@@ -203,13 +203,15 @@ export function ClearanceFileDetailSections({
         <div className="space-y-6">
           <Section title="Details">
             <div className="space-y-4 text-sm">
-              <div>
-                <p className="text-ink-500">Created</p>
-                <p className="mt-1 font-medium text-ink-900">{formatClearanceDate(file.created_at)}</p>
-              </div>
-              <div>
-                <p className="text-ink-500">Updated</p>
-                <p className="mt-1 font-medium text-ink-900">{formatClearanceDate(file.updated_at)}</p>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-ink-500">Created</p>
+                  <p className="mt-1 font-medium text-ink-900">{formatClearanceDate(file.created_at)}</p>
+                </div>
+                <div>
+                  <p className="text-ink-500">Updated</p>
+                  <p className="mt-1 font-medium text-ink-900">{formatClearanceDate(file.updated_at)}</p>
+                </div>
               </div>
               <div>
                 <p className="text-ink-500">ETA</p>
@@ -220,12 +222,8 @@ export function ClearanceFileDetailSections({
                 <p className="mt-1 break-words font-medium text-ink-900">{holder === "—" ? "No one yet" : holder}</p>
               </div>
               <div>
-                <p className="text-ink-500">Workflow status</p>
-                <div className="mt-1"><Badge value={file.file_status} /></div>
-              </div>
-              <div>
                 <p className="text-ink-500">Clearance status</p>
-                <p className="mt-1 font-medium text-ink-900">{file.latest_clearance_status ?? "—"}</p>
+                <p className="mt-1 font-medium text-ink-900">{titleCase(file.latest_clearance_status) || "—"}</p>
               </div>
             </div>
           </Section>

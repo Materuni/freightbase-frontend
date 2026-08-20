@@ -4,9 +4,9 @@ import { api } from "@/lib/api";
 import { Button, Field, TextArea, Select, SummaryItem } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { ConfirmModal } from "@/components/cash/ConfirmModal";
-import { IconCash } from "@/components/icons";
 import { paymentMethodLabel } from "./formatters";
 import { money } from "./money";
+import { formatAmountForAPI, formatAmountForDisplay, maskAmountInput, parseAmountFromDisplay } from "@/lib/amountFormatting";
 import type { CashRequest } from "./types";
 
 const PAYMENT_METHODS = [
@@ -51,7 +51,7 @@ export function PayModal({
   useEffect(() => {
     if (open && request) {
       setMethod(request.preferred_payment_method || "cash");
-      setAmount(String(remaining > 0 ? remaining : ""));
+      setAmount(remaining > 0 ? formatAmountForDisplay(remaining, request.currency) : "");
       setCharges("");
       setNotes("");
       setConfirmOpen(false);
@@ -67,8 +67,8 @@ export function PayModal({
       setChecking(true);
       try {
         const params = new URLSearchParams({ payment_method: method });
-        if (amount) params.set("amount", amount);
-        if (charges) params.set("transaction_charges", charges);
+        if (amount) params.set("amount", formatAmountForAPI(amount));
+        if (charges) params.set("transaction_charges", formatAmountForAPI(charges));
         const r = await api.get(`/api/v1/cash-requests/${request.id}/validate-payment/?${params}`);
         setPrecheck(r.data);
       } catch {
@@ -98,7 +98,10 @@ export function PayModal({
     setError(null);
     try {
       await api.post(`/api/v1/cash-requests/${request!.id}/pay/`, {
-        payment_method: method, amount, transaction_charges: charges || undefined, notes,
+        payment_method: method,
+        amount: formatAmountForAPI(amount),
+        transaction_charges: charges ? formatAmountForAPI(charges) : undefined,
+        notes,
       });
       setConfirmOpen(false);
       onDone();
@@ -125,8 +128,8 @@ export function PayModal({
 
   return (
     <>
-      <Modal open={open && !confirmOpen} onClose={closeAll} title="Record payment" icon={<IconCash className="h-4 w-4" />}
-        subtitle={`Remaining balance: ${money(remaining, request.currency)}`}>
+      <Modal open={open && !confirmOpen} onClose={closeAll} title="Record payment"
+        subtitle={`Pay the remaining ${money(remaining, request.currency)} from your assigned branch.`}>
         <form onSubmit={requestConfirm} className="space-y-5">
           <div className="grid grid-cols-2 gap-4 rounded-xl bg-ink-50 p-4">
             <SummaryItem label="Request">{request.request_number}</SummaryItem>
@@ -149,12 +152,12 @@ export function PayModal({
             <Select label="Payment method" value={method} onChange={(e) => setMethod(e.target.value)}>
               {PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
             </Select>
-            <Field label={`Amount (${request.currency})`} type="number" step="0.01" min="0" max={remaining}
-              value={amount} onChange={(e) => setAmount(e.target.value)} required />
+            <Field label={`Amount (${request.currency})`} type="text" inputMode="decimal"
+              value={amount} onChange={(e) => setAmount(maskAmountInput(e.target.value, request.currency))} required />
           </div>
 
-          <Field label="Transaction charges (optional)" type="number" step="0.01" min="0" value={charges}
-            onChange={(e) => setCharges(e.target.value)} hint="Added on top of the amount when debiting the branch." />
+          <Field label="Transaction charges (optional)" type="text" inputMode="decimal" value={charges}
+            onChange={(e) => setCharges(maskAmountInput(e.target.value, request.currency))} hint="Added on top of the amount when debiting the branch." />
 
           <div className="text-xs">
             {checking && <p className="text-ink-400">Checking branch balance…</p>}
@@ -169,7 +172,7 @@ export function PayModal({
                 {precheck!.max_payable_amount && Number(precheck!.max_payable_amount) > 0 && (
                   <>
                     {" "}
-                    <button type="button" onClick={() => setAmount(precheck!.max_payable_amount!)} className="underline">
+                    <button type="button" onClick={() => setAmount(formatAmountForDisplay(precheck!.max_payable_amount!, request.currency))} className="underline">
                       Pay max payable ({money(precheck!.max_payable_amount, request.currency)}) instead
                     </button>
                   </>
@@ -195,17 +198,18 @@ export function PayModal({
         onConfirm={submitPayment}
         title="Confirm payment"
         subtitle={request.request_number}
+        question="Process this payment from your assigned branch?"
         confirmLabel="Process payment"
         loading={saving}
       >
-        <div className="mb-4 grid grid-cols-2 gap-3 rounded-xl bg-ink-50 p-4 text-sm">
+        <div className="grid grid-cols-2 gap-3 rounded-xl bg-ink-50 p-4 text-sm">
           <SummaryItem label="Branch">{precheck?.branch_name ?? "—"}</SummaryItem>
           <SummaryItem label="Method">{paymentMethodLabel(method)}</SummaryItem>
-          <SummaryItem label="Amount">{money(amount || "0", request.currency)}</SummaryItem>
-          <SummaryItem label="Charges">{charges ? money(charges, request.currency) : "—"}</SummaryItem>
+          <SummaryItem label="Amount">{money(parseAmountFromDisplay(amount) || "0", request.currency)}</SummaryItem>
+          <SummaryItem label="Charges">{charges ? money(parseAmountFromDisplay(charges), request.currency) : "—"}</SummaryItem>
         </div>
-        {notes && <p className="mb-4 rounded-lg bg-ink-50 px-3 py-2 text-sm text-ink-700">{notes}</p>}
-        {error && <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>}
+        {notes && <p className="mt-3 rounded-lg bg-ink-50 px-3 py-2 text-ink-700">{notes}</p>}
+        {error && <p className="mt-3 rounded-lg bg-error-50 px-3 py-2 text-error-700">{error}</p>}
       </ConfirmModal>
     </>
   );

@@ -27,7 +27,7 @@ export default function FuelOrderDetail() {
 
   return (
     <div>
-      <Link href="/fuel" className="text-sm font-semibold text-brand-600 hover:underline">← Fuel orders</Link>
+      <Link href="/fuel" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Fuel orders</Link>
 
       <Card className="mt-4 mb-6 p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">

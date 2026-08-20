@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { Button, Card, Badge, Field } from "@/components/primitives";
-import { Modal } from "@/components/Modal";
+import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import { IconFile } from "@/components/icons";
 
@@ -43,7 +43,7 @@ export default function LetterDetail() {
 
   return (
     <div>
-      <Link href="/letters" className="text-sm font-semibold text-brand-600 hover:underline">← Letters</Link>
+      <Link href="/letters" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Letters</Link>
 
       <Card className="mt-4 mb-6 p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -98,14 +98,19 @@ export default function LetterDetail() {
 
       <DocumentsPanel appLabel="letters" modelName="letter" objectId={letter.id} />
 
-      <Modal open={rejectOpen} onClose={() => setRejectOpen(false)} title="Reject letter">
+      <Modal open={rejectOpen} onClose={() => setRejectOpen(false)} title="Reject letter" tone="danger"
+        subtitle={`${letter.reference_number} · ${letter.subject}`}>
         <form onSubmit={reject} className="space-y-4">
+          <p className="text-sm leading-relaxed text-ink-600">
+            This returns the letter to draft. The sender can revise and resubmit.
+          </p>
           <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} required autoFocus />
           {err && <p className="text-sm text-red-600">{err}</p>}
-          <div className="flex justify-end gap-3 pt-2">
+          <ModalQuestion tone="danger">Reject this letter?</ModalQuestion>
+          <ModalActions>
             <Button type="button" variant="ghost" onClick={() => setRejectOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Reject"}</Button>
-          </div>
+            <Button type="submit" variant="danger" disabled={busy}>{busy ? "Saving…" : "Reject letter"}</Button>
+          </ModalActions>
         </form>
       </Modal>
     </div>

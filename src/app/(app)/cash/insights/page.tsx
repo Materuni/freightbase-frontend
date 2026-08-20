@@ -37,7 +37,7 @@ export default function CashInsights() {
 
   return (
     <div>
-      <Link href="/cash" className="text-sm font-semibold text-brand-600 hover:underline">← Cash requests</Link>
+      <Link href="/cash" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Cash requests</Link>
       <div className="mt-2 mb-6 flex items-center justify-between">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">
@@ -45,7 +45,7 @@ export default function CashInsights() {
           </h1>
           <p className="text-sm text-ink-500">Aggregated stats from your workspace cash requests.</p>
         </div>
-        <button onClick={load} className="text-sm font-semibold text-brand-600 hover:underline">Refresh</button>
+        <button onClick={load} className="text-sm font-semibold text-brand-600 hover:text-brand-700">Refresh</button>
       </div>
 
       {loading && <p className="text-sm text-ink-400">Loading stats…</p>}

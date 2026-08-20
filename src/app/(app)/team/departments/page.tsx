@@ -128,7 +128,8 @@ function DepartmentModal({ open, initial, onClose, onSaved }: {
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={initial ? "Edit department" : "New department"}>
+    <Modal open={open} onClose={onClose} title={initial ? "Edit department" : "New department"}
+      subtitle={initial ? "Rename or recategorise this department." : "Departments group staff for routing, approvals, and seats."}>
       <form onSubmit={submit} className="space-y-4">
         <Field label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required autoFocus />
         <Field label="Code" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} required hint="Short unique code, e.g. FIN or OPS." />
@@ -180,18 +181,20 @@ function JobCategoriesTab() {
               <tr className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
                 <th className="px-4 py-3">Name</th>
                 <th className="px-4 py-3">Department</th>
+                <th className="px-4 py-3">Can pay cash</th>
                 <th className="px-4 py-3">Description</th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
             <tbody>
               {items.length === 0 && (
-                <tr><td colSpan={4} className="px-4 py-10 text-center text-ink-400">No job categories yet.</td></tr>
+                <tr><td colSpan={5} className="px-4 py-10 text-center text-ink-400">No job categories yet.</td></tr>
               )}
               {items.map((j) => (
                 <tr key={j.id} className="border-b border-ink-100 last:border-0">
                   <td className="px-4 py-3 font-semibold text-ink-900">{j.name}</td>
                   <td className="px-4 py-3 text-ink-700">{j.department_name}</td>
+                  <td className="px-4 py-3 text-ink-700">{j.can_process_payments ? "Yes" : "No"}</td>
                   <td className="px-4 py-3 text-ink-500">{j.description || "—"}</td>
                   <td className="px-4 py-3 text-right">
                     <Button variant="ghost" className="!px-3 !py-1.5 text-xs" onClick={() => { setEdit(j); setOpen(true); }}>Edit</Button>
@@ -218,7 +221,7 @@ function JobCategoryModal({ open, initial, departments, onClose, onSaved }: {
   open: boolean; initial: JobCategory | null; departments: Department[];
   onClose: () => void; onSaved: () => void;
 }) {
-  const [f, setF] = useState({ name: "", department: "", description: "" });
+  const [f, setF] = useState({ name: "", department: "", description: "", can_process_payments: false });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -228,6 +231,7 @@ function JobCategoryModal({ open, initial, departments, onClose, onSaved }: {
       name: initial?.name ?? "",
       department: String(initial?.department ?? departments[0]?.id ?? ""),
       description: initial?.description ?? "",
+      can_process_payments: Boolean(initial?.can_process_payments),
     });
     setErr(null);
   }, [open, initial, departments]);
@@ -244,13 +248,28 @@ function JobCategoryModal({ open, initial, departments, onClose, onSaved }: {
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={initial ? "Edit job category" : "New job category"}>
+    <Modal open={open} onClose={onClose} title={initial ? "Edit job category" : "New job category"}
+      subtitle={initial ? "Update this seat’s name or department." : "A job title under a department — Cashier, Accountant, Secretary, and so on."}>
       <form onSubmit={submit} className="space-y-4">
         <Field label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required autoFocus />
         <Select label="Department" value={f.department} onChange={(e) => setF({ ...f, department: e.target.value })} required>
           {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </Select>
         <Field label="Description" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+        <label className="flex items-start gap-2 text-sm text-ink-800">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 rounded border-ink-300 text-brand-600"
+            checked={f.can_process_payments}
+            onChange={(e) => setF({ ...f, can_process_payments: e.target.checked })}
+          />
+          <span>
+            Can process cash payments
+            <span className="mt-0.5 block text-xs font-normal text-ink-500">
+              People with this job title may pay (and cancel) cash requests. Head of department still pays only via the Head of Finance setting.
+            </span>
+          </span>
+        </label>
         {err && <p className="text-sm text-red-600">{err}</p>}
         <div className="flex justify-end gap-3 pt-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>

@@ -16,8 +16,9 @@ interface Derived {
   isHOD: boolean;
   isFinance: boolean;
   /** Mirrors backend IsHeadOfFinance: archetype === "finance" only.
-   * Cashiers (`cashier`) are isFinance but not isHeadOfFinance. */
+   * Cashiers (paying job titles) are isFinance (see cash balances) but not Head of Finance. */
   isHeadOfFinance: boolean;
+  isCashier: boolean;
 }
 
 interface PermissionState extends Derived {
@@ -49,6 +50,7 @@ function derive(role: Role, archetype: Archetype): Derived {
     isHOD,
     isFinance,
     isHeadOfFinance: archetype === "finance",
+    isCashier: archetype === "cashier",
   };
 }
 

@@ -72,7 +72,7 @@ export function BranchTransactionTable({
                     {showBranchColumn && (
                       <td className="px-5 py-3">
                         {branchNames?.[t.branch] ? (
-                          <Link href={`/branches/${t.branch}`} className="font-medium text-brand-600 hover:underline">{branchNames[t.branch]}</Link>
+                          <Link href={`/branches/${t.branch}`} className="font-medium text-brand-600 hover:text-brand-700">{branchNames[t.branch]}</Link>
                         ) : "—"}
                       </td>
                     )}
@@ -100,7 +100,8 @@ export function BranchTransactionTable({
         </div>
       </Card>
 
-      <Modal open={!!detail} onClose={() => setDetail(null)} title="Transaction details" size="md">
+      <Modal open={!!detail} onClose={() => setDetail(null)} title="Transaction details" size="md"
+        subtitle={detail ? `${detail.transaction_type.replace(/_/g, " ")} · ${formatBranchMoney(detail.amount, detail.currency)}` : undefined}>
         {detail && (
           <div className="space-y-3 text-sm">
             <DetailRow label="Type" value={detail.transaction_type.replace(/_/g, " ")} />

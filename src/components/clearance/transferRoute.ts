@@ -17,6 +17,10 @@ export function lastIsRejectionReturn(file: ClearanceFileDetail) {
   return (last.description || "").trimStart().startsWith("Rejected:");
 }
 
+export function lastTransferFromOperations(file: ClearanceFileDetail) {
+  return /operation/i.test(file.transfers[0]?.from_department_name || "");
+}
+
 export function filterCandidatesByRoute(
   candidates: ClearanceTransferCandidate[],
   mode: TransferRouteMode,
@@ -39,27 +43,23 @@ export function transferModalBlurb(file: ClearanceFileDetail, routeSplit: boolea
   const dept = file.status_department_type;
 
   if (routeSplit && dept === "Declaration") {
-    return skip
-      ? "Staff rejected this file. Choose Route to: keep it with Declaration staff, or send it directly to Finance."
-      : "Staff rejected this file. Choose Route to: keep it with Declaration staff, or send it to Operations HOD—then pick the person.";
+    const nextLane = skip ? "Finance" : "Operations HOD";
+    if (rejected) {
+      return `Staff rejected this file. Choose Route to: keep it with Declaration staff, or send it ${skip ? "directly " : ""}to ${nextLane}—then pick the person.`;
+    }
+    return `This file is with you. Choose Route to: reassign to Declaration staff, or send it ${skip ? "directly " : ""}to ${nextLane}—then pick the person.`;
   }
   if (routeSplit && dept === "Operation") {
-    return "Staff rejected this file. Choose Route to: Operations staff, or Finance—then pick the recipient.";
-  }
-  if (dept === "Declaration" && last && !rejected) {
-    return skip
-      ? "This file type bypasses Operations. Next step (required): send directly to Finance."
-      : "Next step (required): assign this file to an Operations HOD. They will assign Operations staff when ready.";
+    if (rejected) {
+      return "Staff rejected this file. Choose Route to: keep it with Operations staff, or send it to Finance—then pick the person.";
+    }
+    return "This file is with you. Choose Route to: reassign to Operations staff, or send it to Finance—then pick the person.";
   }
   if (dept === "Declaration" && !last) {
     return "First assignment: send the file to a Declaration staff member.";
   }
   if (dept === "Operation") {
-    const fromOps = /operation/i.test(last?.from_department_name || "");
-    if (last && !rejected && last.transfer_type === "Received" && fromOps) {
-      return "Operations work is complete and returned. Continue by sending to Finance.";
-    }
-    return "Normal progression: assign to Operations staff. If the latest step is rejected, choose Route to for Operations staff or Finance.";
+    return "First assignment: send the file to an Operations staff member.";
   }
   if (dept === "Finance") {
     return "Finance routing: send to Finance staff or Operations staff.";

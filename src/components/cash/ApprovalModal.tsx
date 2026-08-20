@@ -1,19 +1,16 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
-import { Button, Field, TextArea, Select, SummaryItem } from "@/components/primitives";
-import { Modal } from "@/components/Modal";
+import { Button, Field, TextArea, SummaryItem } from "@/components/primitives";
+import { Modal, ModalActions } from "@/components/Modal";
 import { ConfirmModal } from "@/components/cash/ConfirmModal";
-import { IconShield } from "@/components/icons";
 import { money } from "./money";
-import type { CashRequest } from "./types";
+import { formatAmountForAPI, formatAmountForDisplay, maskAmountInput, parseAmountFromDisplay } from "@/lib/amountFormatting";
+import { nextRequiredLevel, type CashRequest } from "./types";
 
 /**
- * Approve/reject a cash request — one modal for both decisions (matching
- * Thosmamis's ApprovalModal pattern of a single "decision" field rather
- * than two separate dialogs), but calling Freightbase's real, level-aware
- * /approve/ and /reject/ actions rather than Thosmamis's single-field
- * approval_status write.
+ * Approve/reject a cash request — amount and notes on one screen, with
+ * Approve and Reject as the footer actions (no extra “review” click).
  */
 export function ApprovalModal({
   open, onClose, request, onDone,
@@ -33,7 +30,7 @@ export function ApprovalModal({
   useEffect(() => {
     if (open && request) {
       setDecision("approve");
-      setAmount(request.amount_requested);
+      setAmount(formatAmountForDisplay(request.amount_requested, request.currency));
       setNotes("");
       setConfirmOpen(false);
       setError(null);
@@ -42,14 +39,29 @@ export function ApprovalModal({
 
   if (!request) return null;
 
+  const lastLevel = nextRequiredLevel(request) === request.required_approval_levels;
+  const parsedAmount = parseAmountFromDisplay(amount);
+  const approvingLess = Number(parsedAmount) > 0 && Number(parsedAmount) < Number(request.amount_requested);
+
   function closeAll() {
     setConfirmOpen(false);
     onClose();
   }
 
-  function requestConfirm(e: React.FormEvent) {
-    e.preventDefault();
+  function openConfirm(next: "approve" | "reject") {
     setError(null);
+    if (next === "approve") {
+      const n = Number(parseAmountFromDisplay(amount));
+      if (!Number.isFinite(n) || n <= 0) {
+        setError("Enter an amount to approve.");
+        return;
+      }
+      if (n > Number(request!.amount_requested)) {
+        setError(`Amount cannot exceed ${money(request!.amount_requested, request!.currency)}.`);
+        return;
+      }
+    }
+    setDecision(next);
     setConfirmOpen(true);
   }
 
@@ -58,7 +70,7 @@ export function ApprovalModal({
     setError(null);
     try {
       if (decision === "approve") {
-        await api.post(`/api/v1/cash-requests/${request!.id}/approve/`, { amount_approved: amount, notes });
+        await api.post(`/api/v1/cash-requests/${request!.id}/approve/`, { amount_approved: formatAmountForAPI(amount), notes });
       } else {
         await api.post(`/api/v1/cash-requests/${request!.id}/reject/`, { notes });
       }
@@ -75,77 +87,87 @@ export function ApprovalModal({
 
   return (
     <>
-      <Modal open={open && !confirmOpen} onClose={closeAll} title="Request approval" icon={<IconShield className="h-4 w-4" />}
-        subtitle={request.request_number}>
-        <form onSubmit={requestConfirm} className="space-y-5">
-          <div className="grid grid-cols-2 gap-4 rounded-xl bg-ink-50 p-4">
+      <Modal open={open && !confirmOpen} onClose={closeAll} title="Approve request"
+        subtitle="Review the summary, then approve or reject. Change the amount only if you are approving less.">
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 gap-4 rounded-lg bg-ink-50 p-4">
             <SummaryItem label="Request">{request.request_number}</SummaryItem>
-            <SummaryItem label="Requested amount">{money(request.amount_requested, request.currency)}</SummaryItem>
+            <SummaryItem label="Requested">{money(request.amount_requested, request.currency)}</SummaryItem>
             <SummaryItem label="Requested by">{request.requested_by_name}</SummaryItem>
             <SummaryItem label="Category">{request.category_name ?? "—"}</SummaryItem>
           </div>
 
-          <div className="flex gap-2">
-            <button type="button" onClick={() => setDecision("approve")}
-              className={`flex-1 rounded-xl border-2 px-4 py-2.5 text-sm font-semibold transition ${
-                decision === "approve" ? "border-success-500 bg-success-50 text-success-700" : "border-ink-200 text-ink-500 hover:bg-ink-50"}`}>
-              Approve
-            </button>
-            <button type="button" onClick={() => setDecision("reject")}
-              className={`flex-1 rounded-xl border-2 px-4 py-2.5 text-sm font-semibold transition ${
-                decision === "reject" ? "border-error-500 bg-error-50 text-error-700" : "border-ink-200 text-ink-500 hover:bg-ink-50"}`}>
-              Reject
-            </button>
-          </div>
+          <TextArea
+            label="Notes (optional)"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={3}
+            hint="Saved with your decision. For a rejection this is the reason the requester sees."
+          />
 
-          {decision === "approve" ? (
-            <Field label={`Amount to approve (${request.currency})`} type="number" step="0.01" min="0" max={request.amount_requested}
-              value={amount} onChange={(e) => setAmount(e.target.value)} required autoFocus
-              hint={`Maximum: ${money(request.amount_requested, request.currency)}`} />
-          ) : (
-            <p className="text-sm text-ink-500">This rejects the request outright — the approved amount stays at 0 and the chain halts.</p>
-          )}
-
-          <TextArea label={decision === "reject" ? "Reason (recommended)" : "Notes (optional)"} value={notes}
-            onChange={(e) => setNotes(e.target.value)} rows={3} autoFocus={decision === "reject"} />
+          <Field
+            label="Approved amount"
+            type="text"
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(maskAmountInput(e.target.value, request.currency))}
+            hint={`Defaults to the requested ${money(request.amount_requested, request.currency)}.`}
+          />
 
           {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>}
 
-          <div className="flex justify-end gap-3 border-t border-ink-100 pt-4">
+          <ModalActions>
             <Button type="button" variant="ghost" onClick={closeAll}>Cancel</Button>
-            <Button type="submit" variant={decision === "reject" ? "danger" : "primary"}>
-              {decision === "reject" ? "Review rejection" : "Review approval"}
-            </Button>
-          </div>
-        </form>
+            <Button type="button" variant="danger" onClick={() => openConfirm("reject")}>Reject</Button>
+            <Button type="button" onClick={() => openConfirm("approve")}>Approve</Button>
+          </ModalActions>
+        </div>
       </Modal>
 
       <ConfirmModal
         open={open && confirmOpen}
         onClose={() => setConfirmOpen(false)}
         onConfirm={submitDecision}
-        title={decision === "reject" ? "Confirm rejection" : "Confirm approval"}
-        subtitle={request.request_number}
+        title={decision === "reject" ? "Reject request" : "Approve request"}
+        subtitle={decision === "reject"
+          ? `${request.request_number} will not proceed to payment.`
+          : lastLevel
+            ? `${request.request_number} will be ready for payment.`
+            : `${request.request_number} will move to the next approver.`}
+        question={decision === "reject"
+          ? "Reject this request? The requester will be notified and it will not proceed to payment."
+          : lastLevel
+            ? "Record this approval? Cashiers can then pay the approved amount."
+            : "Record this approval? The next approver will see it in their queue."}
         confirmLabel={decision === "reject" ? "Reject request" : "Approve request"}
         variant={decision === "reject" ? "danger" : "primary"}
         loading={saving}
       >
-        <div className="mb-4 space-y-3 text-sm text-ink-600">
-          {decision === "approve" ? (
-            <>
-              <p>You are approving <span className="font-semibold text-ink-900">{money(amount, request.currency)}</span> for this request.</p>
-              {notes && <p className="rounded-lg bg-ink-50 px-3 py-2 text-ink-700">{notes}</p>}
-            </>
-          ) : (
-            <>
-              <p className="rounded-lg bg-error-50 px-3 py-2 text-error-700">
-                This permanently rejects {request.request_number}. The requester will need to submit a new request if needed.
-              </p>
-              {notes && <p className="rounded-lg bg-ink-50 px-3 py-2 text-ink-700">{notes}</p>}
-            </>
+        <dl className="overflow-hidden rounded-lg border border-ink-200 bg-ink-50/80 text-sm">
+          <ConfirmRow label="Request">{request.request_number}</ConfirmRow>
+          <ConfirmRow label="Category">{request.category_name ?? "—"}</ConfirmRow>
+          <ConfirmRow label="Requested by">{request.requested_by_name}</ConfirmRow>
+          <ConfirmRow label="Requested">{money(request.amount_requested, request.currency)}</ConfirmRow>
+          {decision === "approve" && (
+            <ConfirmRow label="Approving">
+              <span className="font-semibold text-ink-900">{money(parsedAmount || 0, request.currency)}</span>
+              {approvingLess && (
+                <span className="ml-1.5 text-xs font-medium text-warning-700">less than requested</span>
+              )}
+            </ConfirmRow>
           )}
-        </div>
+          {notes.trim() ? <ConfirmRow label="Notes">{notes.trim()}</ConfirmRow> : null}
+        </dl>
       </ConfirmModal>
     </>
+  );
+}
+
+function ConfirmRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 border-b border-ink-200/80 px-3.5 py-2 last:border-0">
+      <dt className="shrink-0 text-ink-500">{label}</dt>
+      <dd className="min-w-0 text-right font-medium text-ink-800">{children}</dd>
+    </div>
   );
 }

@@ -3,18 +3,24 @@ import Link from "next/link";
 import { ResourcePage } from "@/components/ResourcePage";
 import { DetailTabs } from "@/components/DetailTabs";
 import { IconLayers } from "@/components/icons";
+import { CashSettingsForm } from "@/components/cash/CashSettingsForm";
 
 export default function CashLookups() {
   return (
     <div>
-      <Link href="/cash" className="text-sm font-semibold text-brand-600 hover:underline">← Cash requests</Link>
+      <Link href="/cash" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Cash requests</Link>
       <h1 className="mt-2 flex items-center gap-2 text-2xl font-bold text-ink-900">
-        <span className="text-brand-500"><IconLayers /></span> Categories &amp; lookups
+        <span className="text-brand-500"><IconLayers /></span> Cash settings
       </h1>
-      <p className="mb-6 text-sm text-ink-500">Shared reference lists used across every cash request and container deposit.</p>
+      <p className="mb-6 text-sm text-ink-500">Approval workflow, who can pay, and shared lists used on every request.</p>
 
       <DetailTabs
         tabs={[
+          {
+            key: "workflow",
+            label: "Workflow",
+            content: <CashSettingsForm />,
+          },
           {
             key: "categories",
             label: "Request categories",

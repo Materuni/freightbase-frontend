@@ -13,6 +13,7 @@ import {
 import { ClearanceFileDetailSections } from "@/components/clearance/ClearanceDetailsSections";
 import { ClearanceExpensesSection } from "@/components/clearance/ClearanceExpenses";
 import type { ClearanceFileDetail } from "@/components/clearance/types";
+import { titleCase } from "@/components/clearance/format";
 
 export default function ClearanceFileDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -50,7 +51,7 @@ export default function ClearanceFileDetailPage() {
   if (!file) {
     return (
       <div>
-        <Link href="/clearance" className="text-sm font-semibold text-brand-600 hover:underline">
+        <Link href="/clearance" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
           ← Clearance files
         </Link>
         <p className="mt-4 rounded-xl border border-error-100 bg-error-50 px-4 py-3 text-sm text-error-700">
@@ -76,26 +77,19 @@ function ClearanceFileDetailContent({
 
   return (
     <div className="space-y-6">
-      <Link href="/clearance" className="inline-block text-sm font-semibold text-brand-600 hover:underline">
+      <Link href="/clearance" className="inline-block text-sm font-semibold text-brand-600 hover:text-brand-700">
         ← Clearance files
       </Link>
 
-      <div className="flex flex-col gap-4 border-b border-ink-200 pb-6 lg:flex-row lg:items-start lg:justify-between">
+      <div className="flex flex-col gap-4 border-b border-ink-200 pb-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">Clearance file</p>
-          <h1 className="mt-1 text-2xl font-bold text-ink-900">{file.file_number}</h1>
-          <p className="mt-1 text-sm text-ink-500">
-            {file.client_name}
-            {file.bl_number ? ` · BL ${file.bl_number}` : ""}
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-bold text-ink-900">{file.file_number}</h1>
             <Badge value={file.file_status} />
-            {file.latest_clearance_status && (
-              <span className="rounded-full bg-ink-100 px-2.5 py-1 text-xs font-semibold text-ink-700">
-                {file.latest_clearance_status}
-              </span>
-            )}
           </div>
+          {file.client_name && (
+            <p className="mt-1 text-sm text-ink-500">{titleCase(file.client_name)}</p>
+          )}
         </div>
         <ClearanceFileActionBar wf={wf} />
       </div>
@@ -112,7 +106,12 @@ function ClearanceFileDetailContent({
 
       <ClearanceExpensesSection fileId={file.id} />
 
-      <DocumentsPanel appLabel="clearance" modelName="clearancefile" objectId={file.id} />
+      <DocumentsPanel
+        appLabel="clearance"
+        modelName="clearancefile"
+        objectId={file.id}
+        canUpload={file.action_permissions.can_upload_documents}
+      />
 
       <ClearanceFileWorkflowModals wf={wf} />
     </div>

@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -23,7 +23,8 @@ import {
   type FxFieldConfig,
 } from "@/lib/fxRates";
 import { Button, Field, TextArea, Select, Card } from "@/components/primitives";
-import { SearchableSelect } from "@/components/SearchableSelect";
+import { SearchableSelect, type SearchableOption } from "@/components/SearchableSelect";
+import { fetchAllListItems } from "@/lib/fetchAllListItems";
 import { DestinationSelect } from "@/components/DestinationSelect";
 import { IconTruck, IconUsers } from "@/components/icons";
 import type { DraftAssignment } from "./types";
@@ -49,8 +50,13 @@ const STEPS = [
   { key: 3, label: "Review & submit" },
 ] as const;
 
-function emptyAssignment(): DraftAssignment {
+function newAssignmentId() {
+  return `truck_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function emptyAssignment(tempId = newAssignmentId()): DraftAssignment {
   return {
+    tempId,
     vehicle: "",
     vehicleLabel: "",
     vehiclePlate: "",
@@ -93,6 +99,28 @@ function looseQuotationFromWeightRate(weight: string, rate: string, currency: st
   return { amount, display };
 }
 
+function truckQuotationCaption(mode: "manual" | "auto", truckCount: number): string {
+  if (mode === "auto" && truckCount > 1) return "Per-truck share";
+  if (mode === "auto") return "Trip quotation";
+  return "Quotation";
+}
+
+function autoSplitSummary(
+  mode: "manual" | "auto",
+  totalDisplay: string,
+  truckCount: number,
+  currency: string,
+): string | null {
+  if (mode !== "auto" || !totalDisplay || truckCount === 0) return null;
+  const total = formatAmountForAPI(totalDisplay);
+  if (!total) return null;
+  if (truckCount === 1) {
+    return `One truck on this trip — it receives the full ${money(total, currency)} total. Add another truck to split the amount.`;
+  }
+  const perTruck = total / truckCount;
+  return `${money(total, currency)} total split equally — ${money(perTruck.toString(), currency)} per truck.`;
+}
+
 /** Three-step wizard aligned with Thosmamis CreateTrip.tsx field order and layout. */
 export function CreateTripForm() {
   const router = useRouter();
@@ -109,12 +137,15 @@ export function CreateTripForm() {
   const [specialInstructions, setSpecialInstructions] = useState("");
 
   const [currency, setCurrency] = useState<CurrencyCode>("TZS");
-  const [quotationMode, setQuotationMode] = useState<"manual" | "auto">("manual");
+  const [quotationMode, setQuotationMode] = useState<"manual" | "auto">("auto");
   const [totalQuotation, setTotalQuotation] = useState("");
   const [displayTotalQuotation, setDisplayTotalQuotation] = useState("");
   const [advancePercentage, setAdvancePercentage] = useState("");
   const [fxRates, setFxRates] = useState<Record<CurrencyCode, string>>(() => buildFxRatesState("TZS"));
-  const [assignments, setAssignments] = useState<DraftAssignment[]>([emptyAssignment()]);
+  const [assignments, setAssignments] = useState<DraftAssignment[]>([]);
+  const [editingTruckId, setEditingTruckId] = useState<string | null>(null);
+  const [clientOptions, setClientOptions] = useState<SearchableOption[]>([]);
+  const [clientsLoading, setClientsLoading] = useState(true);
 
   const fxFieldConfigs = useMemo(() => determineFxFieldConfigs(currency), [currency]);
   const fxRateSummary = useMemo(
@@ -125,6 +156,29 @@ export function CreateTripForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const editingTruck = editingTruckId ? assignments.find((a) => a.tempId === editingTruckId) : null;
+  const editingTruckIndex = editingTruckId ? assignments.findIndex((a) => a.tempId === editingTruckId) : -1;
+
+  useEffect(() => {
+    setClientsLoading(true);
+    fetchAllListItems<{ id: string; name: string; email?: string | null }>(
+      "/api/v1/clients/?service_tab=transport&status=active",
+    )
+      .then((rows) => setClientOptions(rows.map((c) => ({
+        value: c.id,
+        label: c.name,
+        description: c.email ?? undefined,
+      }))))
+      .catch(() => setClientOptions([]))
+      .finally(() => setClientsLoading(false));
+  }, []);
+
+  function recalcAutoQuotation(rows: DraftAssignment[]): DraftAssignment[] {
+    return quotationMode === "auto" && displayTotalQuotation
+      ? applyAutoQuotation(rows, displayTotalQuotation)
+      : rows;
+  }
 
   function perTruckAutoAmount(totalDisplay: string, truckCount: number): string {
     if (!totalDisplay || truckCount === 0) return "";
@@ -216,20 +270,25 @@ export function CreateTripForm() {
     });
   }
 
-  function updateAssignment(index: number, patch: Partial<DraftAssignment>) {
-    setAssignments((rows) => rows.map((r, i) => (i === index ? { ...r, ...patch } : r)));
+  function updateAssignment(tempId: string, patch: Partial<DraftAssignment>) {
+    setAssignments((rows) => rows.map((r) => (r.tempId === tempId ? { ...r, ...patch } : r)));
     setErrors((prev) => {
       const next = { ...prev };
-      for (const key of Object.keys(prev)) {
-        if (key.startsWith(`assignment_${index}_`)) delete next[key];
+      const idx = assignments.findIndex((a) => a.tempId === tempId);
+      if (idx >= 0) {
+        for (const key of Object.keys(prev)) {
+          if (key.startsWith(`assignment_${idx}_`)) delete next[key];
+        }
       }
       delete next.assignments;
+      delete next.editing_truck;
       return next;
     });
   }
 
-  function updateAssignmentField(index: number, field: keyof DraftAssignment, value: string) {
+  function updateAssignmentField(tempId: string, field: keyof DraftAssignment, value: string) {
     setAssignments((rows) => {
+      const index = rows.findIndex((r) => r.tempId === tempId);
       const row = rows[index];
       if (!row) return rows;
 
@@ -270,28 +329,97 @@ export function CreateTripForm() {
 
     setErrors((prev) => {
       const next = { ...prev };
-      delete next[`assignment_${index}_${field}`];
+      const idx = assignments.findIndex((a) => a.tempId === tempId);
+      if (idx >= 0) {
+        delete next[`assignment_${idx}_${field}`];
+      }
       delete next.assignments;
+      delete next.editing_truck;
       return next;
     });
   }
 
-  function addTruck() {
-    setAssignments((rows) => {
-      const next = [...rows, emptyAssignment()];
-      return quotationMode === "auto" && displayTotalQuotation
-        ? applyAutoQuotation(next, displayTotalQuotation)
-        : next;
+  function handleAddTruck() {
+    const truck = emptyAssignment();
+    let next = [...assignments, truck];
+    if (quotationMode === "auto" && displayTotalQuotation) {
+      next = applyAutoQuotation(next, displayTotalQuotation);
+    }
+    setAssignments(next);
+    setEditingTruckId(truck.tempId);
+    setErrors((prev) => {
+      const nextErrors = { ...prev };
+      delete nextErrors.assignments;
+      return nextErrors;
     });
   }
 
-  function removeTruck(index: number) {
-    setAssignments((rows) => {
-      const next = rows.filter((_, i) => i !== index);
-      return quotationMode === "auto" && displayTotalQuotation
-        ? applyAutoQuotation(next, displayTotalQuotation)
-        : next;
+  function handleEditTruck(tempId: string) {
+    setEditingTruckId(tempId);
+  }
+
+  function handleCancelEdit() {
+    const truck = assignments.find((a) => a.tempId === editingTruckId);
+    if (truck && !truck.vehicle && !truck.driver) {
+      setAssignments((rows) => recalcAutoQuotation(rows.filter((r) => r.tempId !== editingTruckId)));
+    }
+    setEditingTruckId(null);
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.editing_truck;
+      if (editingTruckIndex >= 0) {
+        for (const key of Object.keys(prev)) {
+          if (key.startsWith(`assignment_${editingTruckIndex}_`)) delete next[key];
+        }
+      }
+      return next;
     });
+  }
+
+  function validateSingleTruck(truck: DraftAssignment, index: number) {
+    const e: Record<string, string> = {};
+    if (!truck.vehicle) e[`assignment_${index}_vehicle`] = "Select a vehicle.";
+    if (!truck.driver) e[`assignment_${index}_driver`] = "Select a driver.";
+    if (!truck.cargo_description.trim()) e[`assignment_${index}_cargo_description`] = "Cargo description is required.";
+    if (truck.cargo_type === "loose" && quotationMode === "manual") {
+      const w = parseFloat(truck.cargo_weight);
+      if (!Number.isFinite(w) || w <= 0) e[`assignment_${index}_cargo_weight`] = "Cargo weight is required.";
+      const r = parseFloat(truck.rate_per_tonne);
+      if (!Number.isFinite(r) || r <= 0) e[`assignment_${index}_rate_per_tonne`] = "Rate per tonne is required.";
+    }
+    const v = validateFormattedAmount(truck.displayAmount, currency);
+    if (!v.isValid) e[`assignment_${index}_amount`] = v.error ?? "Enter a valid quotation.";
+    return e;
+  }
+
+  function handleSaveTruck(tempId: string) {
+    const index = assignments.findIndex((a) => a.tempId === tempId);
+    const truck = assignments[index];
+    if (!truck) return;
+
+    const truckErrors = validateSingleTruck(truck, index);
+    if (Object.keys(truckErrors).length > 0) {
+      setErrors((prev) => ({ ...prev, ...truckErrors }));
+      setBanner("Fill in all required truck fields before saving.");
+      return;
+    }
+
+    setBanner(null);
+    setEditingTruckId(null);
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.editing_truck;
+      for (const key of Object.keys(prev)) {
+        if (key.startsWith(`assignment_${index}_`)) delete next[key];
+      }
+      return next;
+    });
+  }
+
+  function handleRemoveTruck(tempId: string) {
+    if (!confirm("Remove this truck assignment?")) return;
+    setAssignments((rows) => recalcAutoQuotation(rows.filter((r) => r.tempId !== tempId)));
+    if (editingTruckId === tempId) setEditingTruckId(null);
   }
 
   function validateStep1() {
@@ -305,8 +433,10 @@ export function CreateTripForm() {
 
   function validateStep2() {
     const e: Record<string, string> = {};
-    const activeRows = assignments.filter((a) => a.vehicle || a.driver || a.quotation_amount || a.cargo_description);
-    if (activeRows.length === 0) e.assignments = "Add at least one truck assignment.";
+    if (editingTruckId) {
+      e.editing_truck = "Save or cancel the truck you are editing before continuing.";
+    }
+    if (assignments.length === 0) e.assignments = "Add at least one truck assignment.";
 
     if (quotationMode === "auto") {
       const tv = validateFormattedAmount(displayTotalQuotation, currency);
@@ -326,19 +456,7 @@ export function CreateTripForm() {
     }
 
     assignments.forEach((a, i) => {
-      const hasAny = a.vehicle || a.driver || a.quotation_amount || a.cargo_description;
-      if (!hasAny) return;
-      if (!a.vehicle) e[`assignment_${i}_vehicle`] = "Select a vehicle.";
-      if (!a.driver) e[`assignment_${i}_driver`] = "Select a driver.";
-      if (!a.cargo_description.trim()) e[`assignment_${i}_cargo_description`] = "Cargo description is required.";
-      if (a.cargo_type === "loose" && quotationMode === "manual") {
-        const w = parseFloat(a.cargo_weight);
-        if (!Number.isFinite(w) || w <= 0) e[`assignment_${i}_cargo_weight`] = "Cargo weight is required.";
-        const r = parseFloat(a.rate_per_tonne);
-        if (!Number.isFinite(r) || r <= 0) e[`assignment_${i}_rate_per_tonne`] = "Rate per tonne is required.";
-      }
-      const v = validateFormattedAmount(a.displayAmount, currency);
-      if (!v.isValid) e[`assignment_${i}_amount`] = v.error ?? "Enter a valid quotation.";
+      Object.assign(e, validateSingleTruck(a, i));
     });
 
     setErrors(e);
@@ -435,6 +553,7 @@ export function CreateTripForm() {
     ? formatAmountForAPI(displayTotalQuotation)
     : activeAssignments.reduce((sum, a) => sum + (formatAmountForAPI(a.displayAmount) || 0), 0);
   const departureYear = departureDate ? new Date(departureDate).getFullYear() : "—";
+  const autoSplitHint = autoSplitSummary(quotationMode, displayTotalQuotation, assignments.length, currency);
   const looseAutoCalc = (row: DraftAssignment) => (
     quotationMode === "manual"
     && row.cargo_type === "loose"
@@ -468,12 +587,11 @@ export function CreateTripForm() {
 
             <SearchableSelect
               label="Client *"
-              placeholder="Select a client…"
+              placeholder={clientsLoading ? "Loading clients…" : "Select a client…"}
               value={client}
               onChange={(v, opt) => { setClient(v); setClientLabel(opt?.label ?? ""); }}
-              endpoint="/api/v1/clients/"
-              minSearchLength={1}
-              mapItem={(c: any) => ({ value: c.id, label: c.name, description: c.email ?? undefined })}
+              options={clientOptions}
+              loadingOptions={clientsLoading}
               error={errors.client}
             />
 
@@ -580,16 +698,16 @@ export function CreateTripForm() {
                   <span className="mb-2 block text-sm font-medium text-ink-600">Quotation mode *</span>
                   <div className="flex flex-wrap gap-6">
                     <label className="inline-flex cursor-pointer items-center gap-2">
-                      <input type="radio" name="quotationMode" checked={quotationMode === "manual"}
-                        onChange={() => handleQuotationModeChange("manual")}
-                        className="h-4 w-4 border-ink-300 text-brand-600 focus:ring-brand-500/30" />
-                      <span className="text-sm font-medium text-ink-800">Manual</span>
-                    </label>
-                    <label className="inline-flex cursor-pointer items-center gap-2">
                       <input type="radio" name="quotationMode" checked={quotationMode === "auto"}
                         onChange={() => handleQuotationModeChange("auto")}
                         className="h-4 w-4 border-ink-300 text-brand-600 focus:ring-brand-500/30" />
                       <span className="text-sm font-medium text-ink-800">Auto</span>
+                    </label>
+                    <label className="inline-flex cursor-pointer items-center gap-2">
+                      <input type="radio" name="quotationMode" checked={quotationMode === "manual"}
+                        onChange={() => handleQuotationModeChange("manual")}
+                        className="h-4 w-4 border-ink-300 text-brand-600 focus:ring-brand-500/30" />
+                      <span className="text-sm font-medium text-ink-800">Manual</span>
                     </label>
                   </div>
                   <p className="mt-1 text-xs text-ink-400">
@@ -599,59 +717,142 @@ export function CreateTripForm() {
                   </p>
                 </div>
 
-                {quotationMode === "auto" && (
-                  <div>
+                {quotationMode === "auto" ? (
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div>
+                      <Field
+                        label={`Total quotation (${currency}) *`}
+                        type="text"
+                        inputMode="decimal"
+                        value={displayTotalQuotation}
+                        onChange={(e) => handleTotalQuotationChange(e.target.value)}
+                        placeholder={getAmountPlaceholder(currency)}
+                        error={errors.total_quotation}
+                      />
+                      {assignments.length > 1 && displayTotalQuotation && (
+                        <p className="mt-1 text-xs text-brand-700">
+                          Each truck will receive: {currency} {perTruckAutoAmount(displayTotalQuotation, assignments.length)}
+                        </p>
+                      )}
+                    </div>
                     <Field
-                      label={`Total quotation (${currency}) *`}
-                      type="text"
-                      inputMode="decimal"
-                      value={displayTotalQuotation}
-                      onChange={(e) => handleTotalQuotationChange(e.target.value)}
-                      placeholder={getAmountPlaceholder(currency)}
-                      error={errors.total_quotation}
+                      label="Advance payment percentage"
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={0.01}
+                      value={advancePercentage}
+                      onChange={(e) => setAdvancePercentage(e.target.value)}
+                      placeholder="e.g. 30"
+                      hint="Optional — percentage of total quotation paid in advance (0–100)."
+                      error={errors.advance_payment_percentage}
                     />
-                    {assignments.length > 0 && displayTotalQuotation && (
-                      <p className="mt-1 text-xs text-brand-700">
-                        Each truck will receive: {currency} {perTruckAutoAmount(displayTotalQuotation, assignments.length)}
-                      </p>
-                    )}
                   </div>
+                ) : (
+                  <Field
+                    label="Advance payment percentage"
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={0.01}
+                    value={advancePercentage}
+                    onChange={(e) => setAdvancePercentage(e.target.value)}
+                    placeholder="e.g. 30"
+                    hint="Optional — percentage of total quotation paid in advance (0–100)."
+                    error={errors.advance_payment_percentage}
+                  />
                 )}
-
-                <Field
-                  label="Advance payment percentage"
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={0.01}
-                  value={advancePercentage}
-                  onChange={(e) => setAdvancePercentage(e.target.value)}
-                  placeholder="e.g. 30"
-                  hint="Optional — percentage of total quotation paid in advance (0–100)."
-                  error={errors.advance_payment_percentage}
-                />
               </div>
             </Card>
 
-            {errors.assignments && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{errors.assignments}</p>}
+            {(errors.assignments || errors.editing_truck) && (
+              <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">
+                {errors.editing_truck ?? errors.assignments}
+              </p>
+            )}
 
             <div className="space-y-4">
-              {assignments.map((row, i) => (
-                <Card key={i} className="border border-ink-100 p-5">
-                  <div className="mb-4 flex items-center justify-between">
-                    <span className="text-sm font-semibold text-ink-800">Truck {i + 1}</span>
-                    {assignments.length > 1 && (
-                      <button type="button" onClick={() => removeTruck(i)}
-                        className="text-xs font-semibold text-error-600 hover:underline">Remove</button>
-                    )}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-base font-semibold text-ink-900">
+                  Assigned trucks ({assignments.length})
+                </h3>
+                {!editingTruckId && (
+                  <Button type="button" onClick={handleAddTruck}>+ Add truck</Button>
+                )}
+              </div>
+
+              {!editingTruckId && assignments.length > 0 && (
+                <div className="space-y-3">
+                  {autoSplitHint && (
+                    <p className="rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900">
+                      {autoSplitHint}
+                    </p>
+                  )}
+                  {assignments.map((row, i) => (
+                    <Card key={row.tempId} className="border border-ink-100 p-4">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink-100 text-xs font-bold text-ink-600">
+                              {i + 1}
+                            </span>
+                            <IconTruck className="h-4 w-4 shrink-0 text-brand-500" />
+                            <span className="truncate font-semibold text-ink-900">{truckUnitLabel(row)}</span>
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-600">
+                            <span className="inline-flex items-center gap-1">
+                              <IconUsers className="h-3.5 w-3.5 text-ink-400" />
+                              {row.driverLabel || "—"}
+                            </span>
+                            <span className="text-ink-300">·</span>
+                            <span className="text-ink-500">{cargoTypeLabel(row.cargo_type)}</span>
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 items-end justify-between gap-4 sm:flex-col sm:items-end sm:justify-center">
+                          <div className="text-left sm:text-right">
+                            <div className="text-xs text-ink-400">{truckQuotationCaption(quotationMode, assignments.length)}</div>
+                            <div className="text-base font-semibold text-ink-900">
+                              {row.quotation_amount ? money(row.quotation_amount, currency) : "—"}
+                            </div>
+                          </div>
+                          <div className="flex gap-2">
+                            <button type="button" onClick={() => handleEditTruck(row.tempId)}
+                              className="text-xs font-semibold text-brand-600 hover:underline">Edit</button>
+                            <button type="button" onClick={() => handleRemoveTruck(row.tempId)}
+                              className="text-xs font-semibold text-error-600 hover:underline">Remove</button>
+                          </div>
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              )}
+
+              {!editingTruckId && assignments.length === 0 && (
+                <div className="rounded-xl border-2 border-dashed border-ink-200 bg-ink-50 px-6 py-12 text-center">
+                  <IconTruck className="mx-auto h-10 w-10 text-ink-300" />
+                  <p className="mt-3 text-sm text-ink-500">No trucks assigned yet. Click &quot;Add truck&quot; to get started.</p>
+                </div>
+              )}
+
+              {editingTruck && editingTruckIndex >= 0 && (
+                <Card className="border border-ink-100 p-5">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-sm font-semibold text-ink-800">
+                      {!editingTruck.vehicle && !editingTruck.driver ? "Add new truck" : "Edit truck assignment"}
+                    </span>
+                    <div className="flex gap-2">
+                      <Button type="button" onClick={() => handleSaveTruck(editingTruck.tempId)}>Save</Button>
+                      <Button type="button" variant="ghost" onClick={handleCancelEdit}>Cancel</Button>
+                    </div>
                   </div>
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <SearchableSelect
                         label="Horse / tractor *"
                         placeholder="Search available horses…"
-                        value={row.vehicle}
-                        onChange={(v, opt) => updateAssignment(i, {
+                        value={editingTruck.vehicle}
+                        onChange={(v, opt) => updateAssignment(editingTruck.tempId, {
                           vehicle: v,
                           vehicleLabel: opt?.label ?? "",
                           vehiclePlate: opt?.description?.replace("Plate ", "") ?? opt?.label ?? "",
@@ -663,13 +864,13 @@ export function CreateTripForm() {
                           label: v.name ?? v.plate_number,
                           description: v.plate_number ? `Plate ${v.plate_number}` : undefined,
                         })}
-                        error={errors[`assignment_${i}_vehicle`]}
+                        error={errors[`assignment_${editingTruckIndex}_vehicle`]}
                       />
                       <SearchableSelect
                         label="Trailer (optional)"
                         placeholder="Search available trailers…"
-                        value={row.trailer}
-                        onChange={(v, opt) => updateAssignment(i, {
+                        value={editingTruck.trailer}
+                        onChange={(v, opt) => updateAssignment(editingTruck.tempId, {
                           trailer: v,
                           trailerLabel: opt?.label ?? "",
                           trailerPlate: opt?.description?.replace("Plate ", "") ?? opt?.label ?? "",
@@ -686,74 +887,74 @@ export function CreateTripForm() {
                       <SearchableSelect
                         label="Driver *"
                         placeholder="Search available drivers…"
-                        value={row.driver}
-                        onChange={(v, opt) => updateAssignment(i, { driver: v, driverLabel: opt?.label ?? "" })}
+                        value={editingTruck.driver}
+                        onChange={(v, opt) => updateAssignment(editingTruck.tempId, { driver: v, driverLabel: opt?.label ?? "" })}
                         endpoint="/api/v1/drivers/available/"
                         mapItem={(d: any) => ({
                           value: d.id,
                           label: d.full_name,
                           description: d.phone ?? undefined,
                         })}
-                        error={errors[`assignment_${i}_driver`]}
+                        error={errors[`assignment_${editingTruckIndex}_driver`]}
                       />
                     </div>
 
-                    {(row.vehicle || row.trailer) && (
+                    {(editingTruck.vehicle || editingTruck.trailer) && (
                       <div className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-800">
-                        Truck unit: <span className="font-semibold">{truckUnitLabel(row)}</span>
+                        Truck unit: <span className="font-semibold">{truckUnitLabel(editingTruck)}</span>
                       </div>
                     )}
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <Select
                         label="Cargo type *"
-                        value={row.cargo_type}
-                        onChange={(e) => updateAssignmentField(i, "cargo_type", e.target.value)}
+                        value={editingTruck.cargo_type}
+                        onChange={(e) => updateAssignmentField(editingTruck.tempId, "cargo_type", e.target.value)}
                       >
                         <option value="loose">Loose cargo</option>
                         <option value="container">Container</option>
                       </Select>
 
-                      {row.cargo_type === "container" && (
+                      {editingTruck.cargo_type === "container" && (
                         <>
                           <Select
                             label="Container type"
-                            value={row.container_type}
-                            onChange={(e) => updateAssignmentField(i, "container_type", e.target.value)}
+                            value={editingTruck.container_type}
+                            onChange={(e) => updateAssignmentField(editingTruck.tempId, "container_type", e.target.value)}
                           >
                             <option value="">Select type…</option>
                             {CONTAINER_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                           </Select>
                           <Field
                             label="Container number"
-                            value={row.container_number}
-                            onChange={(e) => updateAssignmentField(i, "container_number", e.target.value)}
+                            value={editingTruck.container_number}
+                            onChange={(e) => updateAssignmentField(editingTruck.tempId, "container_number", e.target.value)}
                             placeholder="e.g. MSCU1234567"
                           />
                         </>
                       )}
 
-                      {row.cargo_type === "loose" && (
+                      {editingTruck.cargo_type === "loose" && (
                         <>
                           <Field
                             label={`Cargo weight (tonnes)${quotationMode === "manual" ? " *" : ""}`}
                             type="number"
                             min={0}
                             step={0.001}
-                            value={row.cargo_weight}
-                            onChange={(e) => updateAssignmentField(i, "cargo_weight", e.target.value)}
+                            value={editingTruck.cargo_weight}
+                            onChange={(e) => updateAssignmentField(editingTruck.tempId, "cargo_weight", e.target.value)}
                             placeholder="Enter weight in tonnes"
-                            error={errors[`assignment_${i}_cargo_weight`]}
+                            error={errors[`assignment_${editingTruckIndex}_cargo_weight`]}
                           />
                           {quotationMode === "manual" && (
                             <Field
                               label="Rate per tonne *"
                               type="text"
                               inputMode="decimal"
-                              value={row.displayRate}
-                              onChange={(e) => updateAssignmentField(i, "displayRate", e.target.value)}
+                              value={editingTruck.displayRate}
+                              onChange={(e) => updateAssignmentField(editingTruck.tempId, "displayRate", e.target.value)}
                               placeholder={getAmountPlaceholder(currency)}
-                              error={errors[`assignment_${i}_rate_per_tonne`]}
+                              error={errors[`assignment_${editingTruckIndex}_rate_per_tonne`]}
                             />
                           )}
                         </>
@@ -762,26 +963,26 @@ export function CreateTripForm() {
 
                     <TextArea
                       label="Cargo description *"
-                      value={row.cargo_description}
-                      onChange={(e) => updateAssignmentField(i, "cargo_description", e.target.value)}
+                      value={editingTruck.cargo_description}
+                      onChange={(e) => updateAssignmentField(editingTruck.tempId, "cargo_description", e.target.value)}
                       rows={2}
                       placeholder="Describe the cargo being transported"
-                      error={errors[`assignment_${i}_cargo_description`]}
+                      error={errors[`assignment_${editingTruckIndex}_cargo_description`]}
                     />
 
                     <Field
                       label={`Quotation amount (${currency}) *`}
                       type="text"
                       inputMode="decimal"
-                      value={row.displayAmount}
-                      onChange={(e) => updateAssignmentField(i, "displayAmount", e.target.value)}
+                      value={editingTruck.displayAmount}
+                      onChange={(e) => updateAssignmentField(editingTruck.tempId, "displayAmount", e.target.value)}
                       placeholder={getAmountPlaceholder(currency)}
-                      error={errors[`assignment_${i}_amount`]}
-                      readOnly={quotationMode === "auto" || !!looseAutoCalc(row)}
+                      error={errors[`assignment_${editingTruckIndex}_amount`]}
+                      readOnly={quotationMode === "auto" || !!looseAutoCalc(editingTruck)}
                       hint={
                         quotationMode === "auto"
                           ? "Auto-calculated from total quotation."
-                          : looseAutoCalc(row)
+                          : looseAutoCalc(editingTruck)
                             ? "Auto-calculated from weight × rate."
                             : undefined
                       }
@@ -789,17 +990,15 @@ export function CreateTripForm() {
 
                     <TextArea
                       label="Special instructions (this truck)"
-                      value={row.special_instructions}
-                      onChange={(e) => updateAssignmentField(i, "special_instructions", e.target.value)}
+                      value={editingTruck.special_instructions}
+                      onChange={(e) => updateAssignmentField(editingTruck.tempId, "special_instructions", e.target.value)}
                       rows={2}
                       placeholder="Any special instructions for this truck (optional)"
                     />
                   </div>
                 </Card>
-              ))}
+              )}
             </div>
-
-            <Button type="button" variant="ghost" onClick={addTruck}>+ Add truck</Button>
           </>
         )}
 
@@ -898,28 +1097,33 @@ export function CreateTripForm() {
               </dl>
             </Card>
 
-            <div className="space-y-2">
+            <div className="space-y-3">
               <h3 className="text-sm font-semibold text-ink-800">Truck assignments ({activeAssignments.length})</h3>
+              {quotationMode === "auto" && displayTotalQuotation && activeAssignments.length > 0 && (
+                <p className="text-sm text-ink-600">
+                  {autoSplitSummary(quotationMode, displayTotalQuotation, activeAssignments.length, currency)}
+                </p>
+              )}
               {activeAssignments.map((a, i) => (
-                <div key={i} className="rounded-xl border border-ink-100 px-4 py-3 text-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="flex items-center gap-2 font-medium text-ink-800">
-                      <IconTruck className="h-4 w-4 text-brand-500" /> {truckUnitLabel(a)}
-                    </span>
-                    <span className="flex items-center gap-2 text-ink-600">
-                      <IconUsers className="h-4 w-4" /> {a.driverLabel}
-                    </span>
-                    <span className="font-semibold text-ink-900">{money(a.quotation_amount, currency)}</span>
-                  </div>
-                  <div className="mt-2 grid grid-cols-1 gap-1 text-xs text-ink-500 md:grid-cols-2">
-                    <span>Cargo: {cargoTypeLabel(a.cargo_type)}</span>
-                    {a.cargo_type === "loose" && a.cargo_weight && (
-                      <span>Weight: {a.cargo_weight} t{a.rate_per_tonne ? ` @ ${money(a.rate_per_tonne, currency)}/t` : ""}</span>
-                    )}
-                    {a.cargo_type === "container" && a.container_type && (
-                      <span>Container: {containerTypeLabel(a.container_type)}{a.container_number ? ` (${a.container_number})` : ""}</span>
-                    )}
-                    {a.cargo_description && <span className="md:col-span-2">{a.cargo_description}</span>}
+                <div key={a.tempId} className="rounded-xl border border-ink-100 px-4 py-3 text-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 font-medium text-ink-800">
+                        <span className="text-xs font-bold text-ink-400">#{i + 1}</span>
+                        <IconTruck className="h-4 w-4 text-brand-500" />
+                        {truckUnitLabel(a)}
+                      </div>
+                      <div className="mt-1 flex items-center gap-2 text-ink-600">
+                        <IconUsers className="h-3.5 w-3.5 text-ink-400" />
+                        {a.driverLabel}
+                        <span className="text-ink-300">·</span>
+                        <span className="text-ink-500">{cargoTypeLabel(a.cargo_type)}</span>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-xs text-ink-400">{truckQuotationCaption(quotationMode, activeAssignments.length)}</div>
+                      <div className="font-semibold text-ink-900">{money(a.quotation_amount, currency)}</div>
+                    </div>
                   </div>
                 </div>
               ))}

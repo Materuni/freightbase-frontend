@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { Modal } from "@/components/Modal";
+import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import { Button, Field, Select, TextArea } from "@/components/primitives";
 import { BranchPicker } from "@/components/BranchPicker";
 import { formatBranchMoney, parseApiError, type Branch } from "@/components/branches/types";
+import { formatAmountForAPI, maskAmountInput, parseAmountFromDisplay } from "@/lib/amountFormatting";
 
 const CURRENCIES = [
   { value: "TZS", label: "TZS — Tanzanian Shilling" },
@@ -39,7 +40,7 @@ export function BranchTransactionModal({ type, sourceBranchId, branch, onClose, 
   }, [type, sourceBranchId]);
 
   function validate(): string | null {
-    if (Number(amount) <= 0) return "Amount must be greater than zero.";
+    if (Number(parseAmountFromDisplay(amount)) <= 0) return "Amount must be greater than zero.";
     if (type === "transfer" && !destination) return "Choose a destination branch.";
     if (type === "transfer" && destination === sourceBranchId) return "Source and destination must differ.";
     return null;
@@ -60,9 +61,9 @@ export function BranchTransactionModal({ type, sourceBranchId, branch, onClose, 
     setError(null);
     try {
       if (type === "deposit") {
-        await api.post(`/api/v1/branches/${sourceBranchId}/deposits/`, { amount, currency, description });
+        await api.post(`/api/v1/branches/${sourceBranchId}/deposits/`, { amount: formatAmountForAPI(amount), currency, description });
       } else {
-        await api.post(`/api/v1/branches/${sourceBranchId}/transfers/`, { amount, currency, description, destination_branch: destination });
+        await api.post(`/api/v1/branches/${sourceBranchId}/transfers/`, { amount: formatAmountForAPI(amount), currency, description, destination_branch: destination });
       }
       onDone();
     } catch (err) {
@@ -82,7 +83,11 @@ export function BranchTransactionModal({ type, sourceBranchId, branch, onClose, 
 
   return (
     <Modal open onClose={onClose} title={step === "confirm" ? `Confirm ${type}` : title}
-      subtitle={step === "confirm" ? "Review before submitting for Finance approval" : undefined}>
+      subtitle={step === "confirm"
+        ? "Review the amounts below before submitting for Finance approval."
+        : type === "deposit"
+          ? "Add funds to this branch. Finance must approve before the balance changes."
+          : "Move funds to another branch. Finance must approve before balances change."}>
       {step === "form" ? (
         <form onSubmit={goConfirm} className="space-y-4">
           {branch && (
@@ -100,8 +105,12 @@ export function BranchTransactionModal({ type, sourceBranchId, branch, onClose, 
               onlyAccessible={false} exclude={sourceBranchId} required />
           )}
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Amount" type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
-            <Select label="Currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            <Field label="Amount" type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(maskAmountInput(e.target.value, currency))} required />
+            <Select label="Currency" value={currency} onChange={(e) => {
+              const next = e.target.value;
+              setCurrency(next);
+              if (amount) setAmount(maskAmountInput(amount, next));
+            }}>
               {CURRENCIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
             </Select>
           </div>
@@ -114,21 +123,22 @@ export function BranchTransactionModal({ type, sourceBranchId, branch, onClose, 
         </form>
       ) : (
         <div className="space-y-4">
-          <p className="text-sm text-ink-600">
-            Submit this {type} request? Balances will not change until Head of Finance approves it.
+          <p className="text-sm leading-relaxed text-ink-600">
+            Balances will not change until Head of Finance approves this {type}.
           </p>
           <div className="rounded-xl border border-ink-100 p-4 text-sm space-y-2">
-            <div className="flex justify-between"><span className="text-ink-500">Amount</span><span className="font-bold text-ink-900">{formatBranchMoney(amount, currency)}</span></div>
+            <div className="flex justify-between"><span className="text-ink-500">Amount</span><span className="font-bold text-ink-900">{formatBranchMoney(parseAmountFromDisplay(amount), currency)}</span></div>
             {type === "transfer" && destination && (
               <div className="flex justify-between"><span className="text-ink-500">Destination</span><span className="font-medium text-ink-800">Selected branch</span></div>
             )}
             {description && <div className="flex justify-between gap-4"><span className="text-ink-500 shrink-0">Note</span><span className="text-ink-700 text-right">{description}</span></div>}
           </div>
           {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>}
-          <div className="flex justify-end gap-3 border-t border-ink-100 pt-4">
+          <ModalQuestion>Submit this {type} for Finance approval?</ModalQuestion>
+          <ModalActions>
             <Button type="button" variant="ghost" onClick={() => setStep("form")}>Back</Button>
             <Button onClick={submit} loading={busy}>Confirm &amp; submit</Button>
-          </div>
+          </ModalActions>
         </div>
       )}
     </Modal>

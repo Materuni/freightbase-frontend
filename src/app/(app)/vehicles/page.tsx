@@ -35,7 +35,7 @@ export default function Vehicles() {
       ]}
       columns={[
         { key: "name", label: "Vehicle", render: (r) => (
-          <Link href={`/vehicles/${r.id}`} className="font-semibold text-brand-600 hover:underline">{r.name}</Link>
+          <Link href={`/vehicles/${r.id}`} className="font-semibold text-brand-600 hover:text-brand-700">{r.name}</Link>
         ) },
         { key: "plate_number", label: "Plate number" },
         { key: "vehicle_type", label: "Type", badge: true },

@@ -69,7 +69,8 @@ export function EditClientModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Edit client" subtitle={client?.name} size="lg">
+    <Modal open={open} onClose={onClose} title="Edit client"
+      subtitle={client ? `Update contact and billing details for ${client.name}.` : undefined} size="lg">
       {banner && <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{banner}</p>}
       <ClientForm
         values={values}

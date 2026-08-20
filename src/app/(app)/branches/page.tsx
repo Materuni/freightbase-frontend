@@ -84,7 +84,7 @@ export default function BranchesPage() {
           { key: "inactive", label: "Inactive", count: statusCounts.inactive },
         ].map((t) => (
           <button key={t.key || "all"} onClick={() => setStatusTab(t.key)}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
               statusTab === t.key ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600 hover:bg-ink-200"
             }`}>
             {t.label} ({t.count})
@@ -121,7 +121,7 @@ export default function BranchesPage() {
               {filtered.map((b) => (
                 <tr key={b.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
                   <td className="px-5 py-3.5">
-                    <Link href={`/branches/${b.id}`} className="font-semibold text-brand-600 hover:underline">{b.name}</Link>
+                    <Link href={`/branches/${b.id}`} className="font-semibold text-brand-600 hover:text-brand-700">{b.name}</Link>
                   </td>
                   <td className="px-5 py-3.5 text-ink-700">{b.branch_code}</td>
                   <td className="px-5 py-3.5 text-ink-700">{countryLabel(b.country)}</td>

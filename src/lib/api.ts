@@ -5,7 +5,7 @@ import { usePermissions } from "./permissions";
 
 export const api = axios.create();
 
-const AUTH_PATHS = ["/auth/login/", "/auth/resolve/", "/auth/handoff/", "/auth/refresh/", "/auth/register/"];
+const AUTH_PATHS = ["/auth/login/", "/auth/resolve/", "/auth/handoff/", "/auth/refresh/", "/auth/register/", "/auth/invite/"];
 
 function isAuthRequest(url?: string) {
   return AUTH_PATHS.some((p) => url?.includes(p));

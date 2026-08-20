@@ -29,12 +29,21 @@ export function formatMoneyField(value: string | number | null | undefined) {
   return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+const STATUS_ACRONYMS = new Set(["sct", "tpa", "icd", "bl", "pad", "tir"]);
+
 export function titleCase(value: string | null | undefined) {
   if (!value) return "";
   return value
     .replace(/_/g, " ")
     .toLowerCase()
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => {
+      const bare = word.replace(/[^a-z0-9]/g, "");
+      if (STATUS_ACRONYMS.has(bare)) return word.toUpperCase();
+      return word.charAt(0).toUpperCase() + word.slice(1);
+    })
+    .join(" ");
 }
 
 export function personLabel(name?: string | null, email?: string | null) {

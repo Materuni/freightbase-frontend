@@ -261,7 +261,7 @@ export default function RegisterPage() {
             <button
               type="button"
               onClick={() => { setErr(null); setStep((n) => n - 1); }}
-              className="rounded-full px-3 py-2 text-sm font-semibold text-ink-500 hover:text-ink-800"
+              className="rounded-lg px-3 py-2 text-sm font-semibold text-ink-500 hover:text-ink-800"
             >
               Back
             </button>
@@ -269,7 +269,7 @@ export default function RegisterPage() {
           <Button
             type="submit"
             disabled={busy || (current.id === "company" && (subStatus === "taken" || subStatus === "checking"))}
-            className="flex-1 rounded-full"
+            className="flex-1"
           >
             {current.id === "security"
               ? (busy ? "Creating…" : "Create workspace")

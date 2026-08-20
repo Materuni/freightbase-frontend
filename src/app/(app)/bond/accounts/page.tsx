@@ -6,7 +6,7 @@ export default function BondAccounts() {
   return (
     <div>
       <div className="mb-4">
-        <Link href="/bond" className="text-sm font-semibold text-brand-600 hover:underline">← Back to in-bond files</Link>
+        <Link href="/bond" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Back to in-bond files</Link>
       </div>
       <ResourcePage
         title="Bond accounts" subtitle="Customs security/guarantee accounts (CB3/CB4/CB6/CB8)"

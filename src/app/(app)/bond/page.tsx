@@ -15,7 +15,7 @@ export default function BondFiles() {
           <IconShield className="h-4 w-4 text-brand-500" />
           Cargo moving under customs bond, before duty is settled.
         </p>
-        <Link href="/bond/accounts" className="text-sm font-semibold text-brand-600 hover:underline">
+        <Link href="/bond/accounts" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
           Manage bond accounts →
         </Link>
       </div>
@@ -43,7 +43,7 @@ export default function BondFiles() {
         ]}
         columns={[
           { key: "reference_number", label: "Reference", render: (r) => (
-            <Link href={`/bond/${r.id}`} className="font-semibold text-brand-600 hover:underline">{r.reference_number}</Link>
+            <Link href={`/bond/${r.id}`} className="font-semibold text-brand-600 hover:text-brand-700">{r.reference_number}</Link>
           ) },
           { key: "client_name", label: "Client" },
           { key: "bl_number", label: "BL" },

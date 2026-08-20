@@ -132,7 +132,7 @@ export default function ClearanceFilesPage() {
       <div className="mb-4 flex flex-wrap gap-2">
         {tabs.map((t) => (
           <button key={t.key} onClick={() => setTab(t.key)}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
               tab === t.key ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600 hover:bg-ink-200"
             }`}>
             {t.label}
@@ -240,7 +240,7 @@ export default function ClearanceFilesPage() {
                 return (
                   <tr key={r.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
                     <td className="whitespace-nowrap px-4 py-3">
-                      <Link href={`/clearance/${r.id}`} className="font-semibold text-brand-600 hover:underline" title={r.file_number}>
+                      <Link href={`/clearance/${r.id}`} className="font-semibold text-brand-600 hover:text-brand-700" title={r.file_number}>
                         {r.file_number}
                       </Link>
                     </td>
