@@ -6,6 +6,7 @@ import { Modal } from "@/components/Modal";
 import { money } from "./money";
 import { formatAmountForAPI, maskAmountInput, parseAmountFromDisplay } from "@/lib/amountFormatting";
 import type { CashRequest } from "./types";
+import { formatCashCategoryLabel } from "@/lib/textFormatting";
 
 const PAYMENT_METHODS = [
   { value: "bank", label: "Bank transfer" },
@@ -114,7 +115,7 @@ export function BulkPayModal({
           <ul className="divide-y divide-ink-200">
             {requests.map((r) => (
               <li key={r.id} className="flex items-center justify-between py-1.5 text-sm">
-                <span className="text-ink-600">{r.request_number} — {r.category_name ?? r.description}</span>
+                <span className="text-ink-600">{r.request_number} — {formatCashCategoryLabel(r.category_name) || r.description}</span>
                 <span className="font-semibold text-ink-800">{money(Number(r.amount_approved) - Number(r.amount_paid), r.currency)}</span>
               </li>
             ))}

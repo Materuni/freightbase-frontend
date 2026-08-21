@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { apexUrl } from "@/lib/tenant";
-import { Button, Card, Badge, Field, Select, Avatar } from "@/components/primitives";
+import { Button, Card, Badge, Field, Select, Avatar, TableSkeletonRows } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { MultiSelect } from "@/components/MultiSelect";
 import { ListFilterBar, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
@@ -26,6 +26,7 @@ function errText(e: any, fallback: string) {
 export default function TeamUsersPage() {
   const { email: myEmail } = useAuth();
   const [members, setMembers] = useState<TeamMember[]>([]);
+  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<ListTab>("all");
   const [searchInput, setSearchInput] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
@@ -41,7 +42,11 @@ export default function TeamUsersPage() {
     roles: [], archetypes: [], seats: [{ value: "staff", label: "Member" }, { value: "head", label: "Head of department" }],
   });
 
-  const load = () => api.get("/api/v1/auth/team/").then((r) => setMembers(r.data)).catch(() => setMembers([]));
+  const load = () =>
+    api.get("/api/v1/auth/team/")
+      .then((r) => setMembers(r.data))
+      .catch(() => setMembers([]))
+      .finally(() => setLoading(false));
   useEffect(() => { load(); }, []);
   useEffect(() => {
     api.get("/api/v1/auth/team/role-options/").then((r) => setOptions({
@@ -141,10 +146,11 @@ export default function TeamUsersPage() {
               </tr>
             </thead>
             <tbody>
-              {displayed.length === 0 && (
+              {loading && <TableSkeletonRows columns={7} />}
+              {!loading && displayed.length === 0 && (
                 <tr><td colSpan={7} className="px-4 py-10 text-center text-ink-400">No members match.</td></tr>
               )}
-              {displayed.map((m) => {
+              {!loading && displayed.map((m) => {
                 const role = options.roles.find((r) => r.value === m.role)?.label ?? m.role;
                 return (
                   <tr key={m.id} className="border-b border-ink-100 last:border-0">
@@ -426,7 +432,7 @@ function InviteModal({ open, onClose, roles, seats, departments, jobCategories, 
         {err && <p className="text-sm text-red-600">{err}</p>}
         <div className="flex justify-end gap-3 pt-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button type="submit" disabled={busy}>{busy ? "Sending…" : "Send invite"}</Button>
+          <Button type="submit" loading={busy} loadingLabel="Sending…">Send invite</Button>
         </div>
       </form>
     </Modal>
@@ -505,7 +511,7 @@ function EditModal({ member, myEmail, activeOwners, roles, seats, departments, j
           </Button>
           <div className="flex gap-3">
             <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
+            <Button type="submit" loading={busy} loadingLabel="Saving…">Save</Button>
           </div>
         </div>
       </form>

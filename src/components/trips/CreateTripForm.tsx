@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -28,6 +28,7 @@ import { fetchAllListItems } from "@/lib/fetchAllListItems";
 import { DestinationSelect } from "@/components/DestinationSelect";
 import { IconTruck, IconUsers } from "@/components/icons";
 import type { DraftAssignment } from "./types";
+import { formatClientName } from "@/lib/textFormatting";
 import { cargoTypeLabel, containerTypeLabel, directionLabel, formatDate, quotationModeLabel, truckUnitLabel } from "./formatters";
 import { money } from "./money";
 
@@ -159,16 +160,39 @@ export function CreateTripForm() {
 
   const editingTruck = editingTruckId ? assignments.find((a) => a.tempId === editingTruckId) : null;
   const editingTruckIndex = editingTruckId ? assignments.findIndex((a) => a.tempId === editingTruckId) : -1;
+  const formTopRef = useRef<HTMLDivElement>(null);
+
+  const usedVehicles = useMemo(
+    () => new Set(assignments.filter((a) => a.tempId !== editingTruckId && a.vehicle).map((a) => a.vehicle)),
+    [assignments, editingTruckId],
+  );
+  const usedTrailers = useMemo(
+    () => new Set(assignments.filter((a) => a.tempId !== editingTruckId && a.trailer).map((a) => a.trailer)),
+    [assignments, editingTruckId],
+  );
+  const usedDrivers = useMemo(
+    () => new Set(assignments.filter((a) => a.tempId !== editingTruckId && a.driver).map((a) => a.driver)),
+    [assignments, editingTruckId],
+  );
+
+  function scrollToFormTop() {
+    formTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  useEffect(() => {
+    scrollToFormTop();
+  }, [step]);
 
   useEffect(() => {
     setClientsLoading(true);
-    fetchAllListItems<{ id: string; name: string; email?: string | null }>(
+    fetchAllListItems<{ id: string; name: string }>(
       "/api/v1/clients/?service_tab=transport&status=active",
     )
       .then((rows) => setClientOptions(rows.map((c) => ({
         value: c.id,
-        label: c.name,
-        description: c.email ?? undefined,
+        label: formatClientName(c.name) || c.name,
+        meta: { rawLabel: c.name },
       }))))
       .catch(() => setClientOptions([]))
       .finally(() => setClientsLoading(false));
@@ -472,7 +496,9 @@ export function CreateTripForm() {
 
   async function submit() {
     if (!validateStep1() || !validateStep2()) {
-      setStep(validateStep1() ? 2 : 1);
+      const nextStep = validateStep1() ? 2 : 1;
+      setStep(nextStep);
+      scrollToFormTop();
       return;
     }
     setSaving(true);
@@ -540,6 +566,7 @@ export function CreateTripForm() {
         setErrors(fieldErrors);
         setBanner("Couldn't create the trip — check the highlighted fields.");
         setStep(1);
+        scrollToFormTop();
       } else {
         setBanner("Couldn't create the trip. Please try again.");
       }
@@ -562,6 +589,7 @@ export function CreateTripForm() {
   );
 
   return (
+    <div ref={formTopRef}>
     <Card className="w-full overflow-hidden">
       <div className="border-b border-ink-100 px-6 py-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -592,6 +620,7 @@ export function CreateTripForm() {
               onChange={(v, opt) => { setClient(v); setClientLabel(opt?.label ?? ""); }}
               options={clientOptions}
               loadingOptions={clientsLoading}
+              formatLabel={formatClientName}
               error={errors.client}
             />
 
@@ -718,47 +747,43 @@ export function CreateTripForm() {
                 </div>
 
                 {quotationMode === "auto" ? (
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div>
-                      <Field
-                        label={`Total quotation (${currency}) *`}
-                        type="text"
-                        inputMode="decimal"
-                        value={displayTotalQuotation}
-                        onChange={(e) => handleTotalQuotationChange(e.target.value)}
-                        placeholder={getAmountPlaceholder(currency)}
-                        error={errors.total_quotation}
-                      />
-                      {assignments.length > 1 && displayTotalQuotation && (
-                        <p className="mt-1 text-xs text-brand-700">
-                          Each truck will receive: {currency} {perTruckAutoAmount(displayTotalQuotation, assignments.length)}
-                        </p>
-                      )}
-                    </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <Field
-                      label="Advance payment percentage"
+                      label="Total quotation *"
+                      type="text"
+                      inputMode="decimal"
+                      value={displayTotalQuotation}
+                      onChange={(e) => handleTotalQuotationChange(e.target.value)}
+                      placeholder={getAmountPlaceholder(currency)}
+                      error={errors.total_quotation}
+                    />
+                    <Field
+                      label="Advance %"
                       type="number"
                       min={0}
                       max={100}
                       step={0.01}
                       value={advancePercentage}
                       onChange={(e) => setAdvancePercentage(e.target.value)}
-                      placeholder="e.g. 30"
-                      hint="Optional — percentage of total quotation paid in advance (0–100)."
+                      placeholder="30"
                       error={errors.advance_payment_percentage}
                     />
+                    {assignments.length > 1 && displayTotalQuotation && (
+                      <p className="self-end pb-2 text-xs text-brand-700 sm:col-span-3">
+                        Per truck: {perTruckAutoAmount(displayTotalQuotation, assignments.length)}
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <Field
-                    label="Advance payment percentage"
+                    label="Advance %"
                     type="number"
                     min={0}
                     max={100}
                     step={0.01}
                     value={advancePercentage}
                     onChange={(e) => setAdvancePercentage(e.target.value)}
-                    placeholder="e.g. 30"
-                    hint="Optional — percentage of total quotation paid in advance (0–100)."
+                    placeholder="30"
                     error={errors.advance_payment_percentage}
                   />
                 )}
@@ -852,18 +877,34 @@ export function CreateTripForm() {
                         label="Horse / tractor *"
                         placeholder="Search available horses…"
                         value={editingTruck.vehicle}
-                        onChange={(v, opt) => updateAssignment(editingTruck.tempId, {
-                          vehicle: v,
-                          vehicleLabel: opt?.label ?? "",
-                          vehiclePlate: opt?.description?.replace("Plate ", "") ?? opt?.label ?? "",
-                        })}
+                        onChange={(v, opt) => {
+                          const defaultDriver = opt?.meta?.default_driver as string | undefined;
+                          const defaultDriverName = opt?.meta?.default_driver_name as string | undefined;
+                          updateAssignment(editingTruck.tempId, {
+                            vehicle: v,
+                            vehicleLabel: opt?.label ?? "",
+                            vehiclePlate: opt?.description?.replace("Plate ", "") ?? opt?.label ?? "",
+                            ...(defaultDriver ? {
+                              driver: defaultDriver,
+                              driverLabel: defaultDriverName ?? "",
+                              driverLocked: true,
+                            } : { driverLocked: false }),
+                          });
+                        }}
                         endpoint="/api/v1/vehicles/available/"
                         params={{ vehicle_type: "truck,fuso" }}
-                        mapItem={(v: any) => ({
-                          value: v.id,
-                          label: v.name ?? v.plate_number,
-                          description: v.plate_number ? `Plate ${v.plate_number}` : undefined,
-                        })}
+                        mapItem={(v: any) => {
+                          if (usedVehicles.has(v.id)) return null as any;
+                          return {
+                            value: v.id,
+                            label: v.name ?? v.plate_number,
+                            description: v.plate_number ? `Plate ${v.plate_number}` : undefined,
+                            meta: {
+                              default_driver: v.default_driver,
+                              default_driver_name: v.default_driver_name,
+                            },
+                          };
+                        }}
                         error={errors[`assignment_${editingTruckIndex}_vehicle`]}
                       />
                       <SearchableSelect
@@ -877,26 +918,50 @@ export function CreateTripForm() {
                         })}
                         endpoint="/api/v1/vehicles/available/"
                         params={{ vehicle_type: "trailer" }}
-                        mapItem={(v: any) => ({
-                          value: v.id,
-                          label: v.name ?? v.plate_number,
-                          description: v.plate_number ? `Plate ${v.plate_number}` : undefined,
-                        })}
+                        mapItem={(v: any) => {
+                          if (usedTrailers.has(v.id)) return null as any;
+                          return {
+                            value: v.id,
+                            label: v.name ?? v.plate_number,
+                            description: v.plate_number ? `Plate ${v.plate_number}` : undefined,
+                          };
+                        }}
                         hint="Optional — pair a trailer with the horse to form the truck unit."
                       />
-                      <SearchableSelect
-                        label="Driver *"
-                        placeholder="Search available drivers…"
-                        value={editingTruck.driver}
-                        onChange={(v, opt) => updateAssignment(editingTruck.tempId, { driver: v, driverLabel: opt?.label ?? "" })}
-                        endpoint="/api/v1/drivers/available/"
-                        mapItem={(d: any) => ({
-                          value: d.id,
-                          label: d.full_name,
-                          description: d.phone ?? undefined,
-                        })}
-                        error={errors[`assignment_${editingTruckIndex}_driver`]}
-                      />
+                      <div>
+                        <SearchableSelect
+                          label="Driver *"
+                          placeholder="Search available drivers…"
+                          value={editingTruck.driver}
+                          onChange={(v, opt) => updateAssignment(editingTruck.tempId, {
+                            driver: v,
+                            driverLabel: opt?.label ?? "",
+                            driverLocked: false,
+                          })}
+                          endpoint="/api/v1/drivers/available/"
+                          mapItem={(d: any) => {
+                            if (usedDrivers.has(d.id)) return null as any;
+                            return {
+                              value: d.id,
+                              label: d.full_name,
+                              description: d.phone ?? undefined,
+                            };
+                          }}
+                          disabled={!!editingTruck.driverLocked}
+                          hint={editingTruck.driverLocked ? "Default driver from truck pairing." : undefined}
+                          initialOption={editingTruck.driver ? { value: editingTruck.driver, label: editingTruck.driverLabel } : undefined}
+                          error={errors[`assignment_${editingTruckIndex}_driver`]}
+                        />
+                        {editingTruck.driverLocked && (
+                          <button
+                            type="button"
+                            className="mt-1 text-xs font-semibold text-brand-600 hover:text-brand-700"
+                            onClick={() => updateAssignment(editingTruck.tempId, { driverLocked: false })}
+                          >
+                            Override driver
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     {(editingTruck.vehicle || editingTruck.trailer) && (
@@ -1151,5 +1216,6 @@ export function CreateTripForm() {
         </div>
       </div>
     </Card>
+    </div>
   );
 }

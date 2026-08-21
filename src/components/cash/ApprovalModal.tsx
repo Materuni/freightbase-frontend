@@ -7,6 +7,7 @@ import { ConfirmModal } from "@/components/cash/ConfirmModal";
 import { money } from "./money";
 import { formatAmountForAPI, formatAmountForDisplay, maskAmountInput, parseAmountFromDisplay } from "@/lib/amountFormatting";
 import { nextRequiredLevel, type CashRequest } from "./types";
+import { formatCashCategoryLabel } from "@/lib/textFormatting";
 
 /**
  * Approve/reject a cash request — amount and notes on one screen, with
@@ -94,7 +95,7 @@ export function ApprovalModal({
             <SummaryItem label="Request">{request.request_number}</SummaryItem>
             <SummaryItem label="Requested">{money(request.amount_requested, request.currency)}</SummaryItem>
             <SummaryItem label="Requested by">{request.requested_by_name}</SummaryItem>
-            <SummaryItem label="Category">{request.category_name ?? "—"}</SummaryItem>
+            <SummaryItem label="Category">{formatCashCategoryLabel(request.category_name) || "—"}</SummaryItem>
           </div>
 
           <TextArea
@@ -145,7 +146,7 @@ export function ApprovalModal({
       >
         <dl className="overflow-hidden rounded-lg border border-ink-200 bg-ink-50/80 text-sm">
           <ConfirmRow label="Request">{request.request_number}</ConfirmRow>
-          <ConfirmRow label="Category">{request.category_name ?? "—"}</ConfirmRow>
+          <ConfirmRow label="Category">{formatCashCategoryLabel(request.category_name) || "—"}</ConfirmRow>
           <ConfirmRow label="Requested by">{request.requested_by_name}</ConfirmRow>
           <ConfirmRow label="Requested">{money(request.amount_requested, request.currency)}</ConfirmRow>
           {decision === "approve" && (

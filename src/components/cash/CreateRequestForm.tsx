@@ -15,6 +15,8 @@ import {
 import { Button, Field, TextArea, Select, Card } from "@/components/primitives";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { DocumentUploadCard } from "@/components/DocumentUploadCard";
+import { formatCashCategoryLabel, formatClientName } from "@/lib/textFormatting";
+import { usePermissions } from "@/lib/permissions";
 
 interface Lookup { id: string; name: string }
 
@@ -37,18 +39,21 @@ export function CreateRequestForm() {
   const searchParams = useSearchParams();
   const prefillType = searchParams.get("type");
   const prefillFile = searchParams.get("clearance_file") ?? "";
-  const { items: providers } = useList<Lookup>("/api/v1/cash-service-providers/");
+  const prefillTrip = searchParams.get("trip") ?? "";
+  const { items: providers, reload: reloadProviders } = useList<Lookup>("/api/v1/cash-service-providers/");
+  const canManageLookups = usePermissions((s) => s.isOwnerOrHOD);
 
   const [categories, setCategories] = useState<Lookup[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [shippingLines, setShippingLines] = useState<Lookup[]>([]);
 
   const [type, setType] = useState<RequestType>(() => (
-    prefillType === "office" || prefillType === "clearance" || prefillType === "transportation"
-      ? prefillType
-      : ""
+    prefillTrip ? "transportation"
+      : prefillType === "office" || prefillType === "clearance" || prefillType === "transportation"
+        ? prefillType
+        : ""
   ));
-  const [isIou, setIsIou] = useState(false);
+  const [isIou, setIsIou] = useState(false); // setter used by the IOU checkbox when restored
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
   const [serviceProvider, setServiceProvider] = useState("");
@@ -60,7 +65,7 @@ export function CreateRequestForm() {
   const [clearanceFile, setClearanceFile] = useState(prefillFile);
   const [prefillFileLabel, setPrefillFileLabel] = useState("");
   const skipTypeReset = useRef(true);
-  const [trip, setTrip] = useState("");
+  const [trip, setTrip] = useState(prefillTrip);
   const [vehicle, setVehicle] = useState("");
   const [isContainerDeposit, setIsContainerDeposit] = useState(false);
   const [shippingLine, setShippingLine] = useState("");
@@ -69,8 +74,6 @@ export function CreateRequestForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
-  const [created, setCreated] = useState<{ id: string; request_number: string } | null>(null);
-  const [failedFiles, setFailedFiles] = useState<File[]>([]);
   const [uploadingDocs, setUploadingDocs] = useState(false);
 
   useEffect(() => {
@@ -82,7 +85,7 @@ export function CreateRequestForm() {
   }, []);
 
   const categoryOptions = useMemo(
-    () => categories.map((c) => ({ value: c.id, label: c.name })),
+    () => categories.map((c) => ({ value: c.id, label: formatCashCategoryLabel(c.name) || c.name })),
     [categories],
   );
 
@@ -196,23 +199,13 @@ export function CreateRequestForm() {
           shipping_line: shippingLine,
           container_size: containerSize || null,
           amount: amountRequested,
-        }).catch(() => {
-          setBanner(`Request ${data.request_number} created, but the container deposit record could not be linked.`);
-        });
+        }).catch(() => {});
       }
-
-      setCreated({ id: data.id, request_number: data.request_number });
 
       if (files.length > 0) {
         setUploadingDocs(true);
-        const failed = await uploadDocs(data.id, files);
+        await uploadDocs(data.id, files);
         setUploadingDocs(false);
-        if (failed.length > 0) {
-          setFailedFiles(failed);
-          setBanner(`Request ${data.request_number} created, but ${failed.length} of ${files.length} document(s) failed to upload.`);
-          setSaving(false);
-          return;
-        }
       }
       router.push(`/cash/${data.id}`);
     } catch (err: any) {
@@ -230,43 +223,6 @@ export function CreateRequestForm() {
     } finally {
       setSaving(false);
     }
-  }
-
-  async function retryFailedUploads() {
-    if (!created) return;
-    setUploadingDocs(true);
-    const stillFailed = await uploadDocs(created.id, failedFiles);
-    setUploadingDocs(false);
-    setFailedFiles(stillFailed);
-    setBanner(stillFailed.length > 0
-      ? `Still couldn't upload ${stillFailed.length} document(s).`
-      : `All documents uploaded to ${created.request_number}.`);
-  }
-
-  if (created) {
-    return (
-      <Card className="w-full p-6">
-        <p className="rounded-lg bg-success-50 px-3 py-2 text-sm font-medium text-success-700">
-          Request {created.request_number} created.
-        </p>
-        {banner && <p className="mt-3 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-700">{banner}</p>}
-        {failedFiles.length > 0 && (
-          <ul className="mt-3 space-y-1">
-            {failedFiles.map((f, i) => (
-              <li key={i} className="truncate rounded-lg bg-ink-50 px-3 py-1.5 text-xs text-ink-600">{f.name}</li>
-            ))}
-          </ul>
-        )}
-        <div className="mt-6 flex justify-end gap-3 border-t border-ink-100 pt-4">
-          {failedFiles.length > 0 && (
-            <Button type="button" variant="ghost" loading={uploadingDocs} onClick={retryFailedUploads}>Retry upload</Button>
-          )}
-          <Button type="button" onClick={() => router.push(`/cash/${created.id}`)}>
-            {failedFiles.length > 0 ? "Continue to request" : "View request"}
-          </Button>
-        </div>
-      </Card>
-    );
   }
 
   return (
@@ -291,13 +247,24 @@ export function CreateRequestForm() {
 
         <SearchableSelect
           label="Category *"
-          placeholder="Search and select a category…"
+          placeholder={canManageLookups ? "Search or type to add a category…" : "Search and select a category…"}
           value={category}
           onChange={setCategory}
           options={categoryOptions}
           loadingOptions={categoriesLoading}
           emptyHint="No categories match your search."
           error={errors.category}
+          onCreate={canManageLookups ? async (name) => {
+            const { data } = await api.post("/api/v1/cash-categories/", { name });
+            setCategories((prev) => (
+              prev.some((c) => c.id === data.id) ? prev : [...prev, { id: data.id, name: data.name }]
+            ));
+            setErrors((prev) => {
+              const { category: _c, ...rest } = prev;
+              return rest;
+            });
+            return { value: data.id, label: formatCashCategoryLabel(data.name) || data.name };
+          } : undefined}
         />
 
         {type === "clearance" && (
@@ -317,11 +284,14 @@ export function CreateRequestForm() {
               endpoint="/api/v1/clearance-files/"
               minSearchLength={1}
               emptyHint="Type a file number, BL, or client name to search…"
-              mapItem={(f: { id: string; file_number: string; client_name?: string; bl_number?: string }) => ({
-                value: f.id,
-                label: f.file_number,
-                description: [f.client_name, f.bl_number && `BL ${f.bl_number}`].filter(Boolean).join(" · "),
-              })}
+              mapItem={(f: { id: string; file_number: string; client_name?: string; bl_number?: string }) => {
+                const client = formatClientName(f.client_name) || f.client_name;
+                return {
+                  value: f.id,
+                  label: client ? `${f.file_number} · ${client}` : f.file_number,
+                  description: f.bl_number ? `BL ${f.bl_number}` : undefined,
+                };
+              }}
               initialOption={clearanceFile ? { value: clearanceFile, label: prefillFileLabel || "Selected file" } : null}
               error={errors.clearance_file}
             />
@@ -363,12 +333,15 @@ export function CreateRequestForm() {
               endpoint="/api/v1/trips/"
               minSearchLength={1}
               emptyHint="Type a trip reference, origin, or destination to search…"
-              mapItem={(t: any) => ({
-                value: t.id,
-                label: t.reference,
-                description: [t.client_name, t.origin && t.destination ? `${t.origin} → ${t.destination}` : null, t.trip_status]
-                  .filter(Boolean).join(" · "),
-              })}
+              mapItem={(t: any) => {
+                const client = formatClientName(t.client_name) || t.client_name;
+                const route = t.origin && t.destination ? `${t.origin} → ${t.destination}` : null;
+                return {
+                  value: t.id,
+                  label: client ? `${t.reference} · ${client}` : t.reference,
+                  description: [route, t.trip_status].filter(Boolean).join(" · "),
+                };
+              }}
               error={errors.trip}
             />
             <SearchableSelect
@@ -431,11 +404,21 @@ export function CreateRequestForm() {
           <option value="mobile">Mobile money</option>
         </Select>
 
-        <Select label="Service provider (optional)" value={serviceProvider} onChange={(e) => setServiceProvider(e.target.value)}>
-          <option value="">—</option>
-          {providers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </Select>
+        <SearchableSelect
+          label="Service provider (optional)"
+          placeholder={canManageLookups ? "Search or type to add a provider…" : "Search and select a provider…"}
+          value={serviceProvider}
+          onChange={setServiceProvider}
+          options={providers.map((p) => ({ value: p.id, label: p.name }))}
+          emptyHint="No providers match your search."
+          onCreate={canManageLookups ? async (name) => {
+            const { data } = await api.post("/api/v1/cash-service-providers/", { name });
+            await reloadProviders();
+            return { value: data.id, label: data.name };
+          } : undefined}
+        />
 
+        {/* IOU is unused for now — keep the field so it can be restored without a model change.
         <div className="flex items-center gap-2">
           <input
             type="checkbox"
@@ -448,6 +431,7 @@ export function CreateRequestForm() {
             IOU request (advance to be reconciled later)
           </label>
         </div>
+        */}
 
         <DocumentUploadCard files={files} onChange={setFiles} />
 

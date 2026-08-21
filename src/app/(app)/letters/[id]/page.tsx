@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { Button, Card, Badge, Field } from "@/components/primitives";
+import { Button, Card, Badge, Field, PageLoader } from "@/components/primitives";
 import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import { IconFile } from "@/components/icons";
@@ -39,7 +39,7 @@ export default function LetterDetail() {
     finally { setBusy(false); }
   }
 
-  if (!letter) return <div className="text-sm text-ink-400">Loading…</div>;
+  if (!letter) return <PageLoader />;
 
   return (
     <div>
@@ -109,7 +109,7 @@ export default function LetterDetail() {
           <ModalQuestion tone="danger">Reject this letter?</ModalQuestion>
           <ModalActions>
             <Button type="button" variant="ghost" onClick={() => setRejectOpen(false)}>Cancel</Button>
-            <Button type="submit" variant="danger" disabled={busy}>{busy ? "Saving…" : "Reject letter"}</Button>
+            <Button type="submit" variant="danger" loading={busy} loadingLabel="Saving…">Reject letter</Button>
           </ModalActions>
         </form>
       </Modal>

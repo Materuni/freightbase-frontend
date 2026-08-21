@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import {
   formatAmountForDisplay,
@@ -26,11 +26,14 @@ interface TruckAssignmentModalProps {
   tripId: string;
   currency: string;
   assignment?: TruckAssignment | null;
+  existingAssignments?: TruckAssignment[];
   onClose: () => void;
   onDone: () => void;
 }
 
-export function TruckAssignmentModal({ open, tripId, currency, assignment, onClose, onDone }: TruckAssignmentModalProps) {
+export function TruckAssignmentModal({
+  open, tripId, currency, assignment, existingAssignments = [], onClose, onDone,
+}: TruckAssignmentModalProps) {
   const isEdit = !!assignment;
   const [vehicle, setVehicle] = useState("");
   const [vehicleLabel, setVehicleLabel] = useState("");
@@ -39,6 +42,8 @@ export function TruckAssignmentModal({ open, tripId, currency, assignment, onClo
   const [trailerLabel, setTrailerLabel] = useState("");
   const [trailerPlate, setTrailerPlate] = useState("");
   const [driver, setDriver] = useState("");
+  const [driverLabel, setDriverLabel] = useState("");
+  const [driverLocked, setDriverLocked] = useState(false);
   const [displayAmount, setDisplayAmount] = useState("");
   const [amount, setAmount] = useState("");
   const [cargoType, setCargoType] = useState<"loose" | "container">("loose");
@@ -53,6 +58,19 @@ export function TruckAssignmentModal({ open, tripId, currency, assignment, onClo
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const usedVehicles = useMemo(
+    () => new Set(existingAssignments.filter((a) => a.id !== assignment?.id && a.vehicle).map((a) => a.vehicle)),
+    [existingAssignments, assignment?.id],
+  );
+  const usedTrailers = useMemo(
+    () => new Set(existingAssignments.filter((a) => a.id !== assignment?.id && a.trailer).map((a) => a.trailer!)),
+    [existingAssignments, assignment?.id],
+  );
+  const usedDrivers = useMemo(
+    () => new Set(existingAssignments.filter((a) => a.id !== assignment?.id && a.driver).map((a) => a.driver)),
+    [existingAssignments, assignment?.id],
+  );
+
   useEffect(() => {
     if (!open) return;
     setVehicle(assignment?.vehicle ?? "");
@@ -62,6 +80,8 @@ export function TruckAssignmentModal({ open, tripId, currency, assignment, onClo
     setTrailerLabel(assignment?.trailer_name ?? "");
     setTrailerPlate(assignment?.trailer_plate ?? "");
     setDriver(assignment?.driver ?? "");
+    setDriverLabel(assignment?.driver_name ?? "");
+    setDriverLocked(false);
     const q = assignment?.quotation_amount ?? "";
     setAmount(q);
     setDisplayAmount(q ? formatAmountForDisplay(q, currency) : "");
@@ -77,6 +97,21 @@ export function TruckAssignmentModal({ open, tripId, currency, assignment, onClo
     setErrors({});
     setError(null);
   }, [open, assignment, currency]);
+
+  function handleVehicleChange(v: string, opt?: { label?: string; description?: string; meta?: Record<string, unknown> }) {
+    setVehicle(v);
+    setVehicleLabel(opt?.label ?? "");
+    setVehiclePlate(opt?.description?.replace("Plate ", "") ?? opt?.label ?? "");
+    const defaultDriver = opt?.meta?.default_driver as string | undefined;
+    const defaultDriverName = opt?.meta?.default_driver_name as string | undefined;
+    if (defaultDriver) {
+      setDriver(defaultDriver);
+      setDriverLabel(defaultDriverName ?? "");
+      setDriverLocked(true);
+    } else {
+      setDriverLocked(false);
+    }
+  }
 
   function handleAmountChange(raw: string) {
     const clean = parseAmountFromDisplay(raw);
@@ -185,18 +220,21 @@ export function TruckAssignmentModal({ open, tripId, currency, assignment, onClo
           label="Horse / tractor *"
           placeholder="Search available horses…"
           value={vehicle}
-          onChange={(v, opt) => {
-            setVehicle(v);
-            setVehicleLabel(opt?.label ?? "");
-            setVehiclePlate(opt?.description?.replace("Plate ", "") ?? opt?.label ?? "");
-          }}
+          onChange={handleVehicleChange}
           endpoint="/api/v1/vehicles/available/"
           params={{ vehicle_type: "truck,fuso" }}
-          mapItem={(v: any) => ({
-            value: v.id,
-            label: v.name ?? v.plate_number,
-            description: v.plate_number ? `Plate ${v.plate_number}` : undefined,
-          })}
+          mapItem={(v: any) => {
+            if (usedVehicles.has(v.id)) return null as any;
+            return {
+              value: v.id,
+              label: v.name ?? v.plate_number,
+              description: v.plate_number ? `Plate ${v.plate_number}` : undefined,
+              meta: {
+                default_driver: v.default_driver,
+                default_driver_name: v.default_driver_name,
+              },
+            };
+          }}
           error={errors.vehicle}
         />
         <SearchableSelect
@@ -210,11 +248,14 @@ export function TruckAssignmentModal({ open, tripId, currency, assignment, onClo
           }}
           endpoint="/api/v1/vehicles/available/"
           params={{ vehicle_type: "trailer" }}
-          mapItem={(v: any) => ({
-            value: v.id,
-            label: v.name ?? v.plate_number,
-            description: v.plate_number ? `Plate ${v.plate_number}` : undefined,
-          })}
+          mapItem={(v: any) => {
+            if (usedTrailers.has(v.id)) return null as any;
+            return {
+              value: v.id,
+              label: v.name ?? v.plate_number,
+              description: v.plate_number ? `Plate ${v.plate_number}` : undefined,
+            };
+          }}
           hint="Optional — pair a trailer with the horse."
         />
         {(vehicle || trailer) && (
@@ -222,19 +263,40 @@ export function TruckAssignmentModal({ open, tripId, currency, assignment, onClo
             Truck unit: <span className="font-semibold">{truckUnitLabel({ vehiclePlate, vehicleLabel, trailerPlate, trailerLabel })}</span>
           </div>
         )}
-        <SearchableSelect
-          label="Driver *"
-          placeholder="Search available drivers…"
-          value={driver}
-          onChange={setDriver}
-          endpoint="/api/v1/drivers/available/"
-          mapItem={(d: any) => ({
-            value: d.id,
-            label: d.full_name,
-            description: d.phone ?? undefined,
-          })}
-          error={errors.driver}
-        />
+        <div>
+          <SearchableSelect
+            label="Driver *"
+            placeholder="Search available drivers…"
+            value={driver}
+            onChange={(v, opt) => {
+              setDriver(v);
+              setDriverLabel(opt?.label ?? "");
+              setDriverLocked(false);
+            }}
+            endpoint="/api/v1/drivers/available/"
+            mapItem={(d: any) => {
+              if (usedDrivers.has(d.id)) return null as any;
+              return {
+                value: d.id,
+                label: d.full_name,
+                description: d.phone ?? undefined,
+              };
+            }}
+            disabled={driverLocked}
+            hint={driverLocked ? "Default driver from truck pairing." : undefined}
+            initialOption={driver ? { value: driver, label: driverLabel } : undefined}
+            error={errors.driver}
+          />
+          {driverLocked && (
+            <button
+              type="button"
+              className="mt-1 text-xs font-semibold text-brand-600 hover:text-brand-700"
+              onClick={() => setDriverLocked(false)}
+            >
+              Override driver
+            </button>
+          )}
+        </div>
 
         <Select label="Cargo type *" value={cargoType} onChange={(e) => handleCargoTypeChange(e.target.value as "loose" | "container")}>
           <option value="loose">Loose cargo</option>

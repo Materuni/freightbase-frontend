@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { useList } from "@/lib/useList";
-import { Button, Card, Badge, Field, Select } from "@/components/primitives";
+import { Button, Card, Badge, Field, Select, RowActionButton } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { ListFilterBar, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
 
@@ -22,7 +22,7 @@ export interface FormField {
   type?: "text" | "number" | "date" | "select";
   required?: boolean;
   options?: { value: string; label: string }[];
-  optionsFrom?: { endpoint: string; labelKey: string };
+  optionsFrom?: { endpoint: string; labelKey: string; formatLabel?: (raw: string) => string };
 }
 
 export interface RowAction {
@@ -40,13 +40,15 @@ export interface QuickFilter {
 
 export function ResourcePage({
   title, subtitle, endpoint, columns, formFields, rowAction, icon,
-  analytics, search, quickFilters, canCreate = true, createHref,
+  analytics, search, quickFilters, canCreate = true, canEdit = false, createHref, onNewClick, createLabel = "+ New",
 }: {
   title: string; subtitle: string; endpoint: string;
   columns: Column[]; formFields: FormField[]; rowAction?: RowAction;
   icon?: React.ReactNode;
   /** Rendered between the header and the toolbar — e.g. a stat row built from /api/v1/analytics/. */
   analytics?: React.ReactNode;
+  /** Custom create handler — opens a dedicated modal instead of the inline form. */
+  onNewClick?: () => void;
   /** Enables a debounced free-text search box, sent as ?search= (server-side, via each viewset's search_fields). */
   search?: { placeholder?: string };
   /** Renders as select dropdowns, each sent as ?<name>=<value> (server-side, via filterset_fields). */
@@ -56,8 +58,12 @@ export function ResourcePage({
    * (the backend's own create permission is the real boundary). Default true
    * preserves every existing caller's behavior. */
   canCreate?: boolean;
+  /** Shows a row Edit that PATCHes the same form fields. Default false. */
+  canEdit?: boolean;
   /** When set, "+ New" navigates to this route instead of opening the inline create modal. */
   createHref?: string;
+  /** Label for the page-level create button. */
+  createLabel?: string;
 }) {
   const [actionRow, setActionRow] = useState<any | null>(null);
   const [actionForm, setActionForm] = useState<Record<string, any>>({});
@@ -95,9 +101,40 @@ export function ResourcePage({
   const { items, loading, error, reload } = useList(queryEndpoint);
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
+  const [editRow, setEditRow] = useState<any | null>(null);
   const [form, setForm] = useState<Record<string, any>>({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const showRowActions = Boolean(rowAction || canEdit);
+  const colSpan = columns.length + (showRowActions ? 1 : 0);
+
+  function resourceItemUrl(id: string) {
+    const base = endpoint.split("?")[0].replace(/\/?$/, "/");
+    return `${base}${id}/`;
+  }
+
+  function openCreate() {
+    setEditRow(null);
+    setForm({});
+    setFormError(null);
+    setOpen(true);
+  }
+
+  function openEdit(row: any) {
+    const next: Record<string, any> = {};
+    for (const f of formFields) next[f.name] = row[f.name] ?? "";
+    setEditRow(row);
+    setForm(next);
+    setFormError(null);
+    setOpen(true);
+  }
+
+  function closeForm() {
+    setOpen(false);
+    setEditRow(null);
+    setForm({});
+    setFormError(null);
+  }
 
   useEffect(() => {
     // Deep-link support for sidebar "Create X" subItems (?action=create) —
@@ -112,9 +149,9 @@ export function ResourcePage({
     setSaving(true);
     setFormError(null);
     try {
-      await api.post(endpoint, form);
-      setOpen(false);
-      setForm({});
+      if (editRow) await api.patch(resourceItemUrl(editRow.id), form);
+      else await api.post(endpoint, form);
+      closeForm();
       reload();
     } catch (err: any) {
       const d = err.response?.data;
@@ -133,9 +170,11 @@ export function ResourcePage({
         </div>
         {canCreate && (
           createHref ? (
-            <Link href={createHref}><Button>+ New</Button></Link>
+            <Link href={createHref}><Button>{createLabel}</Button></Link>
+          ) : onNewClick ? (
+            <Button onClick={onNewClick}>{createLabel}</Button>
           ) : (
-            <Button onClick={() => { setForm({}); setFormError(null); setOpen(true); }}>+ New</Button>
+            <Button onClick={openCreate}>{createLabel}</Button>
           )
         )}
       </div>
@@ -170,9 +209,9 @@ export function ResourcePage({
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-ink-200 bg-ink-50 text-left text-xs font-semibold uppercase tracking-wide text-ink-500">
+              <tr className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
                 {columns.map((c) => <th key={c.key} className="px-5 py-3">{c.label}</th>)}
-                {rowAction && <th className="px-5 py-3"></th>}
+                {showRowActions && <th className="px-5 py-3"></th>}
               </tr>
             </thead>
             <tbody>
@@ -183,12 +222,12 @@ export function ResourcePage({
                       <div className="h-4 w-full max-w-32 animate-pulse rounded bg-ink-100" />
                     </td>
                   ))}
-                  {rowAction && <td className="px-5 py-3.5" />}
+                    {showRowActions && <td className="px-5 py-3.5" />}
                 </tr>
               ))}
-              {error && <tr><td colSpan={columns.length} className="px-5 py-10 text-center text-red-500">{error}</td></tr>}
+              {error && <tr><td colSpan={colSpan} className="px-5 py-10 text-center text-red-500">{error}</td></tr>}
               {!loading && !error && items.length === 0 && (
-                <tr><td colSpan={columns.length} className="px-5 py-10 text-center text-ink-400">
+                <tr><td colSpan={colSpan} className="px-5 py-10 text-center text-ink-400">
                   {filtersActive ? "Nothing matches your search/filters."
                     : canCreate ? `Nothing here yet — create your first ${title.toLowerCase().replace(/s$/, "")}.`
                     : "Nothing here yet."}
@@ -204,14 +243,19 @@ export function ResourcePage({
                         : (row[c.key] ?? "—")}
                     </td>
                   ))}
-                  {rowAction && (
+                  {showRowActions && (
                     <td className="px-5 py-3.5 text-right">
-                      {(!rowAction.show || rowAction.show(row)) && (
-                        <button onClick={() => { setActionRow(row); setActionForm({}); setActionError(null); }}
-                          className="rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-100">
-                          {rowAction.label}
-                        </button>
-                      )}
+                      <div className="flex justify-end gap-2">
+                        {canEdit && (
+                          <RowActionButton type="button" onClick={() => openEdit(row)}>Edit</RowActionButton>
+                        )}
+                        {rowAction && (!rowAction.show || rowAction.show(row)) && (
+                          <button onClick={() => { setActionRow(row); setActionForm({}); setActionError(null); }}
+                            className="rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-100">
+                            {rowAction.label}
+                          </button>
+                        )}
+                      </div>
                     </td>
                   )}
                 </tr>
@@ -221,17 +265,19 @@ export function ResourcePage({
         </div>
       </Card>
 
-      <Modal open={open && !createHref} onClose={() => setOpen(false)}
-        title={`New ${title.replace(/s$/, "")}`}
-        subtitle={`Add a ${title.replace(/s$/, "").toLowerCase()} to this workspace.`}>
+      <Modal open={open && !createHref} onClose={closeForm}
+        title={`${editRow ? "Edit" : "New"} ${title.replace(/s$/, "")}`}
+        subtitle={editRow
+          ? `Update this ${title.replace(/s$/, "").toLowerCase()}.`
+          : `Add a ${title.replace(/s$/, "").toLowerCase()} to this workspace.`}>
         <form onSubmit={submit} className="space-y-4">
           {formFields.map((f) => (
             <FormInput key={f.name} field={f} value={form[f.name] ?? ""} onChange={(v) => setForm((s) => ({ ...s, [f.name]: v }))} />
           ))}
           {formError && <p className="text-sm text-red-600">{formError}</p>}
           <div className="flex justify-end gap-3 pt-2">
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" loading={saving}>Create</Button>
+            <Button type="button" variant="ghost" onClick={closeForm}>Cancel</Button>
+            <Button type="submit" loading={saving}>{editRow ? "Save" : "Create"}</Button>
           </div>
         </form>
       </Modal>
@@ -258,7 +304,11 @@ export function ResourcePage({
 function FormInput({ field, value, onChange }: { field: FormField; value: any; onChange: (v: any) => void }) {
   const remote = field.optionsFrom ? useList(field.optionsFrom.endpoint) : null;
   if (field.type === "select") {
-    const opts = field.options ?? (remote?.items ?? []).map((o: any) => ({ value: o.id, label: o[field.optionsFrom!.labelKey] }));
+    const opts = field.options ?? (remote?.items ?? []).map((o: any) => {
+      const raw = o[field.optionsFrom!.labelKey];
+      const formatted = field.optionsFrom?.formatLabel?.(raw);
+      return { value: o.id, label: formatted || raw };
+    });
     return (
       <Select label={field.label} required={field.required} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">Select…</option>

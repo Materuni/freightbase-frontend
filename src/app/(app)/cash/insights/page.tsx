@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { Card, SummaryItem } from "@/components/primitives";
+import { Card, SummaryItem, PageLoader } from "@/components/primitives";
 import { Donut } from "@/components/charts";
 import { IconCash } from "@/components/icons";
 
@@ -48,7 +48,7 @@ export default function CashInsights() {
         <button onClick={load} className="text-sm font-semibold text-brand-600 hover:text-brand-700">Refresh</button>
       </div>
 
-      {loading && <p className="text-sm text-ink-400">Loading stats…</p>}
+      {loading && <PageLoader />}
 
       {stats && (
         <>

@@ -4,6 +4,7 @@ import { ResourcePage } from "@/components/ResourcePage";
 import { FeatureAnalytics } from "@/components/FeatureAnalytics";
 import { useAnalytics } from "@/lib/useAnalytics";
 import { IconShield } from "@/components/icons";
+import { formatClientName } from "@/lib/textFormatting";
 
 export default function BondFiles() {
   const { data, loading } = useAnalytics();
@@ -45,7 +46,7 @@ export default function BondFiles() {
           { key: "reference_number", label: "Reference", render: (r) => (
             <Link href={`/bond/${r.id}`} className="font-semibold text-brand-600 hover:text-brand-700">{r.reference_number}</Link>
           ) },
-          { key: "client_name", label: "Client" },
+          { key: "client_name", label: "Client", render: (r) => formatClientName(r.client_name) || r.client_name || "—" },
           { key: "bl_number", label: "BL" },
           { key: "close_status", label: "Status", badge: true },
           { key: "chassis_count", label: "Chassis" },
@@ -53,7 +54,7 @@ export default function BondFiles() {
         ]}
         formFields={[
           { name: "client", label: "Client", type: "select", required: true,
-            optionsFrom: { endpoint: "/api/v1/clients/", labelKey: "name" } },
+            optionsFrom: { endpoint: "/api/v1/clients/", labelKey: "name", formatLabel: formatClientName } },
           { name: "bond_account", label: "Bond account", type: "select",
             optionsFrom: { endpoint: "/api/v1/bond-accounts/", labelKey: "account_number" } },
           { name: "bl_number", label: "B/L number" },

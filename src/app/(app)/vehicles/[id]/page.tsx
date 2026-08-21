@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { Card, Badge } from "@/components/primitives";
+import { Card, Badge, PageLoader } from "@/components/primitives";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import { IconTruck, IconLayers, IconFuel } from "@/components/icons";
 
@@ -27,7 +27,7 @@ export default function VehicleDetail() {
     api.get(`/api/v1/fuel-orders/?vehicle=${id}`).then((r) => setFuelOrders(r.data.results ?? r.data)).catch(() => {});
   }, [id]);
 
-  if (!vehicle) return <div className="text-sm text-ink-400">Loading…</div>;
+  if (!vehicle) return <PageLoader />;
 
   const totalFuelCost = fuelOrders.reduce((s, f) => s + Number(f.total_cost || 0), 0);
   const totalLiters = fuelOrders.reduce((s, f) => s + Number(f.liters_issued || 0), 0);

@@ -5,6 +5,7 @@ import { Button } from "@/components/primitives";
 import { fetchAllListItems } from "@/lib/fetchAllListItems";
 import type { CashRequest } from "@/components/cash/types";
 import { formatClearanceMoney, formatClearanceDate, titleCase } from "./format";
+import { formatCashCategoryLabel } from "@/lib/textFormatting";
 
 const PAYMENT_STYLES: Record<string, string> = {
   paid: "bg-success-50 text-success-700",
@@ -76,7 +77,7 @@ export function ClearanceExpensesSection({ fileId }: { fileId: string }) {
                 </thead>
                 <tbody>
                   {items.map((cr) => {
-                    const category = cr.category_name || cr.request_number || "—";
+                    const category = formatCashCategoryLabel(cr.category_name) || cr.request_number || "—";
                     return (
                       <tr key={cr.id} className="border-b border-ink-100 last:border-0">
                         <td className="px-4 py-3">

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
-import { Button, Card, Badge, Avatar, Tag, Spinner } from "@/components/primitives";
+import { Button, Card, Badge, Avatar, Tag, PageLoader } from "@/components/primitives";
 import { DetailActions } from "@/components/DetailActions";
 import { resolveSinglePrimaryActions } from "@/lib/detailActions";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
@@ -18,6 +18,7 @@ import { RejectRequestModal } from "@/components/cash/RejectRequestModal";
 import { formatDate, paymentMethodLabel, remainingToPay, requestTypeLabel } from "@/components/cash/formatters";
 import { money } from "@/components/cash/money";
 import type { CashRequest } from "@/components/cash/types";
+import { formatCashCategoryLabel, formatClientName } from "@/lib/textFormatting";
 
 interface ClearanceFileRef {
   id: string;
@@ -189,13 +190,7 @@ export default function CashRequestDetail() {
     void Promise.all(tasks);
   }, [req?.id]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <Spinner className="h-8 w-8 text-brand-500" />
-      </div>
-    );
-  }
+  if (loading) return <PageLoader />;
 
   if (!req) {
     return (
@@ -271,7 +266,7 @@ export default function CashRequestDetail() {
       <div className="mt-4 mb-8 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold text-ink-900">{req.category_name ?? req.request_number}</h1>
+            <h1 className="text-2xl font-bold text-ink-900">{formatCashCategoryLabel(req.category_name) || req.request_number}</h1>
             {req.is_iou_request && <Tag tone="warning">IOU</Tag>}
             {isRejected && <Tag tone="warning">Rejected</Tag>}
             {isCanceled && <Tag>Canceled</Tag>}
@@ -300,7 +295,7 @@ export default function CashRequestDetail() {
                 {requestTypeLabel(req)}
                 {req.is_iou_request && <span className="ml-2 text-xs font-semibold text-amber-700">IOU</span>}
               </DetailField>
-              <DetailField label="Category">{req.category_name ?? "—"}</DetailField>
+              <DetailField label="Category">{formatCashCategoryLabel(req.category_name) || "—"}</DetailField>
               <DetailField label="Urgency"><span className="capitalize">{req.urgency}</span></DetailField>
               <DetailField label="Service provider">{provider?.name ?? "—"}</DetailField>
               <DetailField label="Preferred payment">{paymentMethodLabel(req.preferred_payment_method)}</DetailField>
@@ -404,7 +399,7 @@ export default function CashRequestDetail() {
               {clearance ? (
                 <dl className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <DetailField label="File number">{clearance.file_number}</DetailField>
-                  <DetailField label="Client">{clearance.client_name || "—"}</DetailField>
+                  <DetailField label="Client">{formatClientName(clearance.client_name) || "—"}</DetailField>
                   <DetailField label="BL number">{clearance.bl_number || "—"}</DetailField>
                   <DetailField label="File type">{clearance.file_type_name || "—"}</DetailField>
                   <DetailField label="Origin">{clearance.origin || "—"}</DetailField>
@@ -431,7 +426,7 @@ export default function CashRequestDetail() {
               {trip ? (
                 <dl className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <DetailField label="Trip reference">{trip.reference}</DetailField>
-                  <DetailField label="Client">{trip.client_name || "—"}</DetailField>
+                  <DetailField label="Client">{formatClientName(trip.client_name) || "—"}</DetailField>
                   <DetailField label="Origin">{trip.origin || "—"}</DetailField>
                   <DetailField label="Destination">{trip.destination || "—"}</DetailField>
                   <DetailField label="Departure">{formatDate(trip.departure_date)}</DetailField>

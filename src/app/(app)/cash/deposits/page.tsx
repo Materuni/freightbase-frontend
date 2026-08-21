@@ -2,11 +2,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { Button, Card, Badge, Field, Select, RowActionButton } from "@/components/primitives";
+import { Button, Card, Badge, Field, Select, RowActionButton, TableSkeletonRows } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { IconInvoice } from "@/components/icons";
 import { formatAmountForAPI, maskAmountInput } from "@/lib/amountFormatting";
+import { formatClientName } from "@/lib/textFormatting";
 
 interface Deposit {
   id: string;
@@ -20,6 +21,7 @@ interface Lookup { id: string; name: string }
 
 export default function ContainerDeposits() {
   const [items, setItems] = useState<Deposit[]>([]);
+  const [loading, setLoading] = useState(true);
   const [lines, setLines] = useState<Lookup[]>([]);
   const [open, setOpen] = useState(false);
   const [rollover, setRollover] = useState<Deposit | null>(null);
@@ -28,7 +30,11 @@ export default function ContainerDeposits() {
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const load = () => api.get("/api/v1/container-deposits/").then((r) => setItems(r.data.results ?? r.data)).catch(() => {});
+  const load = () =>
+    api.get("/api/v1/container-deposits/")
+      .then((r) => setItems(r.data.results ?? r.data))
+      .catch(() => setItems([]))
+      .finally(() => setLoading(false));
   useEffect(() => {
     load();
     api.get("/api/v1/shipping-lines/").then((r) => setLines(r.data.results ?? r.data)).catch(() => {});
@@ -71,7 +77,7 @@ export default function ContainerDeposits() {
           <p className="text-sm text-ink-500">Refundable deposits paid to shipping lines.</p>
         </div>
         <div className="flex items-center gap-3">
-          <Link href="/cash/lookups" className="text-sm font-semibold text-brand-600 hover:text-brand-700">Manage shipping lines →</Link>
+          <Link href="/settings?tab=shipping-lines" className="text-sm font-semibold text-brand-600 hover:text-brand-700">Manage shipping lines →</Link>
           <Button onClick={() => { setErr(null); setOpen(true); }}>+ New deposit</Button>
         </div>
       </div>
@@ -90,10 +96,11 @@ export default function ContainerDeposits() {
               </tr>
             </thead>
             <tbody>
-              {items.length === 0 && (
+              {loading && <TableSkeletonRows columns={6} />}
+              {!loading && items.length === 0 && (
                 <tr><td colSpan={6} className="px-5 py-10 text-center text-ink-400">No container deposits yet.</td></tr>
               )}
-              {items.map((d) => (
+              {!loading && items.map((d) => (
                 <tr key={d.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
                   <td className="px-5 py-3.5 font-medium text-ink-800">{d.shipping_line_name}</td>
                   <td className="px-5 py-3.5 text-ink-700">{d.container_size ? `${d.container_size}ft` : "—"}</td>
@@ -141,7 +148,14 @@ export default function ContainerDeposits() {
         <form onSubmit={submitRollover} className="space-y-4">
           <SearchableSelect label="Target clearance file *" value={clearanceFile} onChange={setClearanceFile}
             endpoint="/api/v1/clearance-files/"
-            mapItem={(f: any) => ({ value: f.id, label: f.file_number, description: f.client_name })} />
+            mapItem={(f: any) => {
+              const client = formatClientName(f.client_name) || f.client_name;
+              return {
+                value: f.id,
+                label: client ? `${f.file_number} · ${client}` : f.file_number,
+                description: client,
+              };
+            }} />
           {err && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{err}</p>}
           <div className="flex justify-end gap-3 border-t border-ink-100 pt-4">
             <Button type="button" variant="ghost" onClick={() => setRollover(null)}>Cancel</Button>

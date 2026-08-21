@@ -3,12 +3,13 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { Card, Badge } from "@/components/primitives";
+import { Card, Badge, PageLoader } from "@/components/primitives";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import { DetailActions } from "@/components/DetailActions";
 import { EditClientModal } from "@/components/clients/EditClientModal";
 import type { Client } from "@/components/clients/types";
 import { IconUsers, IconLayers, IconInvoice, IconFile } from "@/components/icons";
+import { formatClientName } from "@/lib/textFormatting";
 
 function money(n: number | string) { return "TZS " + Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 }); }
 
@@ -40,7 +41,7 @@ export default function ClientDetail() {
     api.get(`/api/v1/clearance-files/?client=${id}`).then((r) => setFiles(r.data.results ?? r.data)).catch(() => {});
   }, [id]);
 
-  if (!client) return <div className="text-sm text-ink-400">Loading…</div>;
+  if (!client) return <PageLoader />;
 
   const totalBilled = invoices.reduce((s, i) => s + Number(i.total_amount || 0), 0);
   const totalOutstanding = invoices.reduce((s, i) => s + (Number(i.total_amount || 0) - Number(i.paid_amount || 0)), 0);
@@ -56,7 +57,7 @@ export default function ClientDetail() {
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-400">
               <IconUsers className="h-3.5 w-3.5 text-brand-500" /> Client
             </div>
-            <div className="mt-1 text-2xl font-bold text-ink-900">{client.name}</div>
+            <div className="mt-1 text-2xl font-bold text-ink-900">{formatClientName(client.name) || client.name}</div>
             <div className="mt-1 text-sm text-ink-500">{addressLine || "No address on file"}</div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Badge value={client.status === "suspended" ? "inactive" : client.status} />

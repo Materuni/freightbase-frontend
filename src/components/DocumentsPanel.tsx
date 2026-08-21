@@ -89,7 +89,7 @@ export function DocumentsPanel({
         </select>
         <input ref={fileInput} type="file"
           className="flex-1 min-w-[10rem] rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm text-ink-600 file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-brand-700" />
-        <Button type="submit" disabled={uploading}>{uploading ? "Uploading…" : "Upload"}</Button>
+        <Button type="submit" loading={uploading} loadingLabel="Uploading…">Upload</Button>
       </form>
       )}
       {err && <p className="mt-2 text-sm text-red-600">{err}</p>}

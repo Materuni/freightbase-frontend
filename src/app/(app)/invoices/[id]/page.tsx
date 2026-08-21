@@ -3,11 +3,12 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { Button, Card, Badge, Field, Select } from "@/components/primitives";
+import { Button, Card, Badge, Field, Select, PageLoader } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import { IconInvoice } from "@/components/icons";
 import { formatAmountForAPI, maskAmountInput } from "@/lib/amountFormatting";
+import { formatClientName } from "@/lib/textFormatting";
 
 interface Invoice {
   id: string; invoice_number: string; client_name: string; invoice_type: string; invoice_status: string;
@@ -43,7 +44,7 @@ export default function InvoiceDetail() {
     } finally { setBusy(false); }
   }
 
-  if (!invoice) return <div className="text-sm text-ink-400">Loading…</div>;
+  if (!invoice) return <PageLoader />;
   const canPay = invoice.invoice_status !== "paid" && invoice.invoice_status !== "cancelled";
 
   return (
@@ -57,7 +58,7 @@ export default function InvoiceDetail() {
               <IconInvoice className="h-3.5 w-3.5 text-brand-500" /> Invoice
             </div>
             <div className="mt-1 text-2xl font-bold text-ink-900">{invoice.invoice_number}</div>
-            <div className="mt-1 text-sm text-ink-500">{invoice.client_name} · <span className="capitalize">{invoice.invoice_type}</span></div>
+            <div className="mt-1 text-sm text-ink-500">{formatClientName(invoice.client_name) || invoice.client_name} · <span className="capitalize">{invoice.invoice_type}</span></div>
           </div>
           <Badge value={invoice.invoice_status} />
         </div>
@@ -108,7 +109,7 @@ export default function InvoiceDetail() {
           {err && <p className="text-sm text-red-600">{err}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="ghost" onClick={() => setPayOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Record payment"}</Button>
+            <Button type="submit" loading={busy} loadingLabel="Saving…">Record payment</Button>
           </div>
         </form>
       </Modal>

@@ -2,11 +2,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { IconSearch, IconChevronDown, IconCheck } from "@/components/icons";
+import { formatClientName } from "@/lib/textFormatting";
 
 export interface SearchableOption {
   value: string;
   label: string;
   description?: string;
+  meta?: Record<string, unknown>;
 }
 
 interface SearchableSelectProps {
@@ -28,19 +30,71 @@ interface SearchableSelectProps {
   minSearchLength?: number;
   /** Shown when `value` is set but not yet in the loaded options (prefill). */
   initialOption?: SearchableOption | null;
+  /** Format option labels (e.g. client names). Clients API endpoints default to title case. */
+  formatLabel?: (label: string) => string;
+  /**
+   * Inline “+ Add "name"” — shown only when the user has typed a name that
+   * is not already in the list (Thosmamis DestinationSelect / ServiceProviderSelect).
+   * Create with that name and return the new option so it is selected immediately.
+   */
+  onCreate?: (name: string) => Promise<SearchableOption>;
+}
+
+function isClientsEndpoint(endpoint?: string): boolean {
+  return Boolean(endpoint && /\/clients\/?(\?|$)/.test(endpoint));
+}
+
+function applyLabelFormat(
+  opt: SearchableOption,
+  format?: (label: string) => string,
+): SearchableOption {
+  if (!format || !opt.label) return opt;
+  const formatted = format(opt.label) || opt.label;
+  if (formatted === opt.label) return opt;
+  return {
+    ...opt,
+    label: formatted,
+    meta: { ...opt.meta, rawLabel: opt.meta?.rawLabel ?? opt.label },
+  };
+}
+
+function optionMatchesName(opt: SearchableOption, name: string): boolean {
+  const q = name.trim().toLowerCase();
+  if (!q) return false;
+  if (opt.label.toLowerCase() === q) return true;
+  const raw = typeof opt.meta?.rawLabel === "string" ? opt.meta.rawLabel : "";
+  return raw.toLowerCase() === q;
+}
+
+function createErrorMessage(err: any): string {
+  const d = err?.response?.data;
+  if (d?.name) return Array.isArray(d.name) ? String(d.name[0]) : String(d.name);
+  if (typeof d?.detail === "string") return d.detail;
+  return "Couldn't create this item.";
 }
 
 /** Type-to-search combobox — remote API search or local filter over preloaded options. */
 export function SearchableSelect({
   label, placeholder = "Search…", value, onChange, endpoint, mapItem, options: staticOptions,
   loadingOptions = false, params, disabled, error, hint, emptyHint, minSearchLength = 0,
-  initialOption,
+  initialOption, formatLabel, onCreate,
 }: SearchableSelectProps) {
   const isLocal = staticOptions !== undefined;
+  const labelFormatter = formatLabel ?? (isClientsEndpoint(endpoint) ? formatClientName : undefined);
+  const formattedInitial = useMemo(
+    () => (initialOption ? applyLabelFormat(initialOption, labelFormatter) : initialOption),
+    [initialOption, labelFormatter],
+  );
+  const formattedStatic = useMemo(
+    () => staticOptions?.map((o) => applyLabelFormat(o, labelFormatter)),
+    [staticOptions, labelFormatter],
+  );
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [remoteOptions, setRemoteOptions] = useState<SearchableOption[]>([]);
   const [loading, setLoading] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [selected, setSelected] = useState<SearchableOption | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -50,13 +104,13 @@ export function SearchableSelect({
       return;
     }
     if (isLocal) {
-      const found = staticOptions.find((o) => o.value === value);
+      const found = formattedStatic?.find((o) => o.value === value);
       if (found) setSelected(found);
-      else if (initialOption?.value === value) setSelected(initialOption);
+      else if (formattedInitial?.value === value) setSelected(formattedInitial);
       return;
     }
-    if (initialOption?.value === value) setSelected(initialOption);
-  }, [value, isLocal, staticOptions, initialOption]);
+    if (formattedInitial?.value === value) setSelected(formattedInitial);
+  }, [value, isLocal, formattedStatic, formattedInitial]);
 
   useEffect(() => {
     function onClickOutside(e: MouseEvent) {
@@ -83,32 +137,60 @@ export function SearchableSelect({
         .then((r) => {
           const raw = r.data;
           const results = Array.isArray(raw) ? raw : (raw.results ?? []);
-          setRemoteOptions(results.map(mapItem));
+          setRemoteOptions(
+            (results.map(mapItem).filter(Boolean) as SearchableOption[]).map((o) =>
+              applyLabelFormat(o, labelFormatter),
+            ),
+          );
         })
         .catch(() => setRemoteOptions([]))
         .finally(() => setLoading(false));
     }, 250);
     return () => clearTimeout(t);
-  }, [isLocal, open, query, endpoint, mapItem, minSearchLength, JSON.stringify(params)]);
+  }, [isLocal, open, query, endpoint, mapItem, minSearchLength, labelFormatter, JSON.stringify(params)]);
 
   const filteredLocal = useMemo(() => {
-    if (!isLocal) return [];
+    if (!isLocal || !formattedStatic) return [];
     const q = query.trim().toLowerCase();
-    if (!q) return staticOptions;
-    return staticOptions.filter((o) =>
-      o.label.toLowerCase().includes(q) || (o.description?.toLowerCase().includes(q) ?? false),
-    );
-  }, [isLocal, staticOptions, query]);
+    if (!q) return formattedStatic;
+    return formattedStatic.filter((o) => {
+      const raw = typeof o.meta?.rawLabel === "string" ? o.meta.rawLabel : "";
+      return (
+        o.label.toLowerCase().includes(q)
+        || (o.description?.toLowerCase().includes(q) ?? false)
+        || raw.toLowerCase().includes(q)
+      );
+    });
+  }, [isLocal, formattedStatic, query]);
 
   const displayOptions = isLocal ? filteredLocal : remoteOptions;
   const isLoading = isLocal ? loadingOptions : loading;
   const waitingForSearch = !isLocal && minSearchLength > 0 && query.trim().length < minSearchLength;
+  const trimmedQuery = query.trim();
+  const hasExactMatch = displayOptions.some((o) => optionMatchesName(o, trimmedQuery));
+  const showAddOption = Boolean(onCreate && trimmedQuery && !hasExactMatch && !waitingForSearch && !isLoading);
+  const addLabel = labelFormatter ? (labelFormatter(trimmedQuery) || trimmedQuery) : trimmedQuery;
 
   function pick(opt: SearchableOption) {
     setSelected(opt);
     onChange(opt.value, opt);
     setOpen(false);
     setQuery("");
+    setCreateError(null);
+  }
+
+  async function handleCreate() {
+    if (!onCreate || !trimmedQuery || creating) return;
+    setCreating(true);
+    setCreateError(null);
+    try {
+      const created = await onCreate(trimmedQuery);
+      pick(applyLabelFormat(created, labelFormatter));
+    } catch (err) {
+      setCreateError(createErrorMessage(err));
+    } finally {
+      setCreating(false);
+    }
   }
 
   const fieldBase =
@@ -126,7 +208,7 @@ export function SearchableSelect({
         className={`${fieldBase} ${error ? fieldErr : fieldOk} disabled:cursor-not-allowed disabled:opacity-50`}
       >
         <span className={`truncate ${selected ? "text-ink-800" : "text-ink-400"}`}>
-          {selected ? selected.label : placeholder}
+          {selected ? applyLabelFormat(selected, labelFormatter).label : placeholder}
         </span>
         <IconChevronDown className="h-4 w-4 shrink-0 text-ink-400" />
       </button>
@@ -143,8 +225,11 @@ export function SearchableSelect({
             <input
               autoFocus
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Type to search…"
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (createError) setCreateError(null);
+              }}
+              placeholder={onCreate ? "Search or type to add…" : "Type to search…"}
               className="w-full rounded-lg border border-transparent bg-ink-50 py-2 pl-8 pr-3 text-sm text-ink-800 outline-none focus:border-brand-300"
             />
           </div>
@@ -155,7 +240,7 @@ export function SearchableSelect({
               </div>
             )}
             {!waitingForSearch && isLoading && <div className="px-3.5 py-3 text-sm text-ink-400">Loading…</div>}
-            {!waitingForSearch && !isLoading && displayOptions.length === 0 && (
+            {!waitingForSearch && !isLoading && displayOptions.length === 0 && !showAddOption && (
               <div className="px-3.5 py-3 text-sm text-ink-400">{emptyHint ?? "No matches."}</div>
             )}
             {!waitingForSearch && !isLoading && displayOptions.map((opt) => (
@@ -172,6 +257,19 @@ export function SearchableSelect({
                 {selected?.value === opt.value && <IconCheck className="h-3.5 w-3.5 shrink-0 text-brand-600" />}
               </button>
             ))}
+            {showAddOption && (
+              <button
+                type="button"
+                disabled={creating}
+                onClick={handleCreate}
+                className="w-full px-3.5 py-2.5 text-left text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60"
+              >
+                {creating ? "Adding…" : `+ Add "${addLabel}"`}
+              </button>
+            )}
+            {createError && (
+              <p className="px-3.5 py-2 text-xs font-medium text-error-600">{createError}</p>
+            )}
           </div>
         </div>
       )}

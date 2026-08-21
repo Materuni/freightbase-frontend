@@ -268,12 +268,12 @@ export default function RegisterPage() {
           )}
           <Button
             type="submit"
-            disabled={busy || (current.id === "company" && (subStatus === "taken" || subStatus === "checking"))}
+            loading={busy}
+            loadingLabel="Creating…"
+            disabled={current.id === "company" && (subStatus === "taken" || subStatus === "checking")}
             className="flex-1"
           >
-            {current.id === "security"
-              ? (busy ? "Creating…" : "Create workspace")
-              : <>Continue <IconArrowRight className="h-4 w-4" /></>}
+            {current.id === "security" ? "Create workspace" : <>Continue <IconArrowRight className="h-4 w-4" /></>}
           </Button>
         </div>
         {current.id === "security" && (

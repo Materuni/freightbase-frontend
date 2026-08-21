@@ -1,0 +1,210 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { api } from "@/lib/api";
+import { usePermissions } from "@/lib/permissions";
+import { Button, Card, Badge, Select, RowActionButton, TableSkeletonRows } from "@/components/primitives";
+import { ListFilterBar, countActiveFilters } from "@/components/ListFiltersCollapse";
+import { ConfirmModal } from "@/components/cash/ConfirmModal";
+import { PaySalaryModal } from "@/components/finance/PaySalaryModal";
+import { currentPeriod, errText, money, MONTHS } from "@/components/finance/formatters";
+import type { Salary } from "@/components/finance/types";
+
+type ListTab = "all" | "my" | "unpaid" | "pending";
+
+export default function SalariesPage() {
+  const canSeeAll = usePermissions((s) => s.isOwnerOrAdmin || s.isHOD || s.isFinance);
+  const canExportTxt = usePermissions((s) => s.isFinance);
+  const period = currentPeriod();
+  const [items, setItems] = useState<Salary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<ListTab>(canSeeAll ? "all" : "my");
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [month, setMonth] = useState(period.month);
+  const [year, setYear] = useState(period.year);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [payTarget, setPayTarget] = useState<Salary | null>(null);
+  const [bulkPay, setBulkPay] = useState(false);
+  const [approveIds, setApproveIds] = useState<string[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => { const t = setTimeout(() => setSearch(searchInput), 300); return () => clearTimeout(t); }, [searchInput]);
+
+  const listEndpoint = useMemo(() => {
+    const params = new URLSearchParams();
+    if (month) params.set("month", month);
+    if (year) params.set("year", year);
+    if (tab === "pending") params.set("approval_status", "pending");
+    if (tab === "unpaid") params.set("payment_status", "not_paid");
+    const qs = params.toString();
+    return qs ? `/api/v1/salaries/?${qs}` : "/api/v1/salaries/";
+  }, [month, year, tab]);
+
+  const load = () => {
+    const url = tab === "my" ? "/api/v1/salaries/mine/" : listEndpoint;
+    api.get(url).then((r) => setItems(r.data.results ?? r.data)).catch(() => setItems([])).finally(() => setLoading(false));
+  };
+  useEffect(() => { load(); setSelected(new Set()); }, [listEndpoint, tab]);
+
+  const displayed = useMemo(() => {
+    if (!search) return items;
+    const q = search.toLowerCase();
+    return items.filter((r) => (r.employee_name || "").toLowerCase().includes(q));
+  }, [items, search]);
+
+  const payable = displayed.filter((r) => r.can_pay);
+  const approvable = displayed.filter((r) => r.can_approve);
+  const selectedRows = displayed.filter((r) => selected.has(r.id));
+
+  async function bulkApprove() {
+    if (!approveIds?.length) return;
+    setBusy(true); setError(null);
+    try {
+      await api.post("/api/v1/salaries/bulk-approve/", { salary_ids: approveIds });
+      setApproveIds(null);
+      load();
+    } catch (e) { setError(errText(e, "Bulk approve failed.")); }
+    finally { setBusy(false); }
+  }
+
+  async function exportTxt() {
+    const ids = selectedRows.filter((r) => r.payment_status === "not_paid").map((r) => r.id);
+    if (!ids.length) { setError("Select unpaid salaries to export."); return; }
+    setBusy(true); setError(null);
+    try {
+      const r = await api.post("/api/v1/salaries/bulk-export-txt/", { salary_ids: ids }, { responseType: "blob" });
+      if (r.data?.type && String(r.data.type).includes("json")) {
+        const text = await r.data.text();
+        const parsed = JSON.parse(text);
+        setError(parsed.detail || "Export failed.");
+        return;
+      }
+      const url = URL.createObjectURL(r.data);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `salaries_bulk_${year}_${String(month).padStart(2, "0")}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { setError(errText(e, "TXT export failed.")); }
+    finally { setBusy(false); }
+  }
+
+  const tabs: { key: ListTab; label: string }[] = canSeeAll
+    ? [{ key: "all", label: "All" }, { key: "my", label: "My" }, { key: "unpaid", label: "Unpaid" }, { key: "pending", label: "Pending" }]
+    : [{ key: "my", label: "My salaries" }];
+
+  const years = Array.from({ length: 6 }, (_, i) => String(new Date().getFullYear() - 2 + i));
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-ink-900">Salaries</h1>
+          <p className="text-sm text-ink-500">Approve, pay, and export the monthly payroll run.</p>
+        </div>
+        {canSeeAll && (
+          <Link href="/finance/projected-eom" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
+            Projected end of month →
+          </Link>
+        )}
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {tabs.map((t) => (
+          <button key={t.key} type="button" onClick={() => setTab(t.key)}
+            className={`rounded-full px-3 py-1.5 text-sm font-semibold ${tab === t.key ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600"}`}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <ListFilterBar searchValue={searchInput} onSearchChange={setSearchInput} searchPlaceholder="Search employee…"
+        activeFilterCount={countActiveFilters({ month, year })}
+        trailing={canSeeAll && selectedRows.length > 0 ? (
+          <div className="flex gap-2">
+            {approvable.some((r) => selected.has(r.id)) && (
+              <Button type="button" variant="subtle" onClick={() => setApproveIds(selectedRows.filter((r) => r.can_approve).map((r) => r.id))}>Approve selected</Button>
+            )}
+            {payable.some((r) => selected.has(r.id)) && (
+              <Button type="button" onClick={() => { setPayTarget(selectedRows.find((r) => r.can_pay) || null); setBulkPay(true); }}>Pay selected</Button>
+            )}
+            {canExportTxt && <Button type="button" variant="ghost" onClick={exportTxt} loading={busy}>Generate TXT</Button>}
+          </div>
+        ) : undefined}
+      >
+        <Select label="Month" value={month} onChange={(e) => setMonth(e.target.value)}>
+          {MONTHS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+        </Select>
+        <Select label="Year" value={year} onChange={(e) => setYear(e.target.value)}>
+          {years.map((y) => <option key={y} value={y}>{y}</option>)}
+        </Select>
+      </ListFilterBar>
+
+      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+
+      <Card className="overflow-x-auto p-0">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
+            <tr>
+              {canSeeAll && <th className="px-4 py-3"><input type="checkbox" onChange={(e) => setSelected(e.target.checked ? new Set(displayed.map((r) => r.id)) : new Set())} /></th>}
+              <th className="px-4 py-3">Employee</th>
+              <th className="px-4 py-3">Period</th>
+              <th className="px-4 py-3">Net</th>
+              <th className="px-4 py-3">Approval</th>
+              <th className="px-4 py-3">Payment</th>
+              <th className="px-4 py-3"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading && <TableSkeletonRows columns={canSeeAll ? 7 : 6} />}
+            {!loading && displayed.map((row) => (
+              <tr key={row.id} className="border-t border-ink-100">
+                {canSeeAll && (
+                  <td className="px-4 py-3">
+                    <input type="checkbox" checked={selected.has(row.id)} onChange={() => {
+                      setSelected((prev) => { const n = new Set(prev); n.has(row.id) ? n.delete(row.id) : n.add(row.id); return n; });
+                    }} />
+                  </td>
+                )}
+                <td className="px-4 py-3 font-medium text-ink-900">{row.employee_name}</td>
+                <td className="px-4 py-3 text-ink-600">{row.month_display} {row.year}</td>
+                <td className="px-4 py-3">{money(row.total_amount, row.currency)}</td>
+                <td className="px-4 py-3"><Badge value={row.approval_status} /></td>
+                <td className="px-4 py-3"><Badge value={row.payment_status} /></td>
+                <td className="px-4 py-3 text-right">
+                  <div className="flex justify-end gap-1">
+                    <Link href={`/finance/salaries/${row.id}`} className="rounded-lg bg-ink-100 px-3 py-1.5 text-xs font-semibold text-ink-600">View</Link>
+                    {row.can_approve && <RowActionButton onClick={() => setApproveIds([row.id])}>Approve</RowActionButton>}
+                    {row.can_pay && <RowActionButton onClick={() => { setPayTarget(row); setBulkPay(false); }}>Pay</RowActionButton>}
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {!loading && displayed.length === 0 && (
+              <tr><td colSpan={7} className="px-4 py-8 text-center text-ink-400">No salaries for this period.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </Card>
+
+      <PaySalaryModal
+        open={!!payTarget}
+        onClose={() => { setPayTarget(null); setBulkPay(false); }}
+        salary={payTarget}
+        bulkIds={bulkPay ? selectedRows.filter((r) => r.can_pay).map((r) => r.id) : undefined}
+        onDone={load}
+      />
+      <ConfirmModal
+        open={!!approveIds}
+        onClose={() => setApproveIds(null)}
+        onConfirm={bulkApprove}
+        title="Approve salaries"
+        subtitle={`${approveIds?.length || 0} pending ${approveIds?.length === 1 ? "salary" : "salaries"}`}
+        confirmLabel="Approve"
+        loading={busy}
+      />
+    </div>
+  );
+}

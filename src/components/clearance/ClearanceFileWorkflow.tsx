@@ -10,6 +10,7 @@ import type { DetailActionItem } from "@/lib/detailActions";
 import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import { ConfirmModal } from "@/components/cash/ConfirmModal";
 import { SearchableSelect } from "@/components/SearchableSelect";
+import { formatClientName, toClientSelectOption } from "@/lib/textFormatting";
 import type {
   ClearanceFileDetail,
   ClearanceStatusCatalogItem,
@@ -691,8 +692,9 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
             onChange={(v) => wf.setEditForm((p) => ({ ...p, client: v }))}
             endpoint="/api/v1/clients/"
             minSearchLength={0}
-            mapItem={(c: { id: string; name: string }) => ({ value: c.id, label: c.name })}
-            initialOption={file.client ? { value: file.client, label: file.client_name } : null}
+            formatLabel={formatClientName}
+            mapItem={(c: { id: string; name: string }) => toClientSelectOption(c)}
+            initialOption={file.client ? { value: file.client, label: formatClientName(file.client_name) || file.client_name } : null}
           />
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium text-ink-600">File description *</span>

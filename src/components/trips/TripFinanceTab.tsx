@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
 import {
@@ -9,9 +11,35 @@ import {
   validateFormattedAmount,
   formatAmountForAPI,
 } from "@/lib/amountFormatting";
-import { Button, Card, Badge, Field, Select, TextArea, RowActionButton } from "@/components/primitives";
+import { Button, Badge, Field, Select, TextArea, RowActionButton } from "@/components/primitives";
 import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
-import type { Trip, TripPayment, TripAdditionalCharge, TransportationExpense, TruckAssignment } from "./types";
+import { DetailActions } from "@/components/DetailActions";
+import { IconCash, IconInvoice } from "@/components/icons";
+import { TripExpensesTable } from "./TripExpensesTable";
+import { TripCurrencyPanel, useTripFxState } from "./TripCurrencyPanel";
+import {
+  TripAssignmentProfitabilitySection,
+  TripCashFlowSummary,
+  TripCategoryBreakdownSection,
+  TripFuelOrdersFinanceSection,
+  TripInvoiceManagementSection,
+  TripPaymentManagementSection,
+  TripProfitSnapshot,
+  type TripInvoiceRow,
+} from "./TripFinanceDashboard";
+import {
+  TripDataTable,
+  TripDetailSection,
+  TripTableCell,
+  TripTableRow,
+} from "./TripDetailSection";
+import {
+  aggregateCashRequestsByCurrency,
+  aggregateCategoryBreakdown,
+  type CashRequestRow,
+} from "./useTripFinanceAggregates";
+import { useTripDetail } from "./TripDetailContext";
+import type { Trip, TripPayment, TripAdditionalCharge, TransportationExpense, TruckAssignment, TripFinancialSummary, FuelOrder } from "./types";
 import { chargeTypeLabel, formatDate, paymentTypeLabel } from "./formatters";
 import { money } from "./money";
 
@@ -36,38 +64,62 @@ const CURRENCIES = [
   { value: "ZMW", label: "ZMW" },
 ];
 
-function SectionCard({ title, subtitle, action, children }: {
-  title: string;
-  subtitle?: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <Card className="overflow-hidden p-0">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-ink-100 px-6 py-4">
-        <div>
-          <h2 className="text-lg font-semibold text-ink-900">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-sm text-ink-500">{subtitle}</p>}
-        </div>
-        {action}
-      </div>
-      <div className="p-6">{children}</div>
-    </Card>
-  );
-}
+const PAYMENT_COLUMNS = [
+  { key: "type", label: "Type" },
+  { key: "amount", label: "Amount", align: "right" as const },
+  { key: "date", label: "Date" },
+  { key: "method", label: "Method" },
+  { key: "reference", label: "Reference" },
+  { key: "status", label: "Status" },
+];
 
-export function TripFinanceTab({ trip, assignments }: { trip: Trip; assignments: TruckAssignment[] }) {
+const CHARGE_COLUMNS = [
+  { key: "type", label: "Type" },
+  { key: "description", label: "Description" },
+  { key: "period", label: "Period" },
+  { key: "amount", label: "Amount", align: "right" as const },
+  { key: "status", label: "Status" },
+];
+
+export function TripFinanceTab({
+  trip,
+  assignments,
+  summary,
+  summaryLoading,
+  onFinanceChanged,
+}: {
+  trip: Trip;
+  assignments: TruckAssignment[];
+  summary: TripFinancialSummary | null;
+  summaryLoading?: boolean;
+  onFinanceChanged?: () => void;
+}) {
+  const router = useRouter();
+  const { setTrip, reloadTrip } = useTripDetail();
   const canManage = usePermissions((s) => s.isOwnerOrAdmin || s.isHOD || s.isFinance);
+
+  const fx = useTripFxState(trip);
+  const fxProps = {
+    viewCurrency: fx.viewCurrency,
+    tripCurrency: fx.tripCurrency,
+    effectiveFxRates: fx.effectiveFxRates,
+  };
 
   const [payments, setPayments] = useState<TripPayment[]>([]);
   const [charges, setCharges] = useState<TripAdditionalCharge[]>([]);
   const [expenses, setExpenses] = useState<TransportationExpense[]>([]);
+  const [cashRequests, setCashRequests] = useState<CashRequestRow[]>([]);
+  const [fuelOrders, setFuelOrders] = useState<FuelOrder[]>([]);
+  const [invoices, setInvoices] = useState<TripInvoiceRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [editingPayment, setEditingPayment] = useState<TripPayment | null>(null);
   const [chargeOpen, setChargeOpen] = useState(false);
   const [cancelCharge, setCancelCharge] = useState<TripAdditionalCharge | null>(null);
   const [cancelReason, setCancelReason] = useState("");
+  const [cancelPayment, setCancelPayment] = useState<TripPayment | null>(null);
+  const [cancelSaving, setCancelSaving] = useState(false);
 
   const load = () => {
     setLoading(true);
@@ -75,144 +127,249 @@ export function TripFinanceTab({ trip, assignments }: { trip: Trip; assignments:
       api.get(`/api/v1/trip-payments/?trip=${trip.id}`).then((r) => setPayments(r.data.results ?? r.data)).catch(() => setPayments([])),
       api.get(`/api/v1/trip-additional-charges/?trip=${trip.id}`).then((r) => setCharges(r.data.results ?? r.data)).catch(() => setCharges([])),
       api.get(`/api/v1/transportation-expenses/?trip=${trip.id}`).then((r) => setExpenses(r.data.results ?? r.data)).catch(() => setExpenses([])),
+      api.get(`/api/v1/cash-requests/?trip=${trip.id}`).then((r) => setCashRequests(r.data.results ?? r.data)).catch(() => setCashRequests([])),
+      api.get(`/api/v1/fuel-orders/?trip=${trip.id}`).then((r) => setFuelOrders(r.data.results ?? r.data)).catch(() => setFuelOrders([])),
+      api.get(`/api/v1/invoices/?trip=${trip.id}`).then((r) => setInvoices(r.data.results ?? r.data)).catch(() => setInvoices([])),
     ]).finally(() => setLoading(false));
+  };
+
+  const refresh = () => {
+    load();
+    onFinanceChanged?.();
   };
 
   useEffect(() => { load(); }, [trip.id]);
 
-  const totalPayments = payments.filter((p) => p.payment_status !== "cancelled").reduce((s, p) => s + Number(p.amount), 0);
-  const totalCharges = charges.filter((c) => c.status !== "deleted").reduce((s, c) => s + Number(c.amount), 0);
-  const totalExpenses = expenses.reduce((s, e) => s + Number(e.amount_approved || e.amount_requested), 0);
+  const cashByCurrency = useMemo(() => aggregateCashRequestsByCurrency(cashRequests), [cashRequests]);
+  const categoryRows = useMemo(() => aggregateCategoryBreakdown(expenses), [expenses]);
 
   async function confirmPayment(id: string) {
     await api.post(`/api/v1/trip-payments/${id}/confirm/`);
-    load();
+    refresh();
+  }
+
+  async function cancelPaymentSubmit() {
+    if (!cancelPayment) return;
+    setCancelSaving(true);
+    try {
+      await api.delete(`/api/v1/trip-payments/${cancelPayment.id}/`);
+      setCancelPayment(null);
+      refresh();
+    } finally { setCancelSaving(false); }
   }
 
   async function cancelChargeSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!cancelCharge || !cancelReason.trim()) return;
-    await api.post(`/api/v1/trip-additional-charges/${cancelCharge.id}/cancel/`, { reason: cancelReason.trim() });
-    setCancelCharge(null);
-    setCancelReason("");
-    load();
+    setCancelSaving(true);
+    try {
+      await api.post(`/api/v1/trip-additional-charges/${cancelCharge.id}/cancel/`, { reason: cancelReason.trim() });
+      setCancelCharge(null);
+      setCancelReason("");
+      refresh();
+    } finally { setCancelSaving(false); }
   }
+
+  const paymentColumns = canManage
+    ? [...PAYMENT_COLUMNS, { key: "actions", label: "" }]
+    : PAYMENT_COLUMNS;
+
+  const chargeColumns = canManage
+    ? [...CHARGE_COLUMNS, { key: "actions", label: "" }]
+    : CHARGE_COLUMNS;
+
+  const paymentTable = (
+    <TripDataTable
+      columns={paymentColumns}
+      minWidth="720px"
+      loading={loading}
+      empty={!loading && payments.length === 0 ? undefined : undefined}
+    >
+      {payments.map((p) => (
+        <TripTableRow key={p.id}>
+          <TripTableCell className="font-medium text-ink-800">{paymentTypeLabel(p.payment_type)}</TripTableCell>
+          <TripTableCell align="right" className="font-medium text-ink-900">{money(p.amount, p.currency)}</TripTableCell>
+          <TripTableCell>{formatDate(p.payment_date)}</TripTableCell>
+          <TripTableCell className="capitalize">{p.payment_method || "—"}</TripTableCell>
+          <TripTableCell>{p.reference_number || "—"}</TripTableCell>
+          <TripTableCell><Badge value={p.payment_status} /></TripTableCell>
+          {canManage && (
+            <TripTableCell align="right">
+              <div className="flex justify-end gap-2">
+                {p.payment_status === "pending" && (
+                  <RowActionButton onClick={() => setEditingPayment(p)}>Edit</RowActionButton>
+                )}
+                {p.payment_status !== "confirmed" && p.payment_status !== "cancelled" && (
+                  <RowActionButton onClick={() => confirmPayment(p.id)}>Confirm</RowActionButton>
+                )}
+                {p.payment_status !== "confirmed" && p.payment_status !== "cancelled" && (
+                  <RowActionButton tone="error" onClick={() => setCancelPayment(p)}>Cancel</RowActionButton>
+                )}
+              </div>
+            </TripTableCell>
+          )}
+        </TripTableRow>
+      ))}
+    </TripDataTable>
+  );
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card className="p-4">
-          <div className="text-xs font-semibold uppercase tracking-wide text-ink-400">Client payments</div>
-          <div className="mt-1 text-xl font-bold text-ink-900">{money(totalPayments, trip.currency)}</div>
-        </Card>
-        <Card className="p-4">
-          <div className="text-xs font-semibold uppercase tracking-wide text-ink-400">Additional charges</div>
-          <div className="mt-1 text-xl font-bold text-ink-900">{money(totalCharges, trip.currency)}</div>
-        </Card>
-        <Card className="p-4">
-          <div className="text-xs font-semibold uppercase tracking-wide text-ink-400">Expenses</div>
-          <div className="mt-1 text-xl font-bold text-ink-900">{money(totalExpenses, trip.currency)}</div>
-        </Card>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-ink-500">Finance dashboard for trip {trip.reference}</p>
+        <DetailActions
+          primary={[
+            ...(canManage ? [{
+              id: "record-payment",
+              label: "Record payment",
+              shortLabel: "Payment",
+              onClick: () => setPaymentOpen(true),
+            }] : []),
+            {
+              id: "raise-cash",
+              label: "Raise cash request",
+              shortLabel: "Cash",
+              onClick: () => router.push(`/cash/create?type=transportation&trip=${trip.id}`),
+            },
+          ]}
+          overflow={[
+            ...(canManage ? [{
+              id: "add-charge",
+              label: "Add charge",
+              onClick: () => setChargeOpen(true),
+            }] : []),
+            {
+              id: "manage-fuel",
+              label: "Manage fuel orders",
+              onClick: () => router.push(`/trips/${trip.id}/fuel`),
+            },
+            {
+              id: "refresh",
+              label: "Refresh financial snapshot",
+              onClick: refresh,
+            },
+          ]}
+        />
       </div>
 
-      <SectionCard
-        title="Client payments"
-        subtitle="Advance, partial, final, and adjustment payments from the client."
-        action={canManage && <Button variant="ghost" onClick={() => setPaymentOpen(true)}>+ Record payment</Button>}
-      >
-        {loading ? <p className="text-sm text-ink-400">Loading…</p> : payments.length === 0 ? (
-          <p className="text-sm text-ink-400">No payments recorded yet.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-ink-200 text-left text-xs font-semibold uppercase tracking-wide text-ink-500">
-                  <th className="pb-2 pr-4">Type</th>
-                  <th className="pb-2 pr-4">Amount</th>
-                  <th className="pb-2 pr-4">Date</th>
-                  <th className="pb-2 pr-4">Method</th>
-                  <th className="pb-2 pr-4">Reference</th>
-                  <th className="pb-2 pr-4">Status</th>
-                  {canManage && <th className="pb-2" />}
-                </tr>
-              </thead>
-              <tbody>
-                {payments.map((p) => (
-                  <tr key={p.id} className="border-b border-ink-100 last:border-0">
-                    <td className="py-3 pr-4 font-medium">{paymentTypeLabel(p.payment_type)}</td>
-                    <td className="py-3 pr-4">{money(p.amount, p.currency)}</td>
-                    <td className="py-3 pr-4">{formatDate(p.payment_date)}</td>
-                    <td className="py-3 pr-4 capitalize">{p.payment_method || "—"}</td>
-                    <td className="py-3 pr-4">{p.reference_number || "—"}</td>
-                    <td className="py-3 pr-4"><Badge value={p.payment_status} /></td>
-                    {canManage && (
-                      <td className="py-3 text-right">
-                        {p.payment_status !== "confirmed" && p.payment_status !== "cancelled" && (
-                          <RowActionButton onClick={() => confirmPayment(p.id)}>Confirm</RowActionButton>
-                        )}
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </SectionCard>
+      <TripCurrencyPanel
+        trip={trip}
+        canManage={canManage}
+        fxOverrides={fx.fxOverrides}
+        setFxOverrides={fx.setFxOverrides}
+        viewCurrency={fx.viewCurrency}
+        setViewCurrency={fx.setViewCurrency}
+        fxConfigs={fx.fxConfigs}
+        tripCurrency={fx.tripCurrency}
+        storedRatesSummary={fx.storedRatesSummary}
+        onSaved={(updated) => { setTrip(updated); reloadTrip(); refresh(); }}
+      />
 
-      <SectionCard
+      <TripProfitSnapshot summary={summary} loading={summaryLoading} {...fxProps} />
+
+      <TripCashFlowSummary
+        summary={summary}
+        cashByCurrency={cashByCurrency}
+        loading={summaryLoading || loading}
+        {...fxProps}
+      />
+
+      <TripFuelOrdersFinanceSection
+        fuelOrders={fuelOrders}
+        loading={loading}
+        tripId={trip.id}
+        {...fxProps}
+      />
+
+      <TripCategoryBreakdownSection
+        rows={categoryRows}
+        loading={loading}
+        {...fxProps}
+      />
+
+      <TripAssignmentProfitabilitySection
+        summary={summary}
+        assignments={assignments}
+        tripId={trip.id}
+        loading={summaryLoading}
+        {...fxProps}
+      />
+
+      <TripPaymentManagementSection
+        summary={summary}
+        payments={payments}
+        loading={summaryLoading || loading}
+        paymentTable={payments.length > 0 ? paymentTable : null}
+        {...fxProps}
+      />
+
+      <TripInvoiceManagementSection
+        invoices={invoices}
+        loading={loading}
+        {...fxProps}
+      />
+
+      <TripDetailSection
         title="Additional charges"
-        subtitle="Detention, demurrage, border delay, storage, and other billable charges."
-        action={canManage && <Button variant="ghost" onClick={() => setChargeOpen(true)}>+ Add charge</Button>}
+        subtitle="Detention, demurrage, and other billable extras"
+        icon={<IconInvoice className="h-5 w-5" />}
+        action={
+          canManage ? (
+            <Button variant="ghost" onClick={() => setChargeOpen(true)}>+ Add charge</Button>
+          ) : undefined
+        }
+        noPadding
       >
-        {loading ? <p className="text-sm text-ink-400">Loading…</p> : charges.length === 0 ? (
-          <p className="text-sm text-ink-400">No additional charges yet.</p>
-        ) : (
-          <div className="space-y-3">
-            {charges.map((c) => (
-              <div key={c.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-ink-100 px-4 py-3">
-                <div>
-                  <div className="font-medium text-ink-900">{chargeTypeLabel(c.charge_type)} — {c.description}</div>
-                  <div className="mt-0.5 text-xs text-ink-500">
-                    {c.period_start_date && `${formatDate(c.period_start_date)} – ${formatDate(c.period_end_date)}`}
-                    {c.notes && ` · ${c.notes}`}
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-semibold">{money(c.amount, c.currency)}</span>
-                  <Badge value={c.status} />
-                  {canManage && c.status !== "deleted" && (
+        <TripDataTable
+          columns={chargeColumns}
+          minWidth="720px"
+          loading={loading}
+          empty={!loading && charges.length === 0 ? "No additional charges yet." : undefined}
+        >
+          {charges.map((c) => (
+            <TripTableRow key={c.id}>
+              <TripTableCell className="font-medium text-ink-800">{chargeTypeLabel(c.charge_type)}</TripTableCell>
+              <TripTableCell className="max-w-[240px]">
+                <span className="text-ink-800">{c.description}</span>
+                {c.notes && <span className="mt-0.5 block text-xs text-ink-500">{c.notes}</span>}
+              </TripTableCell>
+              <TripTableCell className="text-ink-600">
+                {c.period_start_date ? `${formatDate(c.period_start_date)} – ${formatDate(c.period_end_date)}` : "—"}
+              </TripTableCell>
+              <TripTableCell align="right" className="font-medium text-ink-900">{money(c.amount, c.currency)}</TripTableCell>
+              <TripTableCell><Badge value={c.status} /></TripTableCell>
+              {canManage && (
+                <TripTableCell align="right">
+                  {c.status !== "deleted" && (
                     <RowActionButton tone="error" onClick={() => setCancelCharge(c)}>Cancel</RowActionButton>
                   )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </SectionCard>
+                </TripTableCell>
+              )}
+            </TripTableRow>
+          ))}
+        </TripDataTable>
+      </TripDetailSection>
 
-      <SectionCard title="Transportation expenses" subtitle="Cash requests and operational costs linked to this trip.">
-        {loading ? <p className="text-sm text-ink-400">Loading…</p> : expenses.length === 0 ? (
-          <p className="text-sm text-ink-400">No expenses linked yet.</p>
-        ) : (
-          <div className="space-y-2">
-            {expenses.map((e) => (
-              <div key={e.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink-100 px-4 py-3 text-sm">
-                <span className="font-medium text-ink-800">{e.description || "Expense"}</span>
-                <span className="text-ink-600">{formatDate(e.incurred_at)}</span>
-                <span className="font-semibold">{money(e.amount_approved || e.amount_requested, e.currency)}</span>
-                <Badge value={e.operational_status} />
-              </div>
-            ))}
-          </div>
+      <TripDetailSection
+        title="Expenses"
+        subtitle="Track cash requests and disbursements linked to this trip"
+        icon={<IconCash className="h-5 w-5" />}
+        action={(
+          <Link href={`/cash/create?type=transportation&trip=${trip.id}`}>
+            <Button>Raise cash request</Button>
+          </Link>
         )}
-      </SectionCard>
+        noPadding
+      >
+        <TripExpensesTable expenses={expenses} assignments={assignments} loading={loading} />
+      </TripDetailSection>
 
       <PaymentModal
-        open={paymentOpen}
+        open={paymentOpen || !!editingPayment}
         trip={trip}
-        onClose={() => setPaymentOpen(false)}
-        onDone={() => { setPaymentOpen(false); load(); }}
+        payment={editingPayment}
+        onClose={() => { setPaymentOpen(false); setEditingPayment(null); }}
+        onDone={() => { setPaymentOpen(false); setEditingPayment(null); refresh(); }}
       />
 
       <ChargeModal
@@ -220,7 +377,7 @@ export function TripFinanceTab({ trip, assignments }: { trip: Trip; assignments:
         trip={trip}
         assignments={assignments}
         onClose={() => setChargeOpen(false)}
-        onDone={() => { setChargeOpen(false); load(); }}
+        onDone={() => { setChargeOpen(false); refresh(); }}
       />
 
       <Modal open={!!cancelCharge} onClose={() => setCancelCharge(null)} title="Cancel charge" tone="danger"
@@ -233,17 +390,32 @@ export function TripFinanceTab({ trip, assignments }: { trip: Trip; assignments:
           <ModalQuestion tone="danger">Cancel this charge? It will no longer appear as billable.</ModalQuestion>
           <ModalActions>
             <Button type="button" variant="ghost" onClick={() => setCancelCharge(null)}>Back</Button>
-            <Button type="submit" variant="danger">Cancel charge</Button>
+            <Button type="submit" variant="danger" loading={cancelSaving} loadingLabel="Cancelling…">Cancel charge</Button>
           </ModalActions>
         </form>
+      </Modal>
+
+      <Modal open={!!cancelPayment} onClose={() => setCancelPayment(null)} title="Cancel payment" tone="danger"
+        subtitle={cancelPayment ? `${paymentTypeLabel(cancelPayment.payment_type)} · ${money(cancelPayment.amount, cancelPayment.currency)}` : undefined}>
+        <div className="space-y-4">
+          <p className="text-sm leading-relaxed text-ink-600">
+            This payment will be removed and will no longer count toward collections on this trip.
+          </p>
+          <ModalQuestion tone="danger">Cancel this payment?</ModalQuestion>
+          <ModalActions>
+            <Button type="button" variant="ghost" onClick={() => setCancelPayment(null)}>Back</Button>
+            <Button type="button" variant="danger" loading={cancelSaving} loadingLabel="Cancelling…" onClick={cancelPaymentSubmit}>Cancel payment</Button>
+          </ModalActions>
+        </div>
       </Modal>
     </div>
   );
 }
 
-function PaymentModal({ open, trip, onClose, onDone }: {
-  open: boolean; trip: Trip; onClose: () => void; onDone: () => void;
+function PaymentModal({ open, trip, payment, onClose, onDone }: {
+  open: boolean; trip: Trip; payment?: TripPayment | null; onClose: () => void; onDone: () => void;
 }) {
+  const isEdit = !!payment;
   const [paymentType, setPaymentType] = useState("advance");
   const [currency, setCurrency] = useState(trip.currency);
   const [displayAmount, setDisplayAmount] = useState("");
@@ -256,15 +428,15 @@ function PaymentModal({ open, trip, onClose, onDone }: {
 
   useEffect(() => {
     if (!open) return;
-    setPaymentType("advance");
-    setCurrency(trip.currency);
-    setDisplayAmount("");
-    setPaymentDate(new Date().toISOString().slice(0, 10));
-    setPaymentMethod("");
-    setReferenceNumber("");
-    setNotes("");
+    setPaymentType(payment?.payment_type ?? "advance");
+    setCurrency(payment?.currency ?? trip.currency);
+    setDisplayAmount(payment ? formatAmountForDisplay(parseAmountFromDisplay(String(payment.amount)), payment.currency) : "");
+    setPaymentDate(payment?.payment_date ?? new Date().toISOString().slice(0, 10));
+    setPaymentMethod(payment?.payment_method ?? "");
+    setReferenceNumber(payment?.reference_number ?? "");
+    setNotes(payment?.notes ?? "");
     setError(null);
-  }, [open, trip.currency]);
+  }, [open, trip.currency, payment]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -272,28 +444,34 @@ function PaymentModal({ open, trip, onClose, onDone }: {
     if (!v.isValid) { setError(v.error ?? "Invalid amount."); return; }
     setSaving(true);
     setError(null);
+    const payload = {
+      trip: trip.id,
+      payment_type: paymentType,
+      amount: formatAmountForAPI(displayAmount),
+      currency,
+      payment_date: paymentDate,
+      payment_method: paymentMethod,
+      reference_number: referenceNumber,
+      notes,
+    };
     try {
-      await api.post("/api/v1/trip-payments/", {
-        trip: trip.id,
-        payment_type: paymentType,
-        amount: formatAmountForAPI(displayAmount),
-        currency,
-        payment_date: paymentDate,
-        payment_method: paymentMethod,
-        reference_number: referenceNumber,
-        notes,
-      });
+      if (isEdit && payment) {
+        await api.patch(`/api/v1/trip-payments/${payment.id}/`, payload);
+      } else {
+        await api.post("/api/v1/trip-payments/", payload);
+      }
       onDone();
-    } catch (err: any) {
-      setError(err.response?.data?.detail ?? "Couldn't record payment.");
+    } catch (err: unknown) {
+      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      setError(detail ?? (isEdit ? "Couldn't update payment." : "Couldn't record payment."));
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Record client payment"
-      subtitle={`Record money received against trip ${trip.reference}.`}>
+    <Modal open={open} onClose={onClose} title={isEdit ? "Edit client payment" : "Record client payment"}
+      subtitle={`${isEdit ? "Update" : "Record"} money received against trip ${trip.reference}.`}>
       <form onSubmit={submit} className="space-y-4">
         <Select label="Payment type *" value={paymentType} onChange={(e) => setPaymentType(e.target.value)}>
           {PAYMENT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
@@ -311,7 +489,7 @@ function PaymentModal({ open, trip, onClose, onDone }: {
         {error && <p className="text-sm text-error-600">{error}</p>}
         <div className="flex justify-end gap-3">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button type="submit" loading={saving}>Save payment</Button>
+          <Button type="submit" loading={saving}>{isEdit ? "Save changes" : "Save payment"}</Button>
         </div>
       </form>
     </Modal>
@@ -365,8 +543,9 @@ function ChargeModal({ open, trip, assignments, onClose, onDone }: {
         truck_assignment: truckAssignment || null,
       });
       onDone();
-    } catch (err: any) {
-      setError(err.response?.data?.detail ?? "Couldn't add charge.");
+    } catch (err: unknown) {
+      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      setError(detail ?? "Couldn't add charge.");
     } finally {
       setSaving(false);
     }

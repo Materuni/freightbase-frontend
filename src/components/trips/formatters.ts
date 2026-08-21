@@ -24,6 +24,20 @@ export function cargoTypeLabel(value: string | null | undefined) {
   return map[value] ?? value.replace(/_/g, " ");
 }
 
+export function expenseCategoryLabel(value: string | null | undefined) {
+  if (!value) return "—";
+  const map: Record<string, string> = {
+    fuel: "Fuel",
+    toll: "Tolls & road charges",
+    allowance: "Driver allowance",
+    maintenance: "Maintenance & repairs",
+    lodging: "Accommodation",
+    clearance: "Border & clearance",
+    misc: "Miscellaneous",
+  };
+  return map[value] ?? value.replace(/_/g, " ");
+}
+
 export function truckUnitLabel(row: {
   vehiclePlate?: string;
   vehicleLabel?: string;

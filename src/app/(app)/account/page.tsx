@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { Button, Card, Badge, Field } from "@/components/primitives";
+import { Button, Card, Badge, Field, PageLoader } from "@/components/primitives";
 import { IconUsers } from "@/components/icons";
 
 interface MeProfile {
@@ -90,14 +90,7 @@ export default function MyAccountPage() {
     } finally { setPasswordBusy(false); }
   }
 
-  if (!profile) {
-    return (
-      <div>
-        <h1 className="text-2xl font-bold text-ink-900">My account</h1>
-        <p className="mt-2 text-sm text-ink-500">Loading your profile…</p>
-      </div>
-    );
-  }
+  if (!profile) return <PageLoader />;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -126,7 +119,7 @@ export default function MyAccountPage() {
             {profileErr && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{profileErr}</p>}
             {profileMsg && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{profileMsg}</p>}
             <div className="flex justify-end">
-              <Button type="submit" disabled={profileBusy}>{profileBusy ? "Saving…" : "Save profile"}</Button>
+              <Button type="submit" loading={profileBusy} loadingLabel="Saving…">Save profile</Button>
             </div>
           </form>
         </Card>
@@ -154,6 +147,26 @@ export default function MyAccountPage() {
         </Card>
 
         <Card className="p-6">
+          <h2 className="text-lg font-semibold text-ink-900">Payroll & loans</h2>
+          <p className="mt-1 text-sm text-ink-500">Self-service views of your compensation, loans, and advances.</p>
+          <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {[
+              { href: "/account/salaries", label: "My salaries" },
+              { href: "/account/loans", label: "My loans" },
+              { href: "/account/loans/new", label: "Request a loan" },
+              { href: "/account/guarantor-loans", label: "Guarantor loans" },
+              { href: "/account/advances", label: "My advances" },
+            ].map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className="block rounded-xl border border-ink-100 px-4 py-3 text-sm font-semibold text-ink-800 hover:border-brand-200 hover:bg-brand-50/40">
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+
+        <Card className="p-6">
           <h2 className="text-lg font-semibold text-ink-900">Change password</h2>
           <p className="mt-1 text-sm text-ink-500">Use a strong password you don't use anywhere else.</p>
           <form onSubmit={changePassword} className="mt-5 space-y-4">
@@ -168,7 +181,7 @@ export default function MyAccountPage() {
             {passwordErr && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{passwordErr}</p>}
             {passwordMsg && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{passwordMsg}</p>}
             <div className="flex justify-end">
-              <Button type="submit" disabled={passwordBusy}>{passwordBusy ? "Updating…" : "Change password"}</Button>
+              <Button type="submit" loading={passwordBusy} loadingLabel="Updating…">Change password</Button>
             </div>
           </form>
         </Card>

@@ -7,6 +7,7 @@ import { fetchAllListItems } from "@/lib/fetchAllListItems";
 import { Button, Field, TextArea, Select, Card } from "@/components/primitives";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { DocumentUploadCard } from "@/components/DocumentUploadCard";
+import { formatClientName } from "@/lib/textFormatting";
 
 interface Lookup { id: string; name: string }
 interface Client extends Lookup { service_type: string }
@@ -86,7 +87,11 @@ export function CreateClearanceFileForm() {
   }, [fileType]);
 
   const clientOptions = useMemo(
-    () => clients.map((c) => ({ value: c.id, label: c.name })),
+    () => clients.map((c) => ({
+      value: c.id,
+      label: formatClientName(c.name) || c.name,
+      meta: { rawLabel: c.name },
+    })),
     [clients],
   );
 
@@ -227,6 +232,7 @@ export function CreateClearanceFileForm() {
           onChange={setClient}
           options={clientOptions}
           loadingOptions={clientsLoading}
+          formatLabel={formatClientName}
           placeholder="Search and select client"
           emptyHint="No clearance clients found"
           error={errors.client}

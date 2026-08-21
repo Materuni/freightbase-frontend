@@ -134,6 +134,52 @@ button:disabled,
 .navy-gradient { background: linear-gradient(135deg, var(--color-navy-500), var(--color-navy-700)); }
 .accent-gradient { background: linear-gradient(135deg, var(--color-accent-400), var(--color-accent-600)); }
 
+.page-loader-mark {
+  display: block;
+  width: 7.5rem;
+  height: 3rem;
+  overflow: visible;
+}
+.page-loader-hull {
+  fill: var(--color-brand-600);
+}
+.page-loader-rib {
+  stroke: var(--color-brand-400);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.page-loader-door rect {
+  fill: var(--color-ink-100);
+  stroke: var(--color-ink-300);
+  stroke-width: 1.4;
+}
+.page-loader-door line {
+  stroke: var(--color-ink-300);
+  stroke-width: 1.4;
+}
+.page-loader-door-left {
+  transform-origin: 88px 48px;
+  animation: page-loader-door-left 2.4s ease-in-out infinite;
+}
+.page-loader-door-right {
+  transform-origin: 152px 48px;
+  animation: page-loader-door-right 2.4s ease-in-out infinite;
+}
+@keyframes page-loader-door-left {
+  0%, 12%, 100% { transform: rotate(0deg); }
+  42%, 58% { transform: rotate(-68deg); }
+}
+@keyframes page-loader-door-right {
+  0%, 12%, 100% { transform: rotate(0deg); }
+  42%, 58% { transform: rotate(68deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-loader-door-left,
+  .page-loader-door-right {
+    animation: none;
+  }
+}
+
 .text-gradient {
   background: linear-gradient(120deg, var(--color-brand-400), var(--color-accent-400));
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;

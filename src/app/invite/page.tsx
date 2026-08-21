@@ -131,8 +131,8 @@ function InviteAcceptForm() {
           </>
         )}
         {err && <p className="text-sm text-red-600">{err}</p>}
-        <Button type="submit" disabled={busy} className="w-full">
-          {busy ? "Joining…" : preview.needs_account ? "Create account and join" : "Join workspace"}
+        <Button type="submit" loading={busy} loadingLabel="Joining…" className="w-full">
+          {preview.needs_account ? "Create account and join" : "Join workspace"}
         </Button>
       </form>
     </AuthSplitShell>

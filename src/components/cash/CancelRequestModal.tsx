@@ -5,6 +5,7 @@ import { Button, TextArea } from "@/components/primitives";
 import { Modal, ModalActions } from "@/components/Modal";
 import { ConfirmModal } from "@/components/cash/ConfirmModal";
 import type { CashRequest } from "@/components/cash/types";
+import { formatCashCategoryLabel } from "@/lib/textFormatting";
 
 export function CancelRequestModal({
   open,
@@ -87,7 +88,7 @@ export function CancelRequestModal({
         variant="danger"
         loading={saving}
       >
-        <p>{request.category_name ?? request.request_number} will be withdrawn. You can submit a new request later if needed.</p>
+        <p>{formatCashCategoryLabel(request.category_name) || request.request_number} will be withdrawn. You can submit a new request later if needed.</p>
         {reason && <p className="mt-3 rounded-lg bg-ink-50 px-3 py-2 text-ink-700">{reason}</p>}
         {error && <p className="mt-3 rounded-lg bg-error-50 px-3 py-2 text-error-700">{error}</p>}
       </ConfirmModal>

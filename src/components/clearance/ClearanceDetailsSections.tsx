@@ -12,6 +12,7 @@ import {
   personLabel,
   titleCase,
 } from "./format";
+import { formatClientName } from "@/lib/textFormatting";
 
 function Section({ title, subtitle, icon, children }: { title: string; subtitle?: string; icon?: ReactNode; children: ReactNode }) {
   return (
@@ -161,7 +162,7 @@ export function ClearanceFileDetailSections({
               <div className="grid grid-cols-1 gap-4 py-3 sm:grid-cols-[2fr_1fr_1fr]">
                 <div>
                   <dt className="text-sm text-ink-500">Client</dt>
-                  <dd className="mt-1 break-words text-sm font-medium text-ink-900">{titleCase(file.client_name) || "—"}</dd>
+                  <dd className="mt-1 break-words text-sm font-medium text-ink-900">{formatClientName(file.client_name) || "—"}</dd>
                 </div>
                 <div>
                   <dt className="text-sm text-ink-500">CT</dt>
@@ -175,7 +176,7 @@ export function ClearanceFileDetailSections({
               {file.sub_client ? (
                 <div className="py-3">
                   <dt className="text-sm text-ink-500">Client reference</dt>
-                  <dd className="mt-1 break-words text-sm font-medium text-ink-900">{titleCase(file.sub_client)}</dd>
+                  <dd className="mt-1 break-words text-sm font-medium text-ink-900">{formatClientName(file.sub_client)}</dd>
                 </div>
               ) : null}
               {file.other_reference ? (

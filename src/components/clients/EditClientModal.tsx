@@ -6,6 +6,7 @@ import { ClientForm } from "./ClientForm";
 import type { Client, ClientFormValues } from "./types";
 import { emptyClientForm } from "./types";
 import { clientToForm, formToPayload, validateClientForm } from "./serviceType";
+import { formatClientName } from "@/lib/textFormatting";
 
 function parseApiError(err: unknown): Record<string, string> | string {
   const d = (err as { response?: { data?: unknown } }).response?.data;
@@ -70,7 +71,7 @@ export function EditClientModal({
 
   return (
     <Modal open={open} onClose={onClose} title="Edit client"
-      subtitle={client ? `Update contact and billing details for ${client.name}.` : undefined} size="lg">
+      subtitle={client ? `Update contact and billing details for ${formatClientName(client.name) || client.name}.` : undefined} size="lg">
       {banner && <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{banner}</p>}
       <ClientForm
         values={values}

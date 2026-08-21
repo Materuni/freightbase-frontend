@@ -4,6 +4,7 @@ import { ResourcePage } from "@/components/ResourcePage";
 import { FeatureAnalytics } from "@/components/FeatureAnalytics";
 import { useAnalytics } from "@/lib/useAnalytics";
 import { IconInvoice } from "@/components/icons";
+import { formatClientName } from "@/lib/textFormatting";
 
 export default function Invoices() {
   const { data, loading } = useAnalytics();
@@ -11,6 +12,7 @@ export default function Invoices() {
   return (
     <ResourcePage
       title="Invoices" subtitle="Client billing & receivables" endpoint="/api/v1/invoices/"
+      createLabel="Create invoice"
       icon={<IconInvoice className="h-5 w-5" />}
       analytics={
         <FeatureAnalytics
@@ -36,7 +38,7 @@ export default function Invoices() {
         { key: "invoice_number", label: "Invoice #", render: (r) => (
           <Link href={`/invoices/${r.id}`} className="font-semibold text-brand-600 hover:text-brand-700">{r.invoice_number}</Link>
         ) },
-        { key: "client_name", label: "Client" },
+        { key: "client_name", label: "Client", render: (r) => formatClientName(r.client_name) || r.client_name || "—" },
         { key: "invoice_type", label: "Type", badge: true },
         { key: "total_amount", label: "Total", money: true },
         { key: "outstanding_amount", label: "Outstanding", money: true },
@@ -44,7 +46,7 @@ export default function Invoices() {
       ]}
       formFields={[
         { name: "invoice_number", label: "Invoice number", required: true },
-        { name: "client", label: "Client", type: "select", required: true, optionsFrom: { endpoint: "/api/v1/clients/", labelKey: "name" } },
+        { name: "client", label: "Client", type: "select", required: true, optionsFrom: { endpoint: "/api/v1/clients/", labelKey: "name", formatLabel: formatClientName } },
         { name: "invoice_type", label: "Type", type: "select", options: [
           { value: "clearance", label: "Clearance" }, { value: "transport", label: "Transport" }, { value: "other", label: "Other" }] },
         { name: "invoice_date", label: "Invoice date", type: "date", required: true },

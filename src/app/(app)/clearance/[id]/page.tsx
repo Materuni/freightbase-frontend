@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { Badge, Spinner } from "@/components/primitives";
+import { Badge, PageLoader } from "@/components/primitives";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import {
   useClearanceFileWorkflow,
@@ -13,7 +13,7 @@ import {
 import { ClearanceFileDetailSections } from "@/components/clearance/ClearanceDetailsSections";
 import { ClearanceExpensesSection } from "@/components/clearance/ClearanceExpenses";
 import type { ClearanceFileDetail } from "@/components/clearance/types";
-import { titleCase } from "@/components/clearance/format";
+import { formatClientName } from "@/lib/textFormatting";
 
 export default function ClearanceFileDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -40,13 +40,7 @@ export default function ClearanceFileDetailPage() {
     load()?.finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <Spinner className="h-8 w-8 text-brand-500" />
-      </div>
-    );
-  }
+  if (loading) return <PageLoader />;
 
   if (!file) {
     return (
@@ -88,7 +82,7 @@ function ClearanceFileDetailContent({
             <Badge value={file.file_status} />
           </div>
           {file.client_name && (
-            <p className="mt-1 text-sm text-ink-500">{titleCase(file.client_name)}</p>
+            <p className="mt-1 text-sm text-ink-500">{formatClientName(file.client_name)}</p>
           )}
         </div>
         <ClearanceFileActionBar wf={wf} />

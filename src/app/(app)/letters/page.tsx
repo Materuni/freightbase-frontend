@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
-import { Button, Card, Badge, Field, Select } from "@/components/primitives";
+import { Button, Card, Badge, Field, Select, TableSkeletonRows } from "@/components/primitives";
 import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import { FeatureAnalytics } from "@/components/FeatureAnalytics";
 import { useAnalytics } from "@/lib/useAnalytics";
@@ -19,6 +19,7 @@ interface Lookup { id: string; name: string }
 export default function Letters() {
   const searchParams = useSearchParams();
   const [items, setItems] = useState<Letter[]>([]);
+  const [loading, setLoading] = useState(true);
   const [orgs, setOrgs] = useState<Lookup[]>([]);
   const [categories, setCategories] = useState<Lookup[]>([]);
   const [open, setOpen] = useState(false);
@@ -49,7 +50,11 @@ export default function Letters() {
     return qs ? `/api/v1/letters/?${qs}` : "/api/v1/letters/";
   }, [search, statusFilter]);
 
-  const load = () => api.get(listEndpoint).then((r) => setItems(r.data.results ?? r.data)).catch(() => {});
+  const load = () =>
+    api.get(listEndpoint)
+      .then((r) => setItems(r.data.results ?? r.data))
+      .catch(() => setItems([]))
+      .finally(() => setLoading(false));
   useEffect(() => { load(); }, [listEndpoint]);
   useEffect(() => {
     api.get("/api/v1/letter-organizations/").then((r) => setOrgs(r.data.results ?? r.data)).catch(() => {});
@@ -76,11 +81,12 @@ export default function Letters() {
   }
 
   async function reject(e: React.FormEvent) {
-    e.preventDefault(); setActionErr(null);
+    e.preventDefault(); setSaving(true); setActionErr(null);
     try {
       await api.post(`/api/v1/letters/${rejectRow!.id}/reject/`, { reason: rejectReason });
       setRejectRow(null); setRejectReason(""); load();
     } catch (e: any) { setActionErr(e.response?.data?.detail ?? "Couldn't reject."); }
+    finally { setSaving(false); }
   }
 
   return (
@@ -141,10 +147,11 @@ export default function Letters() {
               </tr>
             </thead>
             <tbody>
-              {items.length === 0 && (
+              {loading && <TableSkeletonRows columns={6} />}
+              {!loading && items.length === 0 && (
                 <tr><td colSpan={6} className="px-5 py-10 text-center text-ink-400">No letters yet.</td></tr>
               )}
-              {items.map((l) => (
+              {!loading && items.map((l) => (
                 <tr key={l.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
                   <td className="px-5 py-3.5">
                     <Link href={`/letters/${l.id}`} className="font-semibold text-brand-600 hover:text-brand-700">{l.reference_number}</Link>
@@ -202,7 +209,7 @@ export default function Letters() {
           {err && <p className="text-sm text-red-600">{err}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Create draft"}</Button>
+            <Button type="submit" loading={saving} loadingLabel="Saving…">Create draft</Button>
           </div>
         </form>
       </Modal>
@@ -218,7 +225,7 @@ export default function Letters() {
           <ModalQuestion tone="danger">Reject this letter?</ModalQuestion>
           <ModalActions>
             <Button type="button" variant="ghost" onClick={() => setRejectRow(null)}>Cancel</Button>
-            <Button type="submit" variant="danger">Reject letter</Button>
+            <Button type="submit" variant="danger" loading={saving} loadingLabel="Rejecting…">Reject letter</Button>
           </ModalActions>
         </form>
       </Modal>

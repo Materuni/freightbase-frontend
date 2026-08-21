@@ -8,9 +8,10 @@ import { api } from "@/lib/api";
 import { workspaceUrlFromDomain, apexUrl } from "@/lib/tenant";
 import { toggleTheme } from "@/lib/theme";
 import { Avatar } from "@/components/primitives";
+import { RouteProgress } from "@/components/RouteProgress";
 import {
   IconGrid, IconUsers, IconTruck, IconFile, IconInvoice, IconFuel,
-  IconSearch, IconBell, IconSun, IconMoon, IconChevronDown, IconCheck, IconCard, IconShield, IconCash, IconMail, IconReport, IconBuilding,
+  IconSearch, IconBell, IconSun, IconMoon, IconChevronDown, IconCheck, IconCard, IconShield, IconCash, IconMail, IconReport, IconBuilding, IconLayers,
 } from "@/components/icons";
 
 type Perm = ReturnType<typeof usePermissions.getState>;
@@ -62,7 +63,6 @@ const NAV: NavEntry[] = [
     { href: "/cash", label: "All Requests" },
     { href: "/cash/create", label: "Create Request" },
     { href: "/cash/deposits", label: "Container Deposits" },
-    { href: "/cash/lookups", label: "Settings" },
     { href: "/cash/insights", label: "Insights" },
   ] },
   { label: "Bond Management", Icon: IconShield, subItems: [
@@ -87,7 +87,12 @@ const NAV: NavEntry[] = [
   ] },
   { label: "Finance Management", Icon: IconInvoice, subItems: [
     { href: "/invoices", label: "Invoices" },
-    { href: "/invoices?action=create", label: "Create Invoice" },
+    { href: "/finance/salaries", label: "Salaries" },
+    { href: "/finance/projected-eom", label: "Projected EOM" },
+    { href: "/finance/loans", label: "Loans" },
+    { href: "/finance/advances", label: "Advances" },
+    { href: "/finance/fines", label: "Staff fines" },
+    { href: "/finance/payroll-profiles", label: "Payroll profiles" },
   ] },
   { href: "/reports", label: "Reports", Icon: IconReport },
 ];
@@ -97,6 +102,7 @@ const NAV_TEAM: NavEntry[] = [
     { href: "/team/departments", label: "Departments" },
     { href: "/team/bulk", label: "Bulk updates" },
   ] },
+  { href: "/settings", label: "Cash settings", Icon: IconLayers },
   { href: "/billing", label: "Billing", Icon: IconCard },
 ];
 
@@ -111,12 +117,20 @@ const ROUTE_KEYWORDS: Record<string, string> = {
   cash: "/cash", deposit: "/cash/deposits", deposits: "/cash/deposits", container: "/cash/deposits",
   letter: "/letters", letters: "/letters", correspondence: "/letters",
   report: "/reports", reports: "/reports", export: "/reports", csv: "/reports",
-  invoice: "/invoices", invoices: "/invoices", finance: "/invoices",
+  invoice: "/invoices", invoices: "/invoices", finance: "/finance/salaries",
+  salary: "/finance/salaries", salaries: "/finance/salaries", payroll: "/finance/salaries",
+  loan: "/finance/loans", loans: "/finance/loans",
+  advance: "/finance/advances", advances: "/finance/advances",
+  fine: "/finance/fines", fines: "/finance/fines",
+  eom: "/finance/projected-eom", "end of month": "/finance/projected-eom",
+  "payroll profile": "/finance/payroll-profiles",
   fuel: "/fuel",
   team: "/team", staff: "/team", users: "/team",
   department: "/team/departments", departments: "/team/departments",
   "bulk update": "/team/bulk",
   billing: "/billing", plan: "/billing", subscription: "/billing", upgrade: "/billing",
+  settings: "/settings", "cash settings": "/settings",
+  category: "/settings", categories: "/settings",
 };
 
 interface Workspace { tenant_id: string; tenant_name: string; domain: string; role: string; code: string; is_current: boolean; }
@@ -474,6 +488,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
                     My account
                   </Link>
+                  <Link href="/account/salaries" onClick={() => setUserMenuOpen(false)}
+                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
+                    My salaries
+                  </Link>
+                  <Link href="/account/loans" onClick={() => setUserMenuOpen(false)}
+                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
+                    My loans
+                  </Link>
+                  <Link href="/account/guarantor-loans" onClick={() => setUserMenuOpen(false)}
+                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
+                    Guarantor loans
+                  </Link>
+                  <Link href="/account/advances" onClick={() => setUserMenuOpen(false)}
+                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
+                    My advances
+                  </Link>
                   <div className="my-1 h-px bg-ink-100" />
 
                   <div className="px-3 pb-1.5 pt-2 text-[11px] font-bold uppercase tracking-wider text-ink-400">Your workspaces</div>
@@ -510,7 +540,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-8">{children}</main>
+        <main className="relative flex-1 overflow-y-auto p-4 sm:p-8">
+          {children}
+          <RouteProgress />
+        </main>
       </div>
     </div>
   );

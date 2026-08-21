@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { Button, Card, Badge, Field, Select } from "@/components/primitives";
+import { Button, Card, Badge, Field, Select, TableSkeletonRows } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { DetailTabs } from "@/components/DetailTabs";
 import { IconBuilding } from "@/components/icons";
@@ -33,7 +33,7 @@ export default function DepartmentsPage() {
 }
 
 function DepartmentsTab() {
-  const { items, reload } = useList<Department>("/api/v1/departments/");
+  const { items, loading, reload } = useList<Department>("/api/v1/departments/");
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<Department | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -68,10 +68,11 @@ function DepartmentsTab() {
               </tr>
             </thead>
             <tbody>
-              {items.length === 0 && (
+              {loading && <TableSkeletonRows columns={5} />}
+              {!loading && items.length === 0 && (
                 <tr><td colSpan={5} className="px-4 py-10 text-center text-ink-400">No departments yet.</td></tr>
               )}
-              {items.map((d) => (
+              {!loading && items.map((d) => (
                 <tr key={d.id} className="border-b border-ink-100 last:border-0">
                   <td className="px-4 py-3 font-semibold text-ink-900">{d.name}</td>
                   <td className="px-4 py-3 font-mono text-xs text-ink-600">{d.code}</td>
@@ -140,7 +141,7 @@ function DepartmentModal({ open, initial, onClose, onSaved }: {
         {err && <p className="text-sm text-red-600">{err}</p>}
         <div className="flex justify-end gap-3 pt-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
+          <Button type="submit" loading={busy} loadingLabel="Saving…">Save</Button>
         </div>
       </form>
     </Modal>
@@ -149,7 +150,7 @@ function DepartmentModal({ open, initial, onClose, onSaved }: {
 
 function JobCategoriesTab() {
   const { items: departments } = useList<Department>("/api/v1/departments/");
-  const { items, reload } = useList<JobCategory>("/api/v1/job-categories/");
+  const { items, loading, reload } = useList<JobCategory>("/api/v1/job-categories/");
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<JobCategory | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -187,10 +188,11 @@ function JobCategoriesTab() {
               </tr>
             </thead>
             <tbody>
-              {items.length === 0 && (
+              {loading && <TableSkeletonRows columns={5} />}
+              {!loading && items.length === 0 && (
                 <tr><td colSpan={5} className="px-4 py-10 text-center text-ink-400">No job categories yet.</td></tr>
               )}
-              {items.map((j) => (
+              {!loading && items.map((j) => (
                 <tr key={j.id} className="border-b border-ink-100 last:border-0">
                   <td className="px-4 py-3 font-semibold text-ink-900">{j.name}</td>
                   <td className="px-4 py-3 text-ink-700">{j.department_name}</td>
@@ -273,7 +275,7 @@ function JobCategoryModal({ open, initial, departments, onClose, onSaved }: {
         {err && <p className="text-sm text-red-600">{err}</p>}
         <div className="flex justify-end gap-3 pt-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
+          <Button type="submit" loading={busy} loadingLabel="Saving…">Save</Button>
         </div>
       </form>
     </Modal>

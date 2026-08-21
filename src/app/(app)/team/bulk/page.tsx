@@ -98,7 +98,7 @@ export default function BulkUpdatesPage() {
         {ok && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{ok}</p>}
         <div className="flex items-center justify-between">
           <p className="text-sm text-ink-500">{selected.size} selected</p>
-          <Button onClick={apply} disabled={busy}>{busy ? "Applying…" : "Apply bulk update"}</Button>
+          <Button onClick={apply} loading={busy} loadingLabel="Applying…">Apply bulk update</Button>
         </div>
       </Card>
 

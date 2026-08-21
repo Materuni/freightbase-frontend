@@ -21,7 +21,7 @@ Reference material: `Thosmamis_to_Freightbase_Frontend_Analysis.docx` and `Freig
 
 Module **1 (Accounts, Branches & Team/Role UI)** is converted to the full six-file structure — `prd.md`, `architecture.md`, `design.md`, `phases.md`, `rules.md`, `memory.md` — in `modules/01-accounts-branches/`. It's the single worked example, for the same reason the backend picked it first: every other module's frontend work (branch pickers, role-gated buttons, a real team/user management screen) is blocked on it. Unlike the backend track (two developers, two worked examples), the frontend track starts with one developer, so one fully-scaffolded module is the realistic starting point — scaffold the next one (Cash Management is the natural second pick, mirroring the backend's own sequencing) once Module 1 clears its phase gate.
 
-The remaining 12 modules are flat files (`modules/NN-name.md`) pending just-in-time scaffolding, exactly per `RULES.md` §2 — don't start implementation code against a flat file without scaffolding and re-verifying it first.
+The remaining modules are flat files (`modules/NN-name.md`) pending just-in-time scaffolding, except Module 5 which was scaffolded for this pass — don't start implementation code against a flat file without scaffolding and re-verifying it first.
 
 **Verification note.** Findings in this folder come from a direct read of both frontends' routing (`App.tsx` in Thosmamis, the `app/(app)/` route tree in Freightbase), every `pages/` and `app/(app)/` file's line count and imports, the shared component/service layers (`ResourcePage.tsx`, `useList.ts`, `lib/api.ts`, `lib/auth.ts` in Freightbase; `hooks/usePermissions.ts`, `contexts/PermissionStore.ts`, `services/*.ts` in Thosmamis), and spot-checks of representative pages per module (list, detail, and the richest action flow — e.g. Cash's approve/reject/record-payment modal). Last verified against live code: **2026-08-09**.
 
@@ -55,7 +55,7 @@ The remaining 12 modules are flat files (`modules/NN-name.md`) pending just-in-t
 | 2 | Directory (Clients) UI | 🟡 Partial, thin | _unassigned_ | [modules/02-directory-clients.md](modules/02-directory-clients.md) |
 | 3 | Operations (Clearance) UI | 🟡 Partial, thin | _unassigned_ | [modules/03-operations-clearance.md](modules/03-operations-clearance.md) |
 | 4 | Fleet (Transportation) UI | 🔴 Thin — 1/19 Thosmamis screens ported | _unassigned_ | [modules/04-fleet-transportation.md](modules/04-fleet-transportation.md) |
-| 5 | Finance (Payroll) UI | 🔴 Not started | _unassigned_ | [modules/05-finance-payroll.md](modules/05-finance-payroll.md) |
+| 5 | Finance (Payroll) UI | 🟢 Phases A–B done (2026-08-20) — salaries, projected EOM, loans/fines/advances/profiles, account self-service; leave-request UI and invoice aging remain out | _unassigned_ | [modules/05-finance-payroll/](modules/05-finance-payroll/phases.md) |
 | 6 | Fuel Management UI | 🔴 Thin — 1/10 Thosmamis screens ported | _unassigned_ | [modules/06-fuel-management.md](modules/06-fuel-management.md) |
 | 7 | Bond UI | 🟡 Partial, thin | _unassigned_ | [modules/07-bond.md](modules/07-bond.md) |
 | 8 | Cash Management UI | 🟡 Redesigned (2026-08-12) — bulk-pay, level-aware approve/reject, pay w/ live affordability check, cancel-payment all built against the real backend API; insights dashboard still missing; **not yet verified in a live browser** (sandbox couldn't run `next build`) | _unassigned_ | [modules/08-cash-management.md](modules/08-cash-management.md) |
@@ -85,6 +85,6 @@ The remaining 12 modules are flat files (`modules/NN-name.md`) pending just-in-t
 
 **Phase 2 — Core operational parity:** Directory (Clients) — including the Client 360 page, sequenced against backend Module 2's aggregation endpoint — Operations (Clearance), Fleet (Transportation), Fuel Management, Documents, Reports & Analytics. Notifications' dedicated inbox/preferences page belongs here too; the dropdown is a stopgap, not the real feature.
 
-**Phase 3 — The two big lifts:** Finance/Payroll and Inventory UIs — both need their backend counterparts built first (backend tracker: both 🔴 not started), so there's little to build against yet. Use this time to firm up shared primitives (Phase 0's detail-tab shell, bulk-select table) so these two land faster once their APIs exist.
+**Phase 3 — The two big lifts:** Finance/Payroll UI is done through salaries/EOM/loans/profiles (2026-08-20); Inventory UI still needs its backend counterpart. Use this time to firm up shared primitives so Inventory lands faster once its API exists.
 
 **Ongoing:** Keep this program's phase order loosely synced with the backend tracker's — a frontend phase for a module whose backend phase hasn't landed is either dead work or has to fake its data layer, neither of which is worth it. Check `../../../Backend/freightbase-backend/docs/gap-closure/README.md`'s master tracker before starting each phase.

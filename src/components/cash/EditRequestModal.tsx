@@ -8,6 +8,8 @@ import { Button, Field, Select, TextArea } from "@/components/primitives";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import type { CashRequest } from "@/components/cash/types";
 import { formatAmountForAPI, formatAmountForDisplay, maskAmountInput } from "@/lib/amountFormatting";
+import { formatCashCategoryLabel, formatClientName } from "@/lib/textFormatting";
+import { usePermissions } from "@/lib/permissions";
 
 interface Lookup { id: string; name: string }
 
@@ -23,8 +25,9 @@ export function EditRequestModal({
   onDone: () => void;
 }) {
   const email = useAuth((s) => s.email);
-  const { items: categories } = useList<Lookup>("/api/v1/cash-categories/");
-  const { items: providers } = useList<Lookup>("/api/v1/cash-service-providers/");
+  const canManageLookups = usePermissions((s) => s.isOwnerOrHOD);
+  const { items: categories, reload: reloadCategories } = useList<Lookup>("/api/v1/cash-categories/");
+  const { items: providers, reload: reloadProviders } = useList<Lookup>("/api/v1/cash-service-providers/");
 
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
@@ -95,25 +98,59 @@ export function EditRequestModal({
         {request.is_file_request && (
           <SearchableSelect label="Clearance file" value={clearanceFile} onChange={setClearanceFile}
             endpoint="/api/v1/clearance-files/"
-            mapItem={(f: any) => ({ value: f.id, label: f.file_number, description: f.client_name })} />
+            mapItem={(f: any) => {
+              const client = formatClientName(f.client_name) || f.client_name;
+              return {
+                value: f.id,
+                label: client ? `${f.file_number} · ${client}` : f.file_number,
+                description: client,
+              };
+            }} />
         )}
         {request.is_transportation_request && (
           <>
             <SearchableSelect label="Trip" value={trip} onChange={setTrip} endpoint="/api/v1/trips/"
-              mapItem={(t: any) => ({ value: t.id, label: t.reference })} />
+              mapItem={(t: any) => {
+                const client = formatClientName(t.client_name) || t.client_name;
+                return {
+                  value: t.id,
+                  label: client ? `${t.reference} · ${client}` : t.reference,
+                };
+              }} />
             <SearchableSelect label="Vehicle (optional)" value={vehicle} onChange={setVehicle} endpoint="/api/v1/vehicles/"
               mapItem={(v: any) => ({ value: v.id, label: `${v.name} (${v.plate_number})` })} />
           </>
         )}
         <div className="grid grid-cols-2 gap-3">
-          <Select label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="">—</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </Select>
-          <Select label="Service provider" value={serviceProvider} onChange={(e) => setServiceProvider(e.target.value)}>
-            <option value="">—</option>
-            {providers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </Select>
+          <SearchableSelect
+            label="Category"
+            placeholder={canManageLookups ? "Search or type to add a category…" : "Search and select a category…"}
+            value={category}
+            onChange={setCategory}
+            options={categories.map((c) => ({
+              value: c.id,
+              label: formatCashCategoryLabel(c.name) || c.name,
+            }))}
+            emptyHint="No categories match your search."
+            onCreate={canManageLookups ? async (name) => {
+              const { data } = await api.post("/api/v1/cash-categories/", { name });
+              await reloadCategories();
+              return { value: data.id, label: formatCashCategoryLabel(data.name) || data.name };
+            } : undefined}
+          />
+          <SearchableSelect
+            label="Service provider"
+            placeholder={canManageLookups ? "Search or type to add a provider…" : "Search and select a provider…"}
+            value={serviceProvider}
+            onChange={setServiceProvider}
+            options={providers.map((p) => ({ value: p.id, label: p.name }))}
+            emptyHint="No providers match your search."
+            onCreate={canManageLookups ? async (name) => {
+              const { data } = await api.post("/api/v1/cash-service-providers/", { name });
+              await reloadProviders();
+              return { value: data.id, label: data.name };
+            } : undefined}
+          />
         </div>
         <TextArea label="Description" value={description} onChange={(e) => setDescription(e.target.value)} required rows={3} />
         <div className="grid grid-cols-3 gap-3">

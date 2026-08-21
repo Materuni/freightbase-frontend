@@ -37,7 +37,7 @@ function presetHint(c: Pick<CashConfig, "approval_levels" | "first_level_approve
     return "Single step: any Head of Department can approve.";
   }
   if (c.approval_levels === 2 && c.first_level_approver_role === "hod" && c.second_level_approver_role === "finance") {
-    return "Thosmamis shape: any HOD first, Head of Finance last. Only Finance can reject after full approval, and only configured payers can reverse a payment.";
+    return "Two levels: any Head of Department first, Head of Finance last. Only Finance can reject after full approval, and only configured payers can reverse a payment.";
   }
   if (c.approval_levels === 2 && c.first_level_approver_role === "hod" && c.second_level_approver_role === "hod") {
     return "Two steps, any Head of Department at both.";

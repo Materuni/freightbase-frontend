@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { Button, Card, Field } from "@/components/primitives";
+import { Button, Card, Field, PageLoader } from "@/components/primitives";
 
 interface WorkflowType { id: string; name: string; description: string }
 interface Stage { id: string; name: string; order: number; sla_hours: number | null }
@@ -14,6 +14,7 @@ export default function WorkflowTypeDetail() {
   const [stages, setStages] = useState<Stage[]>([]);
   const [form, setForm] = useState({ name: "", order: "", sla_hours: "" });
   const [err, setErr] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const load = () => {
     api.get(`/api/v1/clearance-workflow-types/${id}/`).then((r) => { setWt(r.data); setStages(r.data.stages ?? []); }).catch(() => {});
@@ -21,14 +22,14 @@ export default function WorkflowTypeDetail() {
   useEffect(() => { if (id) load(); }, [id]);
 
   async function addStage(e: React.FormEvent) {
-    e.preventDefault(); setErr(null);
+    e.preventDefault(); setErr(null); setSaving(true);
     try {
       await api.post("/api/v1/clearance-stages/", { workflow_type: id, name: form.name, order: form.order || stages.length, sla_hours: form.sla_hours || null });
       setForm({ name: "", order: "", sla_hours: "" });
       load();
     } catch (e: any) {
       setErr(e.response?.data?.detail ?? "Couldn't add stage.");
-    }
+    } finally { setSaving(false); }
   }
 
   async function removeStage(stageId: string) {
@@ -36,7 +37,7 @@ export default function WorkflowTypeDetail() {
     load();
   }
 
-  if (!wt) return <div className="text-sm text-ink-400">Loading…</div>;
+  if (!wt) return <PageLoader />;
 
   return (
     <div>
@@ -65,7 +66,7 @@ export default function WorkflowTypeDetail() {
           <Field label="" placeholder="Stage name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="col-span-2" />
           <Field label="" type="number" placeholder="Order" value={form.order} onChange={(e) => setForm({ ...form, order: e.target.value })} />
           <Field label="" type="number" placeholder="SLA hours" value={form.sla_hours} onChange={(e) => setForm({ ...form, sla_hours: e.target.value })} />
-          <Button type="submit" className="col-span-4">Add stage</Button>
+          <Button type="submit" loading={saving} className="col-span-4">Add stage</Button>
         </form>
         {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
       </Card>

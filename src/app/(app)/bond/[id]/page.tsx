@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { Button, Card, Badge, Field } from "@/components/primitives";
+import { Button, Card, Badge, Field, PageLoader } from "@/components/primitives";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import { IconShield, IconArrowRight } from "@/components/icons";
+import { formatClientName } from "@/lib/textFormatting";
 
 interface InBondFile {
   id: string; reference_number: string; client_name: string; bl_number: string;
@@ -26,6 +27,7 @@ export default function InBondFileDetail() {
   const [newExt, setNewExt] = useState({ extension_number: "", period_start: "", period_end: "" });
   const [newExbond, setNewExbond] = useState({ pad_number: "", number_of_units: "", released_date: "" });
   const [err, setErr] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const load = () => {
     api.get(`/api/v1/in-bond-files/${id}/`).then((r) => setFile(r.data)).catch(() => {});
@@ -36,11 +38,12 @@ export default function InBondFileDetail() {
   useEffect(() => { if (id) load(); }, [id]);
 
   async function addChassis(e: React.FormEvent) {
-    e.preventDefault(); setErr(null);
+    e.preventDefault(); setErr(null); setSaving(true);
     try {
       await api.post("/api/v1/chassis-units/", { inbond_file: id, chassis_number: newChassis });
       setNewChassis(""); load();
     } catch (e: any) { setErr(e.response?.data?.detail ?? "Couldn't add chassis unit."); }
+    finally { setSaving(false); }
   }
 
   async function chassisAction(c: Chassis, action: "release" | "exit") {
@@ -50,11 +53,12 @@ export default function InBondFileDetail() {
   }
 
   async function addExtension(e: React.FormEvent) {
-    e.preventDefault(); setErr(null);
+    e.preventDefault(); setErr(null); setSaving(true);
     try {
       await api.post("/api/v1/bond-extensions/", { inbond_file: id, ...newExt });
       setNewExt({ extension_number: "", period_start: "", period_end: "" }); load();
     } catch (e: any) { setErr(e.response?.data?.detail ?? "Couldn't add extension."); }
+    finally { setSaving(false); }
   }
 
   async function extensionAction(ext: Extension, action: "approve" | "reject") {
@@ -64,14 +68,15 @@ export default function InBondFileDetail() {
   }
 
   async function addExbond(e: React.FormEvent) {
-    e.preventDefault(); setErr(null);
+    e.preventDefault(); setErr(null); setSaving(true);
     try {
       await api.post("/api/v1/ex-bond-files/", { inbond_file: id, ...newExbond });
       setNewExbond({ pad_number: "", number_of_units: "", released_date: "" }); load();
     } catch (e: any) { setErr(e.response?.data?.detail ?? "Couldn't add ex-bond record."); }
+    finally { setSaving(false); }
   }
 
-  if (!file) return <div className="text-sm text-ink-400">Loading…</div>;
+  if (!file) return <PageLoader />;
 
   return (
     <div>
@@ -86,7 +91,7 @@ export default function InBondFileDetail() {
               <IconShield className="h-3.5 w-3.5 text-brand-500" /> In-bond file
             </div>
             <div className="mt-1 text-2xl font-bold text-ink-900">{file.reference_number}</div>
-            <div className="mt-1 text-sm text-ink-500">{file.client_name}</div>
+            <div className="mt-1 text-sm text-ink-500">{formatClientName(file.client_name) || file.client_name}</div>
           </div>
           <Badge value={file.close_status} />
         </div>
@@ -137,7 +142,7 @@ export default function InBondFileDetail() {
           </div>
           <form onSubmit={addChassis} className="mt-4 flex gap-2">
             <Field label="" placeholder="Chassis number" value={newChassis} onChange={(e) => setNewChassis(e.target.value)} required className="flex-1" />
-            <Button type="submit" className="self-end">Add</Button>
+            <Button type="submit" loading={saving} className="self-end">Add</Button>
           </form>
         </Card>
 
@@ -167,7 +172,7 @@ export default function InBondFileDetail() {
               onChange={(e) => setNewExt({ ...newExt, period_start: e.target.value })} />
             <Field label="" type="date" required value={newExt.period_end}
               onChange={(e) => setNewExt({ ...newExt, period_end: e.target.value })} />
-            <Button type="submit" className="col-span-3">Request extension</Button>
+            <Button type="submit" loading={saving} className="col-span-3">Request extension</Button>
           </form>
         </Card>
       </div>
@@ -191,7 +196,7 @@ export default function InBondFileDetail() {
             onChange={(e) => setNewExbond({ ...newExbond, number_of_units: e.target.value })} />
           <Field label="" type="date" value={newExbond.released_date}
             onChange={(e) => setNewExbond({ ...newExbond, released_date: e.target.value })} />
-          <Button type="submit" className="flex items-center justify-center gap-1">Record release <IconArrowRight className="h-3.5 w-3.5" /></Button>
+          <Button type="submit" loading={saving} className="flex items-center justify-center gap-1">Record release <IconArrowRight className="h-3.5 w-3.5" /></Button>
         </form>
       </Card>
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
-import { Card, Badge } from "@/components/primitives";
+import { Card, Badge, PageLoader } from "@/components/primitives";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
 import { MultiAreaChart } from "@/components/charts";
 import { IconArrowRight, IconGrid } from "@/components/icons";
@@ -44,7 +44,7 @@ export default function Home() {
 
       {canSeeBalances && <BranchBalancesCard />}
 
-      {!a && <div className="grid h-32 place-items-center text-sm text-ink-400">Loading…</div>}
+      {!a && <PageLoader />}
 
       {k && (
         <Card className="p-0">

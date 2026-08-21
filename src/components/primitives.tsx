@@ -1,5 +1,6 @@
 "use client";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { formatDisplayLabel } from "@/lib/textFormatting";
 
 export function Spinner({ className = "" }: { className?: string }) {
   return (
@@ -10,8 +11,14 @@ export function Spinner({ className = "" }: { className?: string }) {
   );
 }
 
-export function Button({ variant = "primary", className = "", loading = false, disabled, children, ...props }:
-  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "subtle" | "danger"; loading?: boolean }) {
+export function Button({
+  variant = "primary", className = "", loading = false, loadingLabel, disabled, children, type, ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "primary" | "ghost" | "subtle" | "danger";
+  loading?: boolean;
+  /** Shown with the spinner while `loading`. Defaults to Submitting… / Processing…. */
+  loadingLabel?: string;
+}) {
   const base = "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
   const variants = {
     primary: "bg-brand-600 text-white shadow-sm hover:bg-brand-700",
@@ -19,12 +26,61 @@ export function Button({ variant = "primary", className = "", loading = false, d
     subtle: "bg-brand-50 text-brand-700 hover:bg-brand-100",
     danger: "bg-error-600 text-white shadow-sm hover:bg-error-700",
   } as const;
+  const busyLabel = loadingLabel ?? (type === "submit" ? "Submitting…" : "Processing…");
   return (
-    <button className={`${base} ${variants[variant]} ${className}`} disabled={disabled || loading} {...props}>
-      {loading && <Spinner className="h-4 w-4" />}
-      {children}
+    <button type={type} className={`${base} ${variants[variant]} ${className}`} disabled={disabled || loading} {...props}>
+      {loading ? (
+        <>
+          <Spinner className="h-4 w-4" />
+          {busyLabel}
+        </>
+      ) : children}
     </button>
   );
+}
+
+function PageLoaderMark() {
+  return (
+    <svg className="page-loader-mark" viewBox="0 0 240 96" fill="none" aria-hidden>
+      <rect className="page-loader-hull" x="88" y="20" width="64" height="56" rx="2" />
+      <line className="page-loader-rib" x1="96" y1="36" x2="144" y2="36" />
+      <line className="page-loader-rib" x1="96" y1="50" x2="144" y2="50" />
+      <line className="page-loader-rib" x1="96" y1="64" x2="144" y2="64" />
+      <g className="page-loader-door page-loader-door-left">
+        <rect x="56" y="22" width="32" height="52" rx="1.5" />
+        <line x1="64" y1="30" x2="64" y2="66" />
+        <rect x="80" y="42" width="5" height="10" rx="0.5" />
+      </g>
+      <g className="page-loader-door page-loader-door-right">
+        <rect x="152" y="22" width="32" height="52" rx="1.5" />
+        <line x1="176" y1="30" x2="176" y2="66" />
+        <rect x="155" y="42" width="5" height="10" rx="0.5" />
+      </g>
+    </svg>
+  );
+}
+
+/** Centered logistics mark for a page or detail pane waiting on its first fetch. */
+export function PageLoader({ label = "Loading…", fill = true }: { label?: string; fill?: boolean }) {
+  return (
+    <div className={`flex w-full flex-col items-center justify-center gap-3 ${fill ? "min-h-[calc(100dvh-12rem)]" : ""}`}>
+      <PageLoaderMark />
+      <p className="text-sm text-ink-400">{label}</p>
+    </div>
+  );
+}
+
+/** Placeholder rows matching the ResourcePage table skeleton. */
+export function TableSkeletonRows({ columns, rows = 5 }: { columns: number; rows?: number }) {
+  return Array.from({ length: rows }).map((_, i) => (
+    <tr key={`skeleton-${i}`} className="border-b border-ink-100 last:border-0">
+      {Array.from({ length: columns }).map((_, j) => (
+        <td key={j} className="px-4 py-3">
+          <div className="h-4 w-full max-w-32 animate-pulse rounded bg-ink-100" />
+        </td>
+      ))}
+    </tr>
+  ));
 }
 
 /** Small pill button for a table row action — replaces the ad-hoc
@@ -178,9 +234,9 @@ const TONES: Record<string, { cls: string; dot: string }> = {
 export function Badge({ value }: { value: string }) {
   const tone = TONES[value] ?? { cls: "bg-brand-50 text-brand-700", dot: "bg-brand-500" };
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-semibold capitalize ${tone.cls}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-semibold ${tone.cls}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
-      {String(value).replace(/_/g, " ")}
+      {formatDisplayLabel(value) || String(value).replace(/_/g, " ")}
     </span>
   );
 }

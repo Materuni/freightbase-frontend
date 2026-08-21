@@ -7,6 +7,7 @@ export interface Trip {
   vehicle_name: string | null;
   driver: string | null;
   driver_name: string | null;
+  truck_count?: number;
   origin: string;
   destination: string;
   direction: string;
@@ -103,13 +104,20 @@ export interface TransportationExpense {
   trip_reference: string | null;
   assignment: string | null;
   cash_request: string | null;
+  cash_request_number: string | null;
   category: string | null;
+  request_category: string | null;
   operational_status: string;
+  payment_status: string | null;
   amount_requested: string;
-  amount_approved: string;
+  amount_approved: string | null;
+  amount_paid: string | null;
   currency: string;
   incurred_at: string | null;
   description: string;
+  requested_by_name: string | null;
+  truck_plate: string | null;
+  truck_unit_display: string | null;
   status: string;
   created_at: string;
   updated_at: string;
@@ -145,16 +153,22 @@ export interface FuelOrder {
   liters_issued: string;
   total_cost: string;
   order_status: string;
+  provider_name?: string | null;
+  vehicle_name?: string | null;
+  currency?: string;
+  created_at?: string;
 }
 
 export interface FuelConsumptionCheckpoint {
   id: string;
   truck_assignment: string;
   vehicle_plate: string;
+  fuel_checkpoint?: string;
   from_location_name: string;
   to_location_name: string;
   from_odometer_reading: string | null;
   to_odometer_reading: string | null;
+  fuel_ratio_override: string | null;
   effective_fuel_ratio: string | null;
   total_distance: string | null;
   fuel_consumed_liters: string | null;
@@ -162,6 +176,15 @@ export interface FuelConsumptionCheckpoint {
   after_fuel_liters: string | null;
   checkpoint_date: string | null;
   notes: string;
+}
+
+export interface FuelCheckpointSegment {
+  id: string;
+  from_location_name: string;
+  to_location_name: string;
+  truck_type: string;
+  fuel_ratio: string;
+  distance_km: string | null;
 }
 
 export interface DraftAssignment {
@@ -174,6 +197,7 @@ export interface DraftAssignment {
   trailerPlate: string;
   driver: string;
   driverLabel: string;
+  driverLocked?: boolean;
   quotation_amount: string;
   displayAmount: string;
   cargo_type: "loose" | "container";
@@ -184,4 +208,38 @@ export interface DraftAssignment {
   container_type: string;
   container_number: string;
   special_instructions: string;
+}
+
+export interface TripFinancialSummary {
+  currency: string;
+  quotation_amount: string;
+  advance_payment_percentage: string | null;
+  additional_charges_total: string;
+  total_billable: string;
+  payments_received: string;
+  outstanding: string;
+  payment_progress_percent: number;
+  fuel_cost: string;
+  expenses_requested: string;
+  expenses_approved: string;
+  expenses_paid: string;
+  cash_flow: {
+    requested: string;
+    approved: string;
+    paid: string;
+    outstanding: string;
+    count: number;
+  };
+  estimated_profit: string;
+  margin_percent: number;
+  multi_currency_note: string | null;
+  per_assignment: {
+    assignment_id: string;
+    truck_unit: string;
+    driver_name: string;
+    quotation_amount: string;
+    expenses_paid: string;
+    estimated_profit: string;
+    margin_percent: number;
+  }[];
 }

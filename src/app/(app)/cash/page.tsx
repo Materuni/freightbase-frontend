@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
 import { useList } from "@/lib/useList";
-import { Button, Card, Badge } from "@/components/primitives";
+import { Button, Card, Badge, TableSkeletonRows } from "@/components/primitives";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
 import { BranchPicker } from "@/components/BranchPicker";
 import { IconCash, IconCheck } from "@/components/icons";
@@ -13,20 +13,18 @@ import { BulkPayModal } from "@/components/cash/BulkPayModal";
 import { money } from "@/components/cash/money";
 import type { CashRequest } from "@/components/cash/types";
 import { ListFilterBar, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
+import { formatCashCategoryLabel, truncateCashCategoryForTable } from "@/lib/textFormatting";
 
 const PAYMENT_METHOD_CHIP: Record<string, string> = { cash: "Cash", bank: "Bank", cheque: "Chq", mobile: "Mob" };
 
 type ListTab = "all" | "my" | "pending" | "paid" | "not_paid" | "rejected";
 
-function truncateCategory(value: string | null | undefined, max = 12) {
-  if (!value) return "—";
-  return value.length > max ? `${value.slice(0, max)}…` : value;
-}
 export default function CashRequests() {
   const email = useAuth((s) => s.email);
   const canSeeAll = usePermissions((s) => s.isOwnerOrAdmin || s.isHOD || s.isFinance);
 
   const [items, setItems] = useState<CashRequest[]>([]);
+  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<ListTab>("all");
   const [bulkPayOpen, setBulkPayOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -54,7 +52,11 @@ export default function CashRequests() {
     return qs ? `/api/v1/cash-requests/?${qs}` : "/api/v1/cash-requests/";
   }, [search, tab, paymentFilter, categoryFilter]);
 
-  const load = () => api.get(listEndpoint).then((r) => setItems(r.data.results ?? r.data)).catch(() => {});
+  const load = () =>
+    api.get(listEndpoint)
+      .then((r) => setItems(r.data.results ?? r.data))
+      .catch(() => setItems([]))
+      .finally(() => setLoading(false));
   useEffect(() => { load(); setSelected(new Set()); }, [listEndpoint]);
 
   const displayed = useMemo(() => {
@@ -160,7 +162,7 @@ export default function CashRequests() {
         </select>
         <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className={filterFieldClass}>
           <option value="">Category: All</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {categories.map((c) => <option key={c.id} value={c.id}>{formatCashCategoryLabel(c.name) || c.name}</option>)}
         </select>
         {canSeeAll ? (
           <div className="min-w-0">
@@ -186,12 +188,14 @@ export default function CashRequests() {
               </tr>
             </thead>
             <tbody>
-              {displayed.length === 0 && (
+              {loading && <TableSkeletonRows columns={7} />}
+              {!loading && displayed.length === 0 && (
                 <tr><td colSpan={7} className="px-4 py-10 text-center text-ink-400">No cash requests match.</td></tr>
               )}
-              {displayed.map((r) => {
+              {!loading && displayed.map((r) => {
                 const eligible = Boolean(r.can_pay) && (!selectionCurrency || r.currency === selectionCurrency);
-                const categoryLabel = truncateCategory(r.category_name);
+                const formattedCategory = formatCashCategoryLabel(r.category_name) || r.request_number;
+                const categoryLabel = truncateCashCategoryForTable(formattedCategory, 12);
                 return (
                   <tr key={r.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
                     <td className="whitespace-nowrap px-4 py-3">
@@ -204,7 +208,7 @@ export default function CashRequests() {
                         <Link
                           href={`/cash/${r.id}`}
                           className="truncate text-sm font-semibold text-brand-600 hover:text-brand-700"
-                          title={r.category_name ?? r.request_number}
+                          title={formattedCategory}
                         >
                           {categoryLabel}
                         </Link>

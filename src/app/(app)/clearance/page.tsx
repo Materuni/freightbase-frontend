@@ -9,7 +9,8 @@ import { SearchableSelect } from "@/components/SearchableSelect";
 import { downloadPostFile } from "@/lib/download";
 import { ListFilterBar, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
 import type { ClearanceFile, ClearanceStatusCatalogItem } from "@/components/clearance/types";
-import { formatClearanceDate } from "@/components/clearance/format";
+import { formatClearanceDate, titleCase } from "@/components/clearance/format";
+import { formatClientName, toClientSelectOption } from "@/lib/textFormatting";
 
 type ListTab = "all" | "my";
 
@@ -84,7 +85,7 @@ export default function ClearanceFilesPage() {
   const catalogOptions = useMemo(
     () => catalog.map((s) => ({
       value: s.id,
-      label: s.department_type ? `${s.name} (${s.department_type})` : s.name,
+      label: s.department_type ? `${titleCase(s.name)} (${titleCase(s.department_type)})` : titleCase(s.name),
     })),
     [catalog],
   );
@@ -160,7 +161,8 @@ export default function ClearanceFilesPage() {
           onChange={(v, opt) => { setClientFilter(v); setClientLabel(opt?.label ?? ""); }}
           endpoint="/api/v1/clients/"
           minSearchLength={1}
-          mapItem={(c: { id: string; name: string }) => ({ value: c.id, label: c.name })}
+          mapItem={(c: { id: string; name: string }) => toClientSelectOption(c)}
+          formatLabel={formatClientName}
           initialOption={clientFilter ? { value: clientFilter, label: clientLabel || "Selected client" } : null}
           emptyHint="Type a client name to search…"
         />
@@ -219,6 +221,7 @@ export default function ClearanceFilesPage() {
             <thead>
               <tr className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
                 <th className="whitespace-nowrap px-4 py-3">File</th>
+                <th className="whitespace-nowrap px-4 py-3">Client</th>
                 <th className="whitespace-nowrap px-4 py-3">BL</th>
                 <th className="whitespace-nowrap px-4 py-3">Status</th>
                 <th className="whitespace-nowrap px-4 py-3">Clearance status</th>
@@ -228,21 +231,25 @@ export default function ClearanceFilesPage() {
             </thead>
             <tbody>
               {loading && (
-                <tr><td colSpan={6} className="px-4 py-10 text-center text-ink-400">Loading clearance files…</td></tr>
+                <tr><td colSpan={7} className="px-4 py-10 text-center text-ink-400">Loading clearance files…</td></tr>
               )}
               {!loading && items.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-10 text-center text-ink-400">
+                <tr><td colSpan={7} className="px-4 py-10 text-center text-ink-400">
                   {error ? "Couldn't load clearance files." : "No clearance files match."}
                 </td></tr>
               )}
               {!loading && items.map((r) => {
-                const clearanceStatus = r.latest_clearance_status || "—";
+                const clearanceStatus = titleCase(r.latest_clearance_status) || "—";
+                const clientLabel = formatClientName(r.client_name) || r.client_name || "—";
                 return (
                   <tr key={r.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
                     <td className="whitespace-nowrap px-4 py-3">
                       <Link href={`/clearance/${r.id}`} className="font-semibold text-brand-600 hover:text-brand-700" title={r.file_number}>
                         {r.file_number}
                       </Link>
+                    </td>
+                    <td className="px-4 py-3 text-ink-700" title={clientLabel}>
+                      {truncate(clientLabel, 28)}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-ink-600" title={r.bl_number}>
                       {truncate(r.bl_number, 16)}

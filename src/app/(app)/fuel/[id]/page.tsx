@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { Card, Badge } from "@/components/primitives";
+import { Card, Badge, PageLoader } from "@/components/primitives";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import { IconFuel } from "@/components/icons";
 
@@ -23,7 +23,7 @@ export default function FuelOrderDetail() {
     api.get(`/api/v1/fuel-orders/${id}/`).then((r) => setOrder(r.data)).catch(() => {});
   }, [id]);
 
-  if (!order) return <div className="text-sm text-ink-400">Loading…</div>;
+  if (!order) return <PageLoader />;
 
   return (
     <div>

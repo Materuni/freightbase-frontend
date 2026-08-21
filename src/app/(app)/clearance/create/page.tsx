@@ -5,7 +5,7 @@ import { CreateClearanceFileForm } from "@/components/clearance/CreateClearanceF
 
 export default function CreateClearanceFilePage() {
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto w-full max-w-4xl">
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">

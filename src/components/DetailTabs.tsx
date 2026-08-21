@@ -19,22 +19,34 @@ export interface DetailTab {
  * module's detail page (Module 4's vehicle/trip detail is the next obvious
  * candidate) instead of hand-rolling tab state per module.
  */
-export function DetailTabs({ tabs, defaultTab }: { tabs: DetailTab[]; defaultTab?: string }) {
+export function DetailTabs({
+  tabs, defaultTab, activeTab: controlledActive, onTabChange,
+}: {
+  tabs: DetailTab[];
+  defaultTab?: string;
+  activeTab?: string;
+  onTabChange?: (key: string) => void;
+}) {
   const visible = tabs.filter((t) => !t.hidden);
-  const [active, setActive] = useState(defaultTab ?? visible[0]?.key);
+  const [internalActive, setInternalActive] = useState(defaultTab ?? visible[0]?.key);
+  const active = controlledActive ?? internalActive;
+  const setActive = (key: string) => {
+    onTabChange?.(key);
+    if (controlledActive === undefined) setInternalActive(key);
+  };
   const activeTab = visible.find((t) => t.key === active) ?? visible[0];
 
   return (
     <div>
-      <div className="mb-6 flex gap-1 border-b border-ink-100">
+      <div className="mb-6 flex flex-wrap gap-1 border-b border-ink-200 pb-px">
         {visible.map((t) => (
           <button
             key={t.key}
             onClick={() => setActive(t.key)}
-            className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition ${
+            className={`rounded-t-lg px-4 py-2.5 text-sm font-semibold transition ${
               activeTab?.key === t.key
-                ? "border-brand-500 text-brand-700"
-                : "border-transparent text-ink-500 hover:text-ink-800"
+                ? "border border-b-white border-ink-200 bg-white text-brand-700 shadow-sm -mb-px"
+                : "border border-transparent text-ink-500 hover:bg-ink-50 hover:text-ink-800"
             }`}
           >
             {t.label}

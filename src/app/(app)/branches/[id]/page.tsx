@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { downloadFile } from "@/lib/download";
 import { useList } from "@/lib/useList";
 import { usePermissions } from "@/lib/permissions";
-import { Card, Badge, Button, Select, SummaryItem } from "@/components/primitives";
+import { Card, Badge, Button, Select, SummaryItem, PageLoader } from "@/components/primitives";
 import { DetailTabs } from "@/components/DetailTabs";
 import { BranchTransactionModal } from "@/components/BranchTransactionModal";
 import { BranchTransactionTable } from "@/components/branches/BranchTransactionTable";
@@ -30,7 +30,7 @@ export default function BranchDetail() {
 
   useEffect(() => { if (id) load(); }, [id, load]);
 
-  if (!branch) return <div className="text-sm text-ink-400">Loading…</div>;
+  if (!branch) return <PageLoader />;
 
   const canRequest = perm.isOwnerOrAdmin || perm.isHOD || perm.isFinance || accessible.some((b) => b.id === id);
   const canEdit = perm.isOwnerOrHOD;
