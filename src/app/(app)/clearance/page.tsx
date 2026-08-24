@@ -7,7 +7,7 @@ import { IconFile } from "@/components/icons";
 import { fetchAllListItems } from "@/lib/fetchAllListItems";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { downloadPostFile } from "@/lib/download";
-import { ListFilterBar, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
 import type { ClearanceFile, ClearanceStatusCatalogItem } from "@/components/clearance/types";
 import { formatClearanceDate, titleCase } from "@/components/clearance/format";
 import { formatClientName, toClientSelectOption } from "@/lib/textFormatting";
@@ -130,18 +130,13 @@ export default function ClearanceFilesPage() {
         </div>
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        {tabs.map((t) => (
-          <button key={t.key} onClick={() => setTab(t.key)}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-              tab === t.key ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600 hover:bg-ink-200"
-            }`}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {error && (
+        <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>
+      )}
 
+      <Card className="overflow-hidden">
       <ListFilterBar
+        embedded
         searchValue={searchInput}
         onSearchChange={setSearchInput}
         searchPlaceholder="Search file #, BL, client…"
@@ -154,6 +149,7 @@ export default function ClearanceFilesPage() {
           setStatusFilter(""); setTypeFilter(""); setCatalogStatus("");
           setEtaAfter(""); setEtaBefore(""); setCreatedAfter(""); setCreatedBefore("");
         }}
+        tabs={<ListTabRibbon items={tabs} value={tab} onChange={(k) => setTab(k as ListTab)} />}
       >
         <SearchableSelect
           placeholder="Client"
@@ -211,11 +207,6 @@ export default function ClearanceFilesPage() {
         </label>
       </ListFilterBar>
 
-      {error && (
-        <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>
-      )}
-
-      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

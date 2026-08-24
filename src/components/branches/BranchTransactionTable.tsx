@@ -18,6 +18,7 @@ export function BranchTransactionTable({
   exporting,
   emptyMessage = "No transactions yet.",
   onRefresh,
+  toolbar,
 }: {
   items: BranchTransaction[];
   loading?: boolean;
@@ -27,6 +28,7 @@ export function BranchTransactionTable({
   exporting?: boolean;
   emptyMessage?: string;
   onRefresh?: () => void;
+  toolbar?: React.ReactNode;
 }) {
   const isHeadOfFinance = usePermissions((s) => s.isHeadOfFinance);
   const [detail, setDetail] = useState<BranchTransaction | null>(null);
@@ -35,7 +37,8 @@ export function BranchTransactionTable({
   return (
     <>
       <Card className="overflow-hidden">
-        {(exportCsv || showBranchColumn) && (
+        {toolbar}
+        {!toolbar && (exportCsv || showBranchColumn) && (
           <div className="flex items-center justify-between border-b border-ink-100 p-4">
             <h3 className="font-semibold text-ink-900">Transactions</h3>
             {exportCsv && (

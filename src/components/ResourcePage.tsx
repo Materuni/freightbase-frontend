@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { useList } from "@/lib/useList";
 import { Button, Card, Badge, Field, Select, RowActionButton } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
-import { ListFilterBar, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
 
 export interface Column {
   key: string;
@@ -38,9 +38,16 @@ export interface QuickFilter {
   options: { value: string; label: string }[];
 }
 
+export interface ResourceTab {
+  key: string;
+  label: string;
+  /** Query params applied while this tab is active. Empty / omitted = All. */
+  filters?: Record<string, string>;
+}
+
 export function ResourcePage({
   title, subtitle, endpoint, columns, formFields, rowAction, icon,
-  analytics, search, quickFilters, canCreate = true, canEdit = false, createHref, onNewClick, createLabel = "+ New",
+  analytics, search, quickFilters, tabs, canCreate = true, canEdit = false, createHref, onNewClick, createLabel = "+ New",
 }: {
   title: string; subtitle: string; endpoint: string;
   columns: Column[]; formFields: FormField[]; rowAction?: RowAction;
@@ -53,6 +60,8 @@ export function ResourcePage({
   search?: { placeholder?: string };
   /** Renders as select dropdowns, each sent as ?<name>=<value> (server-side, via filterset_fields). */
   quickFilters?: QuickFilter[];
+  /** Status/scope ribbon below search. Selecting a tab merges `filters` into the list query. */
+  tabs?: ResourceTab[];
   /** Hides the "+ New" button/modal for a role the backend wouldn't let create
    * this resource anyway — a UX convenience, never the only enforcement
    * (the backend's own create permission is the real boundary). Default true
@@ -84,19 +93,25 @@ export function ResourcePage({
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
+  const [tabKey, setTabKey] = useState(tabs?.[0]?.key ?? "all");
   useEffect(() => {
     const t = setTimeout(() => setSearchQuery(searchInput), 300);
     return () => clearTimeout(t);
   }, [searchInput]);
 
+  const activeTab = tabs?.find((t) => t.key === tabKey) ?? tabs?.[0];
+  const tabFilterKey = JSON.stringify(activeTab?.filters ?? {});
+
   const queryEndpoint = useMemo(() => {
     const params = new URLSearchParams();
     if (searchQuery) params.set("search", searchQuery);
     for (const [k, v] of Object.entries(filterValues)) if (v) params.set(k, v);
+    const selected = JSON.parse(tabFilterKey) as Record<string, string>;
+    for (const [k, v] of Object.entries(selected)) if (v) params.set(k, v);
     const qs = params.toString();
     return qs ? `${endpoint}?${qs}` : endpoint;
-  }, [endpoint, searchQuery, filterValues]);
-  const filtersActive = !!searchQuery || Object.values(filterValues).some(Boolean);
+  }, [endpoint, searchQuery, filterValues, tabFilterKey]);
+  const filtersActive = !!searchQuery || Object.values(filterValues).some(Boolean) || tabFilterKey !== "{}";
 
   const { items, loading, error, reload } = useList(queryEndpoint);
   const searchParams = useSearchParams();
@@ -181,13 +196,22 @@ export function ResourcePage({
 
       {analytics && <div className="mb-6">{analytics}</div>}
 
-      {(search || quickFilters?.length) && (
+      <Card className="overflow-hidden">
+      {(search || quickFilters?.length || tabs?.length) && (
         <ListFilterBar
+          embedded
           searchValue={searchInput}
           onSearchChange={setSearchInput}
           searchPlaceholder={search?.placeholder ?? "Search…"}
           activeFilterCount={countActiveFilters(filterValues)}
           onClear={() => setFilterValues({})}
+          tabs={tabs?.length ? (
+            <ListTabRibbon
+              items={tabs.map((t) => ({ key: t.key, label: t.label }))}
+              value={activeTab?.key ?? tabKey}
+              onChange={setTabKey}
+            />
+          ) : undefined}
         >
           {quickFilters && quickFilters.length > 0
             ? quickFilters.map((f) => (
@@ -205,7 +229,6 @@ export function ResourcePage({
         </ListFilterBar>
       )}
 
-      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

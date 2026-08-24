@@ -33,19 +33,16 @@ export default function Trips() {
       icon={<IconLayers className="h-5 w-5" />}
       createHref="/trips/create"
       search={{ placeholder: "Search by reference, origin, destination…" }}
-      quickFilters={[
-        { name: "trip_status", label: "Status", options: [
-          { value: "planned", label: "Planned" },
-          { value: "in_transit", label: "In Transit" },
-          { value: "delivered", label: "Delivered" },
-          { value: "returning", label: "Returning" },
-          { value: "completed", label: "Completed" },
-          { value: "cancelled", label: "Cancelled" },
-        ] },
-        { name: "direction", label: "Direction", options: [
-          { value: "go", label: "Go" },
-          { value: "return", label: "Return" },
-        ] },
+      tabs={[
+        { key: "all", label: "All" },
+        { key: "planned", label: "Planned", filters: { trip_status: "planned" } },
+        { key: "in_transit", label: "In Transit", filters: { trip_status: "in_transit" } },
+        { key: "delivered", label: "Delivered", filters: { trip_status: "delivered" } },
+        { key: "returning", label: "Returning", filters: { trip_status: "returning" } },
+        { key: "completed", label: "Completed", filters: { trip_status: "completed" } },
+        { key: "cancelled", label: "Cancelled", filters: { trip_status: "cancelled" } },
+        { key: "go", label: "Go", filters: { direction: "go" } },
+        { key: "return", label: "Return", filters: { direction: "return" } },
       ]}
       columns={[
         {

@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
 import { Button, Card, Badge, RowActionButton } from "@/components/primitives";
 import { IconBuilding } from "@/components/icons";
-import { ListFilterBar } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, ListTabRibbon } from "@/components/ListFiltersCollapse";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
 import { EditBranchModal } from "@/components/branches/EditBranchModal";
 import { countryLabel, formatBranchMoney, type Branch } from "@/components/branches/types";
@@ -77,28 +77,25 @@ export default function BranchesPage() {
 
       <div className="mb-6"><BranchBalancesCard /></div>
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        {[
-          { key: "", label: "All", count: statusCounts.all },
-          { key: "active", label: "Active", count: statusCounts.active },
-          { key: "inactive", label: "Inactive", count: statusCounts.inactive },
-        ].map((t) => (
-          <button key={t.key || "all"} onClick={() => setStatusTab(t.key)}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-              statusTab === t.key ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600 hover:bg-ink-200"
-            }`}>
-            {t.label} ({t.count})
-          </button>
-        ))}
-      </div>
-
+      <Card className="overflow-hidden">
       <ListFilterBar
+        embedded
         searchValue={searchInput}
         onSearchChange={setSearchInput}
         searchPlaceholder="Search name or code…"
+        tabs={
+          <ListTabRibbon
+            items={[
+              { key: "all", label: "All", count: statusCounts.all },
+              { key: "active", label: "Active", count: statusCounts.active },
+              { key: "inactive", label: "Inactive", count: statusCounts.inactive },
+            ]}
+            value={statusTab || "all"}
+            onChange={(k) => setStatusTab(k === "all" ? "" : k)}
+          />
+        }
       />
 
-      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

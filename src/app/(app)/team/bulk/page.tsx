@@ -102,7 +102,9 @@ export default function BulkUpdatesPage() {
         </div>
       </Card>
 
+      <Card className="overflow-hidden">
       <ListFilterBar
+        embedded
         searchValue={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search members…"
@@ -111,7 +113,6 @@ export default function BulkUpdatesPage() {
         }
       />
 
-      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

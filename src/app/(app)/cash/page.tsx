@@ -12,7 +12,7 @@ import { IconCash, IconCheck } from "@/components/icons";
 import { BulkPayModal } from "@/components/cash/BulkPayModal";
 import { money } from "@/components/cash/money";
 import type { CashRequest } from "@/components/cash/types";
-import { ListFilterBar, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
 import { formatCashCategoryLabel, truncateCashCategoryForTable } from "@/lib/textFormatting";
 
 const PAYMENT_METHOD_CHIP: Record<string, string> = { cash: "Cash", bank: "Bank", cheque: "Chq", mobile: "Mob" };
@@ -129,30 +129,22 @@ export default function CashRequests() {
 
       {canSeeAll && <div className="mb-6"><BranchBalancesCard /></div>}
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        {tabs.map((t) => (
-          <button key={t.key} onClick={() => setTab(t.key)}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-              tab === t.key ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600 hover:bg-ink-200"
-            }`}>
-            {t.label} ({t.count})
-          </button>
-        ))}
-      </div>
-
+      <Card className="overflow-hidden">
       <ListFilterBar
+        embedded
         searchValue={searchInput}
         onSearchChange={setSearchInput}
         searchPlaceholder="Search requests, names, categories…"
         activeFilterCount={countActiveFilters({ paymentFilter, categoryFilter, branchFilter })}
         onClear={() => { setPaymentFilter(""); setCategoryFilter(""); setBranchFilter(null); }}
         trailing={selected.size > 0 ? (
-          <div className="ml-auto flex items-center gap-3 rounded-xl bg-brand-50 px-4 py-2">
+          <div className="flex items-center gap-3 rounded-xl bg-brand-50 px-4 py-2">
             <span className="text-sm font-semibold text-brand-700">{selected.size} selected</span>
             <button onClick={() => setSelected(new Set())} className="text-xs font-medium text-brand-600 hover:text-brand-700">Clear</button>
             {canBulkPay && <Button className="!py-1.5" onClick={() => setBulkPayOpen(true)}>Pay selected</Button>}
           </div>
         ) : null}
+        tabs={<ListTabRibbon items={tabs} value={tab} onChange={(k) => setTab(k as ListTab)} />}
       >
         <select value={paymentFilter} onChange={(e) => setPaymentFilter(e.target.value)} className={filterFieldClass}>
           <option value="">Payment: All</option>
@@ -171,7 +163,6 @@ export default function CashRequests() {
         ) : null}
       </ListFilterBar>
 
-      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

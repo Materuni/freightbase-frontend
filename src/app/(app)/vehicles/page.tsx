@@ -34,13 +34,20 @@ export default function Vehicles() {
           />
         }
         search={{ placeholder: "Search by name, plate, manufacturer…" }}
+        tabs={[
+          { key: "all", label: "All" },
+          { key: "available", label: "Available", filters: { operational_status: "available" } },
+          { key: "assigned", label: "Assigned", filters: { operational_status: "assigned" } },
+          { key: "on_trip", label: "On Trip", filters: { operational_status: "on_trip" } },
+          { key: "maintenance", label: "Maintenance", filters: { operational_status: "maintenance" } },
+          { key: "out_of_service", label: "Out of Service", filters: { operational_status: "out_of_service" } },
+          { key: "trucks", label: "Trucks", filters: { vehicle_type: "truck" } },
+          { key: "trailers", label: "Trailers", filters: { vehicle_type: "trailer" } },
+        ]}
         quickFilters={[
-          { name: "operational_status", label: "Status", options: [
-            { value: "available", label: "Available" }, { value: "assigned", label: "Assigned" }, { value: "on_trip", label: "On Trip" },
-            { value: "maintenance", label: "Maintenance" }, { value: "out_of_service", label: "Out of Service" }] },
           { name: "vehicle_type", label: "Type", options: [
-            { value: "truck", label: "Truck" }, { value: "trailer", label: "Trailer" }, { value: "fuso", label: "Fuso" },
-            { value: "pickup", label: "Pickup" }, { value: "van", label: "Van" }, { value: "other", label: "Other" }] },
+            { value: "fuso", label: "Fuso" }, { value: "pickup", label: "Pickup" },
+            { value: "van", label: "Van" }, { value: "other", label: "Other" }] },
         ]}
         columns={[
           { key: "name", label: "Vehicle", render: (r) => (

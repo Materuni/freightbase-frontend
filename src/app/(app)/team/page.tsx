@@ -6,7 +6,7 @@ import { apexUrl } from "@/lib/tenant";
 import { Button, Card, Badge, Field, Select, Avatar, TableSkeletonRows } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { MultiSelect } from "@/components/MultiSelect";
-import { ListFilterBar, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
 import { IconUsers } from "@/components/icons";
 import { useList } from "@/lib/useList";
 import { BranchPicker } from "@/components/BranchPicker";
@@ -104,23 +104,15 @@ export default function TeamUsersPage() {
 
       {actionErr && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{actionErr}</p>}
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        {tabs.map((t) => (
-          <button key={t.key} onClick={() => setTab(t.key)}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-              tab === t.key ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600 hover:bg-ink-200"
-            }`}>
-            {t.label} ({t.count})
-          </button>
-        ))}
-      </div>
-
+      <Card className="overflow-hidden">
       <ListFilterBar
+        embedded
         searchValue={searchInput}
         onSearchChange={setSearchInput}
         searchPlaceholder="Search name or email…"
         activeFilterCount={countActiveFilters({ roleFilter, departmentFilter })}
         onClear={() => { setRoleFilter(""); setDepartmentFilter(""); }}
+        tabs={<ListTabRibbon items={tabs} value={tab} onChange={(k) => setTab(k as ListTab)} />}
       >
         <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className={filterFieldClass}>
           <option value="">Access: All</option>
@@ -132,7 +124,6 @@ export default function TeamUsersPage() {
         </select>
       </ListFilterBar>
 
-      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

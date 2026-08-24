@@ -37,8 +37,12 @@ export default function BondFiles() {
           />
         }
         search={{ placeholder: "Search by reference, B/L, TANSAD number…" }}
+        tabs={[
+          { key: "all", label: "All" },
+          { key: "pending", label: "Pending", filters: { close_status: "pending" } },
+          { key: "closed", label: "Closed", filters: { close_status: "closed" } },
+        ]}
         quickFilters={[
-          { name: "close_status", label: "Status", options: [{ value: "pending", label: "Pending" }, { value: "closed", label: "Closed" }] },
           { name: "location", label: "Location", options: [
             { value: "mikwambe", label: "Mikwambe" }, { value: "kurasini", label: "Kurasini" }, { value: "both", label: "Both" }] },
         ]}

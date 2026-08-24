@@ -8,7 +8,7 @@ import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import { FeatureAnalytics } from "@/components/FeatureAnalytics";
 import { useAnalytics } from "@/lib/useAnalytics";
 import { IconFile } from "@/components/icons";
-import { ListFilterBar, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, ListTabRibbon } from "@/components/ListFiltersCollapse";
 
 interface Letter {
   id: string; reference_number: string; subject: string; sent_to_name: string; category_name: string;
@@ -115,25 +115,29 @@ export default function Letters() {
         />
       </div>
 
-      <ListFilterBar
-        searchValue={searchInput}
-        onSearchChange={setSearchInput}
-        searchPlaceholder="Search by reference, subject, content…"
-        activeFilterCount={countActiveFilters({ statusFilter })}
-        onClear={() => setStatusFilter("")}
-      >
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={filterFieldClass}>
-          <option value="">Status: All</option>
-          <option value="pending">Pending</option>
-          <option value="approved">Approved</option>
-          <option value="rejected">Rejected</option>
-          <option value="sent">Sent</option>
-        </select>
-      </ListFilterBar>
-
       {actionErr && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{actionErr}</p>}
 
       <Card className="overflow-hidden">
+      <ListFilterBar
+        embedded
+        searchValue={searchInput}
+        onSearchChange={setSearchInput}
+        searchPlaceholder="Search by reference, subject, content…"
+        tabs={
+          <ListTabRibbon
+            items={[
+              { key: "all", label: "All" },
+              { key: "pending", label: "Pending" },
+              { key: "approved", label: "Approved" },
+              { key: "rejected", label: "Rejected" },
+              { key: "sent", label: "Sent" },
+            ]}
+            value={statusFilter || "all"}
+            onChange={(k) => setStatusFilter(k === "all" ? "" : k)}
+          />
+        }
+      />
+
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

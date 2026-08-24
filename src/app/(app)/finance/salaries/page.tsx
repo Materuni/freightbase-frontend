@@ -4,7 +4,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
 import { Button, Card, Badge, Select, RowActionButton, TableSkeletonRows } from "@/components/primitives";
-import { ListFilterBar, countActiveFilters } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, ListTabRibbon, countActiveFilters } from "@/components/ListFiltersCollapse";
 import { ConfirmModal } from "@/components/cash/ConfirmModal";
 import { PaySalaryModal } from "@/components/finance/PaySalaryModal";
 import { currentPeriod, errText, money, MONTHS } from "@/components/finance/formatters";
@@ -111,16 +111,11 @@ export default function SalariesPage() {
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {tabs.map((t) => (
-          <button key={t.key} type="button" onClick={() => setTab(t.key)}
-            className={`rounded-full px-3 py-1.5 text-sm font-semibold ${tab === t.key ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600"}`}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
 
+      <Card className="overflow-x-auto p-0">
       <ListFilterBar searchValue={searchInput} onSearchChange={setSearchInput} searchPlaceholder="Search employee…"
+        embedded
         activeFilterCount={countActiveFilters({ month, year })}
         trailing={canSeeAll && selectedRows.length > 0 ? (
           <div className="flex gap-2">
@@ -133,6 +128,7 @@ export default function SalariesPage() {
             {canExportTxt && <Button type="button" variant="ghost" onClick={exportTxt} loading={busy}>Generate TXT</Button>}
           </div>
         ) : undefined}
+        tabs={<ListTabRibbon items={tabs} value={tab} onChange={(k) => setTab(k as ListTab)} />}
       >
         <Select label="Month" value={month} onChange={(e) => setMonth(e.target.value)}>
           {MONTHS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
@@ -142,9 +138,6 @@ export default function SalariesPage() {
         </Select>
       </ListFilterBar>
 
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
-
-      <Card className="overflow-x-auto p-0">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
             <tr>

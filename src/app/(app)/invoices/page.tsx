@@ -27,10 +27,16 @@ export default function Invoices() {
         />
       }
       search={{ placeholder: "Search by invoice number…" }}
+      tabs={[
+        { key: "all", label: "All" },
+        { key: "draft", label: "Draft", filters: { invoice_status: "draft" } },
+        { key: "sent", label: "Sent", filters: { invoice_status: "sent" } },
+        { key: "partially_paid", label: "Partially Paid", filters: { invoice_status: "partially_paid" } },
+        { key: "paid", label: "Paid", filters: { invoice_status: "paid" } },
+        { key: "overdue", label: "Overdue", filters: { invoice_status: "overdue" } },
+        { key: "cancelled", label: "Cancelled", filters: { invoice_status: "cancelled" } },
+      ]}
       quickFilters={[
-        { name: "invoice_status", label: "Status", options: [
-          { value: "draft", label: "Draft" }, { value: "sent", label: "Sent" }, { value: "partially_paid", label: "Partially Paid" },
-          { value: "paid", label: "Paid" }, { value: "overdue", label: "Overdue" }, { value: "cancelled", label: "Cancelled" }] },
         { name: "invoice_type", label: "Type", options: [
           { value: "clearance", label: "Clearance" }, { value: "transport", label: "Transport" }, { value: "other", label: "Other" }] },
       ]}

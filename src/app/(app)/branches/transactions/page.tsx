@@ -9,7 +9,7 @@ import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
 import { isPendingApproval, type Branch, type BranchTransaction } from "@/components/branches/types";
 import { IconBuilding } from "@/components/icons";
 import { api } from "@/lib/api";
-import { ListFilterBar, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
 
 type TabKey = "all" | "pending" | "deposits" | "transfers";
 
@@ -67,36 +67,34 @@ export default function BranchTransactionsPage() {
 
       <div className="mb-6"><BranchBalancesCard /></div>
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        {([
-          ["all", "All"],
-          ["pending", "Pending approvals"],
-          ["deposits", "Deposits"],
-          ["transfers", "Transfers"],
-        ] as const).map(([key, label]) => (
-          <button key={key} onClick={() => setTab(key)}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-              tab === key ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600 hover:bg-ink-200"
-            }`}>
-            {label} ({counts[key]})
-          </button>
-        ))}
-      </div>
-
-      <ListFilterBar
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="Search…"
-        activeFilterCount={countActiveFilters({ branchId })}
-        onClear={() => setBranchId("")}
-      >
-        <select value={branchId} onChange={(e) => setBranchId(e.target.value)} className={filterFieldClass}>
-          <option value="">All branches</option>
-          {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-        </select>
-      </ListFilterBar>
-
       <BranchTransactionTable
+        toolbar={
+          <ListFilterBar
+            embedded
+            searchValue={search}
+            onSearchChange={setSearch}
+            searchPlaceholder="Search…"
+            activeFilterCount={countActiveFilters({ branchId })}
+            onClear={() => setBranchId("")}
+            tabs={
+              <ListTabRibbon
+                items={[
+                  { key: "all", label: "All", count: counts.all },
+                  { key: "pending", label: "Pending approvals", count: counts.pending },
+                  { key: "deposits", label: "Deposits", count: counts.deposits },
+                  { key: "transfers", label: "Transfers", count: counts.transfers },
+                ]}
+                value={tab}
+                onChange={(k) => setTab(k as TabKey)}
+              />
+            }
+          >
+            <select value={branchId} onChange={(e) => setBranchId(e.target.value)} className={filterFieldClass}>
+              <option value="">All branches</option>
+              {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          </ListFilterBar>
+        }
         items={filtered}
         loading={loading}
         showBranchColumn

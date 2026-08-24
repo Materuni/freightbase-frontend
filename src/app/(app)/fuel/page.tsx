@@ -25,10 +25,12 @@ export default function FuelOrders() {
         />
       }
       search={{ placeholder: "Search by order number…" }}
-      quickFilters={[
-        { name: "order_status", label: "Status", options: [
-          { value: "requested", label: "Requested" }, { value: "approved", label: "Approved" },
-          { value: "issued", label: "Issued" }, { value: "rejected", label: "Rejected" }] },
+      tabs={[
+        { key: "all", label: "All" },
+        { key: "requested", label: "Requested", filters: { order_status: "requested" } },
+        { key: "approved", label: "Approved", filters: { order_status: "approved" } },
+        { key: "issued", label: "Issued", filters: { order_status: "issued" } },
+        { key: "rejected", label: "Rejected", filters: { order_status: "rejected" } },
       ]}
       columns={[
         { key: "order_number", label: "Order number", render: (r) => (

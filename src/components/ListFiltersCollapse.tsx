@@ -45,7 +45,74 @@ export function FilterStripPanel({ open, children }: { open: boolean; children: 
   );
 }
 
-/** Search always visible; extra filters sit behind the Filters toggle. */
+export type ListTabItem = {
+  key: string;
+  label: string;
+  count?: number;
+  tone?: "brand" | "green" | "orange" | "blue" | "ink";
+};
+
+const BADGE_TONE: Record<NonNullable<ListTabItem["tone"]>, string> = {
+  brand: "bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-600",
+  green: "bg-green-50 px-2 py-0.5 text-xs font-medium text-green-600",
+  orange: "bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-600",
+  blue: "bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-600",
+  ink: "bg-ink-100 px-2 py-0.5 text-xs font-medium text-ink-600",
+};
+
+function tabTone(tab: ListTabItem, index: number): NonNullable<ListTabItem["tone"]> {
+  if (tab.tone) return tab.tone;
+  const key = tab.key.toLowerCase();
+  if (key === "all" || index === 0) return "brand";
+  if (["active", "paid", "issued", "closed", "sent", "available", "completed", "approved"].includes(key)) return "green";
+  if (["pending", "unpaid", "overdue", "not_paid", "maintenance"].includes(key)) return "orange";
+  if (key === "my") return "blue";
+  return "ink";
+}
+
+/** TailAdmin-style pill tab bar that sits on the list card, below search. */
+export function ListTabRibbon({
+  items,
+  value,
+  onChange,
+}: {
+  items: ListTabItem[];
+  value: string;
+  onChange: (key: string) => void;
+}) {
+  if (!items.length) return null;
+  return (
+    <div className="border-b border-ink-200 px-5 py-4">
+      <div className="rounded-t-xl border border-ink-200 p-3">
+        <nav className="flex overflow-x-auto rounded-lg bg-ink-100 p-1 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:bg-white [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-ink-200">
+          {items.map((tab, index) => {
+            const active = value === tab.key;
+            const showCount = tab.count != null;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => onChange(tab.key)}
+                className={`inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                  active ? "bg-white text-ink-900 shadow-sm" : "bg-transparent text-ink-500 hover:text-ink-700"
+                }`}
+              >
+                {tab.label}
+                {showCount && (
+                  <span className={`inline-flex items-center justify-center rounded-full ${BADGE_TONE[tabTone(tab, index)]}`}>
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+    </div>
+  );
+}
+
+/** Search always visible; extra filters sit behind the Filters toggle; tabs sit below. */
 export function ListFilterBar({
   searchValue,
   onSearchChange,
@@ -53,6 +120,8 @@ export function ListFilterBar({
   activeFilterCount = 0,
   onClear,
   trailing,
+  tabs,
+  embedded = false,
   children,
 }: {
   searchValue: string;
@@ -61,38 +130,48 @@ export function ListFilterBar({
   activeFilterCount?: number;
   onClear?: () => void;
   trailing?: ReactNode;
+  tabs?: ReactNode;
+  /** Inside a list Card: padded search band, no outer margin. */
+  embedded?: boolean;
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const hasFilters = Boolean(children);
 
   return (
-    <div className="mb-4 flex w-full min-w-0 flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
-          <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
-          <input
-            value={searchValue}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={searchPlaceholder}
-            className="w-full rounded-xl border border-ink-200 bg-white py-2.5 pl-9 pr-3 text-sm text-ink-700 outline-none placeholder:text-ink-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10"
-          />
+    <div className={embedded ? "w-full min-w-0" : "mb-4 flex w-full min-w-0 flex-col"}>
+      <div className={`flex flex-col gap-3 ${embedded ? "border-b border-ink-200 px-5 py-4" : ""}`}>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
+            <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+            <input
+              value={searchValue}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder={searchPlaceholder}
+              className="w-full rounded-xl border border-ink-200 bg-white py-2.5 pl-9 pr-3 text-sm text-ink-700 outline-none placeholder:text-ink-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10"
+            />
+          </div>
+          {(hasFilters || trailing) && (
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {hasFilters && activeFilterCount > 0 && onClear && (
+                <button
+                  type="button"
+                  onClick={onClear}
+                  className="rounded-xl px-3 py-2.5 text-xs font-semibold text-ink-500 hover:bg-ink-100"
+                >
+                  Clear filters
+                </button>
+              )}
+              {hasFilters && (
+                <FilterToggleButton open={open} onToggle={() => setOpen((v) => !v)} activeFilterCount={activeFilterCount} />
+              )}
+              {trailing}
+            </div>
+          )}
         </div>
-        {hasFilters && activeFilterCount > 0 && onClear && (
-          <button
-            type="button"
-            onClick={onClear}
-            className="rounded-xl px-3 py-2.5 text-xs font-semibold text-ink-500 hover:bg-ink-100"
-          >
-            Clear filters
-          </button>
-        )}
-        {hasFilters && (
-          <FilterToggleButton open={open} onToggle={() => setOpen((v) => !v)} activeFilterCount={activeFilterCount} />
-        )}
-        {trailing}
+        {hasFilters && <FilterStripPanel open={open}>{children}</FilterStripPanel>}
       </div>
-      {hasFilters && <FilterStripPanel open={open}>{children}</FilterStripPanel>}
+      {tabs}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { usePermissions } from "@/lib/permissions";
 import { Card, Select } from "@/components/primitives";
 import { formatBranchMoney, type Branch } from "@/components/branches/types";
 import { IconBuilding } from "@/components/icons";
-import { ListFilterBar } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, ListTabRibbon } from "@/components/ListFiltersCollapse";
 
 interface DailyRow {
   branchId: string;
@@ -71,7 +71,9 @@ export default function DailyBranchBalancesPage() {
       </h1>
       <p className="mb-6 text-sm text-ink-500">Closing balances derived from approved transactions.</p>
 
+      <Card className="overflow-hidden">
       <ListFilterBar
+        embedded
         searchValue={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search branch…"
@@ -80,24 +82,22 @@ export default function DailyBranchBalancesPage() {
             <option value="TZS">TZS</option><option value="USD">USD</option><option value="ZMW">ZMW</option>
           </Select>
         }
+        tabs={
+          <ListTabRibbon
+            items={[
+              { key: "all", label: "All", count: rows.length },
+              ...branches.map((b) => ({ key: b.id, label: b.branch_code })),
+            ]}
+            value={branchTab || "all"}
+            onChange={(k) => setBranchTab(k === "all" ? "" : k)}
+          />
+        }
       />
+      </Card>
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        <button onClick={() => setBranchTab("")}
-          className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold ${!branchTab ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600"}`}>
-          All ({rows.length})
-        </button>
-        {branches.map((b) => (
-          <button key={b.id} onClick={() => setBranchTab(b.id)}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold ${branchTab === b.id ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600"}`}>
-            {b.branch_code}
-          </button>
-        ))}
-      </div>
+      {loading && <p className="mt-4 text-sm text-ink-400">Loading balances…</p>}
 
-      {loading && <p className="text-sm text-ink-400">Loading balances…</p>}
-
-      <div className="space-y-4">
+      <div className="mt-4 space-y-4">
         {filtered.map((r) => (
           <Card key={r.branchId} className="p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

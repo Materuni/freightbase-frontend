@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { Button, Card, Badge, TableSkeletonRows } from "@/components/primitives";
 import { ActionsMenu } from "@/components/DetailActions";
-import { ListFilterBar, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
 import { EditClientModal } from "@/components/clients/EditClientModal";
 import type { Client } from "@/components/clients/types";
 import { IconUsers } from "@/components/icons";
@@ -81,26 +81,15 @@ export default function Clients() {
         <Link href="/clients/create"><Button>+ New client</Button></Link>
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-              tab === t.key ? "bg-brand-600 text-white" : "bg-ink-100 text-ink-600 hover:bg-ink-200"
-            }`}
-          >
-            {t.label} ({t.count})
-          </button>
-        ))}
-      </div>
-
+      <Card className="overflow-visible">
       <ListFilterBar
+        embedded
         searchValue={searchInput}
         onSearchChange={setSearchInput}
         searchPlaceholder="Search by name, email, phone, TIN…"
         activeFilterCount={countActiveFilters({ serviceFilter, statusFilter })}
         onClear={() => { setServiceFilter(""); setStatusFilter(""); }}
+        tabs={<ListTabRibbon items={tabs} value={tab} onChange={(k) => setTab(k as ListTab)} />}
       >
         <select value={serviceFilter} onChange={(e) => setServiceFilter(e.target.value)} className={filterFieldClass}>
           <option value="">Service: All</option>
@@ -115,7 +104,6 @@ export default function Clients() {
         </select>
       </ListFilterBar>
 
-      <Card className="overflow-visible">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

@@ -18,12 +18,11 @@ export default function Drivers() {
         icon={<IconUsers className="h-5 w-5" />}
         onNewClick={() => setCreateOpen(true)}
         search={{ placeholder: "Search by name, license, phone…" }}
-        quickFilters={[
-          { name: "driver_status", label: "Status", options: [
-            { value: "available", label: "Available" },
-            { value: "assigned", label: "Assigned" },
-            { value: "on_trip", label: "On trip" },
-          ] },
+        tabs={[
+          { key: "all", label: "All" },
+          { key: "available", label: "Available", filters: { driver_status: "available" } },
+          { key: "assigned", label: "Assigned", filters: { driver_status: "assigned" } },
+          { key: "on_trip", label: "On trip", filters: { driver_status: "on_trip" } },
         ]}
         columns={[
           { key: "full_name", label: "Driver" },
