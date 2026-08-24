@@ -64,8 +64,8 @@ jobs:
           context: .
           push: true
           build-args: |
-            NEXT_PUBLIC_BASE_DOMAIN=${{ vars.DOMAIN || 'shehena.kezmak.co.tz' }}
-            NEXT_PUBLIC_API_BASE_DOMAIN=${{ vars.API_DOMAIN || 'api.shehena.kezmak.co.tz' }}
+            NEXT_PUBLIC_BASE_DOMAIN=${{ vars.DOMAIN || 'shehena.co.tz' }}
+            NEXT_PUBLIC_API_BASE_DOMAIN=${{ vars.API_DOMAIN || 'api.shehena.co.tz' }}
           tags: |
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:${{ github.sha }}
@@ -102,4 +102,4 @@ jobs:
             -e image="${{ env.IMAGE }}:${{ github.sha }}" \
             -e ghcr_user="${{ github.actor }}" \
             -e ghcr_token="${{ secrets.GITHUB_TOKEN }}" \
-            -e domain="${{ vars.DOMAIN || 'shehena.kezmak.co.tz' }}"
+            -e domain="${{ vars.DOMAIN || 'shehena.co.tz' }}"
