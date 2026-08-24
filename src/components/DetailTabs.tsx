@@ -46,7 +46,7 @@ export function DetailTabs({
             className={`rounded-t-lg px-4 py-2.5 text-sm font-semibold transition ${
               activeTab?.key === t.key
                 ? "border border-b-white border-ink-200 bg-white text-brand-700 shadow-sm -mb-px"
-                : "border border-transparent text-ink-500 hover:bg-ink-50 hover:text-ink-800"
+                : "border border-transparent text-ink-600 hover:bg-ink-50 hover:text-ink-800"
             }`}
           >
             {t.label}

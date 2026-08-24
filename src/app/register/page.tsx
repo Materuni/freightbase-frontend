@@ -178,8 +178,8 @@ export default function RegisterPage() {
               required autoFocus
             />
             <div>
-              <span className="mb-1.5 block text-sm font-medium text-ink-600">Workspace address</span>
-              <div className="flex items-stretch overflow-hidden rounded-xl border border-ink-200 bg-white focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/10">
+              <span className="mb-1.5 block text-sm font-medium text-ink-700">Workspace address</span>
+              <div className="flex items-stretch overflow-hidden rounded-lg border border-ink-200 bg-white shadow-sm focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/10">
                 <input
                   name="subdomain"
                   autoComplete="off"

@@ -21,6 +21,7 @@ export default function Vehicles() {
         endpoint="/api/v1/vehicles/"
         icon={<IconTruck className="h-5 w-5" />}
         onNewClick={() => setCreateOpen(true)}
+        persistKey="shehena.vehicles.filters.v1"
         analytics={
           <FeatureAnalytics
             loading={loading}

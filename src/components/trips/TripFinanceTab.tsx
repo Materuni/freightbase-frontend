@@ -12,6 +12,7 @@ import {
   formatAmountForAPI,
 } from "@/lib/amountFormatting";
 import { Button, Badge, Field, Select, TextArea, RowActionButton } from "@/components/primitives";
+import { DateRangeSelector } from "@/components/form/DateRangeSelector";
 import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import { DetailActions } from "@/components/DetailActions";
 import { IconCash, IconInvoice } from "@/components/icons";
@@ -565,10 +566,15 @@ function ChargeModal({ open, trip, assignments, onClose, onDone }: {
             {CURRENCIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </Select>
         </div>
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="Period start" type="date" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} />
-          <Field label="Period end" type="date" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} />
-        </div>
+        <DateRangeSelector
+          label="Period"
+          start={periodStart}
+          end={periodEnd}
+          onChange={({ start, end }) => {
+            setPeriodStart(start);
+            setPeriodEnd(end);
+          }}
+        />
         <Select label="Truck assignment (optional)" value={truckAssignment} onChange={(e) => setTruckAssignment(e.target.value)}>
           <option value="">All trucks / not specific</option>
           {assignments.map((a) => (

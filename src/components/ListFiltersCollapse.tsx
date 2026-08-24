@@ -1,9 +1,12 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { IconSearch, IconFilter, IconChevronDown } from "@/components/icons";
+import { DateRangeSelector } from "@/components/form/DateRangeSelector";
 
 export function countActiveFilters(values: Record<string, string | null | undefined | boolean>) {
-  return Object.values(values).filter((v) => v != null && String(v).trim() !== "" && v !== false).length;
+  return Object.entries(values).filter(([k, v]) => (
+    !k.endsWith("__label") && v != null && String(v).trim() !== "" && v !== false
+  )).length;
 }
 
 export function FilterToggleButton({
@@ -39,7 +42,7 @@ export function FilterToggleButton({
 export function FilterStripPanel({ open, children }: { open: boolean; children: ReactNode }) {
   if (!open) return null;
   return (
-    <div role="region" className="w-full rounded-xl border border-ink-200 bg-ink-50/80 p-4">
+    <div role="region" className="relative z-30 w-full rounded-xl border border-ink-200 bg-ink-50/80 p-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">{children}</div>
     </div>
   );
@@ -93,8 +96,8 @@ export function ListTabRibbon({
                 key={tab.key}
                 type="button"
                 onClick={() => onChange(tab.key)}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  active ? "bg-white text-ink-900 shadow-sm" : "bg-transparent text-ink-500 hover:text-ink-700"
+                className={`inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition-colors ${
+                  active ? "bg-white text-ink-900 shadow-sm" : "bg-transparent text-ink-600 hover:text-ink-800"
                 }`}
               >
                 {tab.label}
@@ -112,7 +115,48 @@ export function ListTabRibbon({
   );
 }
 
+/** Label above a filter control so every strip field reads the same. */
+export function FilterField({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <label className={`block min-w-0 ${className}`}>
+      <span className="mb-1.5 block text-sm font-medium text-ink-700">{label}</span>
+      {children}
+    </label>
+  );
+}
+
 /** Search always visible; extra filters sit behind the Filters toggle; tabs sit below. */
+export function FilterDateRange({
+  label,
+  after,
+  before,
+  onAfter,
+  onBefore,
+  disabled,
+}: {
+  label: string;
+  after: string;
+  before: string;
+  onAfter: (value: string) => void;
+  onBefore: (value: string) => void;
+  disabled?: boolean;
+}) {
+  const id = useId();
+  return (
+    <DateRangeSelector
+      id={id}
+      label={label}
+      start={after}
+      end={before}
+      disabled={disabled}
+      onChange={({ start, end }) => {
+        onAfter(start);
+        onBefore(end);
+      }}
+    />
+  );
+}
+
 export function ListFilterBar({
   searchValue,
   onSearchChange,
@@ -122,6 +166,7 @@ export function ListFilterBar({
   trailing,
   tabs,
   embedded = false,
+  defaultOpen = false,
   children,
 }: {
   searchValue: string;
@@ -133,13 +178,22 @@ export function ListFilterBar({
   tabs?: ReactNode;
   /** Inside a list Card: padded search band, no outer margin. */
   embedded?: boolean;
+  /** Open the strip on mount (e.g. restored filters). */
+  defaultOpen?: boolean;
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const hasFilters = Boolean(children);
+  const didAutoOpen = useRef(false);
+  useEffect(() => {
+    if (defaultOpen && !didAutoOpen.current) {
+      setOpen(true);
+      didAutoOpen.current = true;
+    }
+  }, [defaultOpen]);
 
   return (
-    <div className={embedded ? "w-full min-w-0" : "mb-4 flex w-full min-w-0 flex-col"}>
+    <div className={embedded ? "relative z-20 w-full min-w-0" : "relative z-20 mb-4 flex w-full min-w-0 flex-col"}>
       <div className={`flex flex-col gap-3 ${embedded ? "border-b border-ink-200 px-5 py-4" : ""}`}>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
@@ -148,7 +202,7 @@ export function ListFilterBar({
               value={searchValue}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={searchPlaceholder}
-              className="w-full rounded-xl border border-ink-200 bg-white py-2.5 pl-9 pr-3 text-sm text-ink-700 outline-none placeholder:text-ink-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10"
+              className="w-full rounded-lg border border-ink-200 bg-white py-2.5 pl-9 pr-3 text-sm font-medium text-ink-800 shadow-sm outline-none placeholder:font-normal placeholder:text-ink-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10"
             />
           </div>
           {(hasFilters || trailing) && (
@@ -177,4 +231,4 @@ export function ListFilterBar({
 }
 
 export const filterFieldClass =
-  "w-full rounded-xl border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-700 outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10";
+  "w-full rounded-lg border border-ink-200 bg-white px-3 py-2.5 text-sm font-medium text-ink-800 shadow-sm outline-none placeholder:font-normal placeholder:text-ink-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-400";

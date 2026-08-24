@@ -3,8 +3,12 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
+import { DEFAULT_PAGE_SIZE, usePagedList } from "@/lib/useList";
+import { usePersistedFilters } from "@/lib/persistFilters";
+import { useTabCounts } from "@/lib/useTabCounts";
 import { Button, Card, Badge, Select, RowActionButton, TableSkeletonRows } from "@/components/primitives";
 import { ListFilterBar, ListTabRibbon, countActiveFilters } from "@/components/ListFiltersCollapse";
+import { Pagination } from "@/components/Pagination";
 import { ConfirmModal } from "@/components/cash/ConfirmModal";
 import { PaySalaryModal } from "@/components/finance/PaySalaryModal";
 import { currentPeriod, errText, money, MONTHS } from "@/components/finance/formatters";
@@ -16,13 +20,14 @@ export default function SalariesPage() {
   const canSeeAll = usePermissions((s) => s.isOwnerOrAdmin || s.isHOD || s.isFinance);
   const canExportTxt = usePermissions((s) => s.isFinance);
   const period = currentPeriod();
-  const [items, setItems] = useState<Salary[]>([]);
-  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<ListTab>(canSeeAll ? "all" : "my");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [month, setMonth] = useState(period.month);
-  const [year, setYear] = useState(period.year);
+  const { values: filters, setValues: setFilters, ready: filtersReady } = usePersistedFilters("shehena.salaries.filters.v1");
+  const month = filters.month || period.month;
+  const year = filters.year || period.year;
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [payTarget, setPayTarget] = useState<Salary | null>(null);
   const [bulkPay, setBulkPay] = useState(false);
@@ -42,11 +47,29 @@ export default function SalariesPage() {
     return qs ? `/api/v1/salaries/?${qs}` : "/api/v1/salaries/";
   }, [month, year, tab]);
 
-  const load = () => {
-    const url = tab === "my" ? "/api/v1/salaries/mine/" : listEndpoint;
-    api.get(url).then((r) => setItems(r.data.results ?? r.data)).catch(() => setItems([])).finally(() => setLoading(false));
-  };
-  useEffect(() => { load(); setSelected(new Set()); }, [listEndpoint, tab]);
+  const fetchUrl = tab === "my" ? "/api/v1/salaries/mine/" : listEndpoint;
+  useEffect(() => { setPage(1); }, [fetchUrl]);
+  const { items, count, loading, reload } = usePagedList<Salary>(fetchUrl, page, pageSize, filtersReady);
+  const load = reload;
+  useEffect(() => { setSelected(new Set()); }, [fetchUrl, page]);
+
+  const tabCountSpecs = useMemo(() => (
+    canSeeAll
+      ? [
+          { key: "all", params: {} },
+          { key: "my", path: "/api/v1/salaries/mine/" },
+          { key: "unpaid", params: { payment_status: "not_paid" } },
+          { key: "pending", params: { approval_status: "pending" } },
+        ]
+      : [{ key: "my", path: "/api/v1/salaries/mine/" }]
+  ), [canSeeAll]);
+  const sharedCountParams = useMemo(() => {
+    const params: Record<string, string> = {};
+    if (month) params.month = month;
+    if (year) params.year = year;
+    return params;
+  }, [month, year]);
+  const tabCounts = useTabCounts("/api/v1/salaries/", tabCountSpecs, sharedCountParams, filtersReady);
 
   const displayed = useMemo(() => {
     if (!search) return items;
@@ -91,9 +114,14 @@ export default function SalariesPage() {
     finally { setBusy(false); }
   }
 
-  const tabs: { key: ListTab; label: string }[] = canSeeAll
-    ? [{ key: "all", label: "All" }, { key: "my", label: "My" }, { key: "unpaid", label: "Unpaid" }, { key: "pending", label: "Pending" }]
-    : [{ key: "my", label: "My salaries" }];
+  const tabs: { key: ListTab; label: string; count?: number }[] = canSeeAll
+    ? [
+        { key: "all", label: "All", count: tabCounts.all ?? 0 },
+        { key: "my", label: "My", count: tabCounts.my ?? 0 },
+        { key: "unpaid", label: "Unpaid", count: tabCounts.unpaid ?? 0 },
+        { key: "pending", label: "Pending", count: tabCounts.pending ?? 0 },
+      ]
+    : [{ key: "my", label: "My salaries", count: tabCounts.my ?? 0 }];
 
   const years = Array.from({ length: 6 }, (_, i) => String(new Date().getFullYear() - 2 + i));
 
@@ -116,7 +144,8 @@ export default function SalariesPage() {
       <Card className="overflow-x-auto p-0">
       <ListFilterBar searchValue={searchInput} onSearchChange={setSearchInput} searchPlaceholder="Search employee…"
         embedded
-        activeFilterCount={countActiveFilters({ month, year })}
+        activeFilterCount={countActiveFilters({ month: month !== period.month ? month : "", year: year !== period.year ? year : "" })}
+        onClear={() => setFilters({ month: period.month, year: period.year })}
         trailing={canSeeAll && selectedRows.length > 0 ? (
           <div className="flex gap-2">
             {approvable.some((r) => selected.has(r.id)) && (
@@ -130,10 +159,10 @@ export default function SalariesPage() {
         ) : undefined}
         tabs={<ListTabRibbon items={tabs} value={tab} onChange={(k) => setTab(k as ListTab)} />}
       >
-        <Select label="Month" value={month} onChange={(e) => setMonth(e.target.value)}>
+        <Select label="Month" value={month} onChange={(e) => setFilters((s) => ({ ...s, month: e.target.value }))}>
           {MONTHS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
         </Select>
-        <Select label="Year" value={year} onChange={(e) => setYear(e.target.value)}>
+        <Select label="Year" value={year} onChange={(e) => setFilters((s) => ({ ...s, year: e.target.value }))}>
           {years.map((y) => <option key={y} value={y}>{y}</option>)}
         </Select>
       </ListFilterBar>
@@ -180,6 +209,7 @@ export default function SalariesPage() {
             )}
           </tbody>
         </table>
+        <Pagination page={page} pageSize={pageSize} count={count} onPageChange={setPage} onPageSizeChange={setPageSize} />
       </Card>
 
       <PaySalaryModal

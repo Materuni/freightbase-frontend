@@ -23,6 +23,7 @@ export default function BondFiles() {
       <ResourcePage
         title="In-bond files" subtitle="Bonded shipments in transit"
         endpoint="/api/v1/in-bond-files/"
+        persistKey="shehena.bond.filters.v1"
         icon={<IconShield className="h-5 w-5" />}
         analytics={
           <FeatureAnalytics
@@ -54,7 +55,7 @@ export default function BondFiles() {
           { key: "bl_number", label: "BL" },
           { key: "close_status", label: "Status", badge: true },
           { key: "chassis_count", label: "Chassis" },
-          { key: "created_at", label: "Created", render: (r) => r.created_at ? new Date(r.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—" },
+          { key: "created_at", label: "Created", render: (r) => r.created_at ? <span className="font-medium tabular-nums text-ink-800">{new Date(r.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" })}</span> : "—" },
         ]}
         formFields={[
           { name: "client", label: "Client", type: "select", required: true,

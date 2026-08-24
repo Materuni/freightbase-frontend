@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { downloadFile } from "@/lib/download";
 import { fetchAllListItems } from "@/lib/fetchAllListItems";
 import { Button } from "@/components/primitives";
+import { DatePicker } from "@/components/form/DatePicker";
 import { DetailActions } from "@/components/DetailActions";
 import type { DetailActionItem } from "@/lib/detailActions";
 import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
@@ -383,7 +384,7 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
         <form onSubmit={(e) => { e.preventDefault(); if (!wf.transferUserId) return; wf.setTransferConfirmOpen(true); }} className="space-y-4">
           {declarationSplit && (
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-ink-600">Route to</span>
+              <span className="mb-1.5 block text-sm font-medium text-ink-700">Route to</span>
               <select
                 required
                 value={wf.routeMode}
@@ -392,7 +393,7 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
                   wf.setTransferUserId("");
                   wf.setTransferDeptId("");
                 }}
-                className="w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm"
+                className="w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm"
               >
                 <option value="">Select route…</option>
                 <option value="declaration_staff">Declaration staff</option>
@@ -406,7 +407,7 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
           )}
           {operationsSplit && (
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-ink-600">Route to</span>
+              <span className="mb-1.5 block text-sm font-medium text-ink-700">Route to</span>
               <select
                 required
                 value={wf.routeMode}
@@ -415,7 +416,7 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
                   wf.setTransferUserId("");
                   wf.setTransferDeptId("");
                 }}
-                className="w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm"
+                className="w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm"
               >
                 <option value="">Select route…</option>
                 <option value="operations_staff">Operations staff</option>
@@ -517,9 +518,9 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
           });
         }} className="space-y-4">
           <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-ink-600">Rejection reason</span>
+            <span className="mb-1.5 block text-sm font-medium text-ink-700">Rejection reason</span>
             <textarea required value={wf.rejectReason} onChange={(e) => wf.setRejectReason(e.target.value)} rows={3}
-              className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" placeholder="Why are you rejecting this transfer?" />
+              className="w-full rounded-lg border border-ink-200 px-3.5 py-2.5 text-sm" placeholder="Why are you rejecting this transfer?" />
           </label>
           <ModalQuestion tone="danger">Reject this transfer? The file returns to the sender.</ModalQuestion>
           <ModalActions>
@@ -591,11 +592,11 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
             emptyHint={`No ${file.status_department_type.toLowerCase()} statuses yet.`}
           />
           <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-ink-600">Rejection notes (optional)</span>
+            <span className="mb-1.5 block text-sm font-medium text-ink-700">Rejection notes (optional)</span>
             <textarea value={wf.statusForm.rejection_notes}
               onChange={(e) => wf.setStatusForm((p) => ({ ...p, rejection_notes: e.target.value }))}
               rows={3} placeholder="Notes if status is rejection…"
-              className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+              className="w-full rounded-lg border border-ink-200 px-3.5 py-2.5 text-sm" />
           </label>
           <div className="flex justify-end gap-3">
             <Button type="button" variant="ghost" onClick={() => wf.setStatusOpen(false)}>Cancel</Button>
@@ -634,14 +635,14 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
           });
         }} className="space-y-4">
           <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-ink-600">PAD</span>
+            <span className="mb-1.5 block text-sm font-medium text-ink-700">PAD</span>
             <input value={wf.refsForm.pad} onChange={(e) => wf.setRefsForm((p) => ({ ...p, pad: e.target.value }))}
-              className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+              className="w-full rounded-lg border border-ink-200 px-3.5 py-2.5 text-sm" />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-ink-600">TANSAD</span>
+            <span className="mb-1.5 block text-sm font-medium text-ink-700">TANSAD</span>
             <input value={wf.refsForm.tansad} onChange={(e) => wf.setRefsForm((p) => ({ ...p, tansad: e.target.value }))}
-              className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+              className="w-full rounded-lg border border-ink-200 px-3.5 py-2.5 text-sm" />
           </label>
           <div className="flex justify-end gap-3">
             <Button type="button" variant="ghost" onClick={() => wf.setRefsOpen(false)}>Cancel</Button>
@@ -697,76 +698,76 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
             initialOption={file.client ? { value: file.client, label: formatClientName(file.client_name) || file.client_name } : null}
           />
           <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-ink-600">File description *</span>
+            <span className="mb-1.5 block text-sm font-medium text-ink-700">File description *</span>
             <textarea
               required
               rows={3}
               value={wf.editForm.description}
               onChange={(e) => wf.setEditForm((p) => ({ ...p, description: e.target.value }))}
-              className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm"
+              className="w-full rounded-lg border border-ink-200 px-3.5 py-2.5 text-sm"
             />
           </label>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-ink-600">Bill of lading</span>
+              <span className="mb-1.5 block text-sm font-medium text-ink-700">Bill of lading</span>
               <input value={wf.editForm.bl_number} onChange={(e) => wf.setEditForm((p) => ({ ...p, bl_number: e.target.value }))}
-                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+                className="w-full rounded-lg border border-ink-200 px-3.5 py-2.5 text-sm" />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-ink-600">Invoice number</span>
+              <span className="mb-1.5 block text-sm font-medium text-ink-700">Invoice number</span>
               <input value={wf.editForm.client_invoice_number} onChange={(e) => wf.setEditForm((p) => ({ ...p, client_invoice_number: e.target.value }))}
-                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+                className="w-full rounded-lg border border-ink-200 px-3.5 py-2.5 text-sm" />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-ink-600">Client reference</span>
+              <span className="mb-1.5 block text-sm font-medium text-ink-700">Client reference</span>
               <input value={wf.editForm.sub_client} onChange={(e) => wf.setEditForm((p) => ({ ...p, sub_client: e.target.value }))}
-                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+                className="w-full rounded-lg border border-ink-200 px-3.5 py-2.5 text-sm" />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-ink-600">Other reference</span>
+              <span className="mb-1.5 block text-sm font-medium text-ink-700">Other reference</span>
               <input value={wf.editForm.other_reference} onChange={(e) => wf.setEditForm((p) => ({ ...p, other_reference: e.target.value }))}
-                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+                className="w-full rounded-lg border border-ink-200 px-3.5 py-2.5 text-sm" />
             </label>
           </div>
           <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-ink-600">Container / chassis</span>
+            <span className="mb-1.5 block text-sm font-medium text-ink-700">Container / chassis</span>
             <textarea rows={3} value={wf.editForm.container_or_chasis} onChange={(e) => wf.setEditForm((p) => ({ ...p, container_or_chasis: e.target.value }))}
-              className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+              className="w-full rounded-lg border border-ink-200 px-3.5 py-2.5 text-sm" />
           </label>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <DatePicker
+              label="ETA"
+              value={wf.editForm.opened_date}
+              onValueChange={(v) => wf.setEditForm((p) => ({ ...p, opened_date: v }))}
+            />
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-ink-600">ETA</span>
-              <input type="date" value={wf.editForm.opened_date} onChange={(e) => wf.setEditForm((p) => ({ ...p, opened_date: e.target.value }))}
-                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-ink-600">Priority</span>
+              <span className="mb-1.5 block text-sm font-medium text-ink-700">Priority</span>
               <select value={wf.editForm.priority} onChange={(e) => wf.setEditForm((p) => ({ ...p, priority: e.target.value }))}
-                className="w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm">
+                className="w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm">
                 <option value="standard">Standard</option>
                 <option value="high">High</option>
                 <option value="urgent">Urgent</option>
               </select>
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-ink-600">Agreed quote</span>
+              <span className="mb-1.5 block text-sm font-medium text-ink-700">Agreed quote</span>
               <input value={wf.editForm.quotation_agreed} onChange={(e) => wf.setEditForm((p) => ({ ...p, quotation_agreed: e.target.value }))}
-                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+                className="w-full rounded-lg border border-ink-200 px-3.5 py-2.5 text-sm" />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-ink-600">Agency fee + VAT</span>
+              <span className="mb-1.5 block text-sm font-medium text-ink-700">Agency fee + VAT</span>
               <input value={wf.editForm.agency_fee} onChange={(e) => wf.setEditForm((p) => ({ ...p, agency_fee: e.target.value }))}
-                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+                className="w-full rounded-lg border border-ink-200 px-3.5 py-2.5 text-sm" />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-ink-600">Debt note</span>
+              <span className="mb-1.5 block text-sm font-medium text-ink-700">Debt note</span>
               <input value={wf.editForm.debt_note} onChange={(e) => wf.setEditForm((p) => ({ ...p, debt_note: e.target.value }))}
-                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+                className="w-full rounded-lg border border-ink-200 px-3.5 py-2.5 text-sm" />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-ink-600">Estimated rate ($)</span>
+              <span className="mb-1.5 block text-sm font-medium text-ink-700">Estimated rate ($)</span>
               <input value={wf.editForm.dollar_rate} onChange={(e) => wf.setEditForm((p) => ({ ...p, dollar_rate: e.target.value }))}
-                className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" />
+                className="w-full rounded-lg border border-ink-200 px-3.5 py-2.5 text-sm" />
             </label>
           </div>
           <div className="flex justify-end gap-3 pt-2">

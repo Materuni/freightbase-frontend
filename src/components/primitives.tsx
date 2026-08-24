@@ -1,6 +1,8 @@
 "use client";
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, ChangeEvent, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { useId } from "react";
 import { formatDisplayLabel } from "@/lib/textFormatting";
+import { DatePicker } from "@/components/form/DatePicker";
 
 export function Spinner({ className = "" }: { className?: string }) {
   return (
@@ -104,16 +106,50 @@ export function RowActionButton({ tone = "brand", className = "", children, ...p
 }
 
 const fieldBase =
-  "w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-ink-800 outline-none transition placeholder:text-ink-400 focus:ring-4";
+  "w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm font-medium text-ink-800 shadow-sm outline-none transition placeholder:font-normal placeholder:text-ink-400 focus:ring-4";
 const fieldOk = "border-ink-200 focus:border-brand-500 focus:ring-brand-500/10";
 const fieldErr = "border-error-400 focus:border-error-500 focus:ring-error-500/10";
 
-export function Field({ label, hint, error, className = "", ...props }:
+export function Field({ label, hint, error, className = "", type, id, value, onChange, disabled, required, min, max, placeholder, ...props }:
   InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: string; error?: string }) {
+  const autoId = useId();
+  const fieldId = id ?? autoId;
+  if (type === "date") {
+    return (
+      <DatePicker
+        id={fieldId}
+        label={label}
+        hint={hint}
+        error={error}
+        className={className}
+        value={value == null ? "" : String(value)}
+        disabled={disabled}
+        required={required}
+        placeholder={typeof placeholder === "string" ? placeholder : "YYYY-MM-DD"}
+        minDate={typeof min === "string" ? min : undefined}
+        maxDate={typeof max === "string" ? max : undefined}
+        onValueChange={(next) => {
+          onChange?.({ target: { value: next } } as ChangeEvent<HTMLInputElement>);
+        }}
+      />
+    );
+  }
   return (
     <label className="block">
-      {label && <span className="mb-1.5 block text-sm font-medium text-ink-600">{label}</span>}
-      <input className={`${fieldBase} ${error ? fieldErr : fieldOk} ${className}`} {...props} />
+      {label && <span className="mb-1.5 block text-sm font-medium text-ink-700">{label}</span>}
+      <input
+        id={fieldId}
+        type={type}
+        className={`${fieldBase} ${error ? fieldErr : fieldOk} ${className}`}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+        required={required}
+        min={min}
+        max={max}
+        placeholder={placeholder}
+        {...props}
+      />
       {error ? (
         <span className="mt-1 block text-xs font-medium text-error-600">{error}</span>
       ) : hint ? (
@@ -127,7 +163,7 @@ export function TextArea({ label, hint, error, className = "", ...props }:
   TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; hint?: string; error?: string }) {
   return (
     <label className="block">
-      {label && <span className="mb-1.5 block text-sm font-medium text-ink-600">{label}</span>}
+      {label && <span className="mb-1.5 block text-sm font-medium text-ink-700">{label}</span>}
       <textarea className={`${fieldBase} resize-none ${error ? fieldErr : fieldOk} ${className}`} rows={3} {...props} />
       {error ? (
         <span className="mt-1 block text-xs font-medium text-error-600">{error}</span>
@@ -142,7 +178,7 @@ export function Select({ label, hint, error, children, className = "", ...props 
   SelectHTMLAttributes<HTMLSelectElement> & { label?: string; hint?: string; error?: string }) {
   return (
     <label className="block">
-      {label && <span className="mb-1.5 block text-sm font-medium text-ink-600">{label}</span>}
+      {label && <span className="mb-1.5 block text-sm font-medium text-ink-700">{label}</span>}
       <select className={`${fieldBase} ${error ? fieldErr : fieldOk} ${className}`} {...props}>{children}</select>
       {error ? (
         <span className="mt-1 block text-xs font-medium text-error-600">{error}</span>

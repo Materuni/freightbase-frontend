@@ -30,12 +30,12 @@ export function MultiSelect({
 
   return (
     <div ref={boxRef} className="block">
-      {label && <span className="mb-1.5 block text-sm font-medium text-ink-600">{label}</span>}
+      {label && <span className="mb-1.5 block text-sm font-medium text-ink-700">{label}</span>}
       <button
         type="button"
         disabled={disabled}
         onClick={() => { if (!disabled) setOpen((v) => !v); }}
-        className="flex min-h-[2.75rem] w-full items-center gap-2 rounded-xl border border-ink-200 bg-white px-3 py-1.5 text-left text-sm outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:opacity-60"
+        className="flex min-h-[2.75rem] w-full items-center gap-2 rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-left text-sm shadow-sm outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:opacity-60"
       >
         <span className="flex min-w-0 flex-1 flex-wrap gap-1.5">
           {values.length === 0 && <span className="px-0.5 py-1 text-ink-400">{placeholder}</span>}
@@ -60,7 +60,7 @@ export function MultiSelect({
       </button>
       {open && !disabled && (
         <div className="relative z-30">
-          <ul className="absolute top-1.5 max-h-56 w-full overflow-auto rounded-xl border border-ink-200 bg-white py-1 shadow-lg">
+          <ul className="absolute top-1.5 max-h-56 w-full overflow-auto rounded-lg border border-ink-200 bg-white py-1 shadow-lg">
             {options.length === 0 && (
               <li className="px-3.5 py-2 text-sm text-ink-400">No departments left to add.</li>
             )}

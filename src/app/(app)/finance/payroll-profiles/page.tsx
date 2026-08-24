@@ -220,7 +220,7 @@ export default function PayrollProfilesPage() {
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="block min-w-[12rem] flex-1">
-          <span className="mb-1.5 block text-sm font-medium text-ink-600">Search</span>
+          <span className="mb-1.5 block text-sm font-medium text-ink-700">Search</span>
           <input className={cellSelect} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or email" />
         </label>
         {editing && (

@@ -2,33 +2,50 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useList } from "@/lib/useList";
+import { DEFAULT_PAGE_SIZE, paginateLocal } from "@/lib/useList";
+import { usePersistedFilters } from "@/lib/persistFilters";
 import { usePermissions } from "@/lib/permissions";
 import { BranchTransactionTable } from "@/components/branches/BranchTransactionTable";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
 import { isPendingApproval, type Branch, type BranchTransaction } from "@/components/branches/types";
 import { IconBuilding } from "@/components/icons";
-import { api } from "@/lib/api";
-import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
+import { fetchAllListItems } from "@/lib/fetchAllListItems";
+import { Pagination } from "@/components/Pagination";
+import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterField } from "@/components/ListFiltersCollapse";
 
 type TabKey = "all" | "pending" | "deposits" | "transfers";
 
 export default function BranchTransactionsPage() {
   const searchParams = useSearchParams();
-  const branchFilter = searchParams.get("branch") ?? "";
-  const { items: txns, loading, reload } = useList<BranchTransaction>("/api/v1/branch-transactions/");
+  const branchFromUrl = searchParams.get("branch") ?? "";
+  const [txns, setTxns] = useState<BranchTransaction[]>([]);
+  const [loading, setLoading] = useState(true);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [tab, setTab] = useState<TabKey>("all");
   const [search, setSearch] = useState("");
-  const [branchId, setBranchId] = useState(branchFilter);
+  const { values: filters, setValues: setFilters, clear: clearFilters } = usePersistedFilters("shehena.branch-txns.filters.v1");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const canViewAll = usePermissions((s) => s.isOwnerOrAdmin || s.isHOD || s.isFinance);
+  const branchId = filters.branch || branchFromUrl;
+
+  const load = () => {
+    setLoading(true);
+    fetchAllListItems<BranchTransaction>("/api/v1/branch-transactions/")
+      .then(setTxns)
+      .catch(() => setTxns([]))
+      .finally(() => setLoading(false));
+  };
+  useEffect(() => { load(); }, []);
 
   useEffect(() => {
     const ep = canViewAll ? "/api/v1/branches/" : "/api/v1/branches/accessible/";
-    api.get(ep).then((r) => setBranches(r.data.results ?? r.data)).catch(() => {});
+    fetchAllListItems<Branch>(ep).then(setBranches).catch(() => {});
   }, [canViewAll]);
 
-  useEffect(() => { setBranchId(branchFilter); }, [branchFilter]);
+  useEffect(() => {
+    if (branchFromUrl) setFilters((s) => ({ ...s, branch: branchFromUrl }));
+  }, [branchFromUrl, setFilters]);
 
   const branchNames = useMemo(() => Object.fromEntries(branches.map((b) => [b.id, b.name])), [branches]);
 
@@ -49,6 +66,9 @@ export default function BranchTransactionsPage() {
     }
     return rows;
   }, [txns, tab, branchId, search, branchNames]);
+
+  useEffect(() => { setPage(1); }, [tab, branchId, search]);
+  const paged = paginateLocal(filtered, page, pageSize);
 
   const counts = useMemo(() => ({
     all: txns.length,
@@ -74,8 +94,9 @@ export default function BranchTransactionsPage() {
             searchValue={search}
             onSearchChange={setSearch}
             searchPlaceholder="Search…"
-            activeFilterCount={countActiveFilters({ branchId })}
-            onClear={() => setBranchId("")}
+            activeFilterCount={countActiveFilters(filters)}
+            onClear={clearFilters}
+            defaultOpen={countActiveFilters(filters) > 0}
             tabs={
               <ListTabRibbon
                 items={[
@@ -89,18 +110,23 @@ export default function BranchTransactionsPage() {
               />
             }
           >
-            <select value={branchId} onChange={(e) => setBranchId(e.target.value)} className={filterFieldClass}>
-              <option value="">All branches</option>
-              {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </select>
+            <FilterField label="Branch">
+              <select value={branchId} onChange={(e) => setFilters((s) => ({ ...s, branch: e.target.value }))} className={filterFieldClass}>
+                <option value="">All</option>
+                {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+            </FilterField>
           </ListFilterBar>
         }
-        items={filtered}
+        items={paged.pageItems}
         loading={loading}
         showBranchColumn
         branchNames={branchNames}
-        onRefresh={reload}
+        onRefresh={load}
         emptyMessage="No transactions match your filters."
+        footer={
+          <Pagination page={paged.page} pageSize={pageSize} count={paged.count} onPageChange={setPage} onPageSizeChange={setPageSize} />
+        }
       />
     </div>
   );

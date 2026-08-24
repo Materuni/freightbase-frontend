@@ -1,18 +1,21 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useList } from "@/lib/useList";
+import { DEFAULT_PAGE_SIZE, useList, usePagedList } from "@/lib/useList";
+import { stripFilterParams, usePersistedFilters } from "@/lib/persistFilters";
+import { useTabCounts } from "@/lib/useTabCounts";
 import { Button, Card, Badge } from "@/components/primitives";
 import { IconFile } from "@/components/icons";
-import { fetchAllListItems } from "@/lib/fetchAllListItems";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { downloadPostFile } from "@/lib/download";
-import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
+import { Pagination } from "@/components/Pagination";
+import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterDateRange, FilterField } from "@/components/ListFiltersCollapse";
 import type { ClearanceFile, ClearanceStatusCatalogItem } from "@/components/clearance/types";
 import { formatClearanceDate, titleCase } from "@/components/clearance/format";
 import { formatClientName, toClientSelectOption } from "@/lib/textFormatting";
 
 type ListTab = "all" | "my";
+const CLEARANCE_FILTERS_KEY = "shehena.clearance.filters.v1";
 
 function truncate(value: string | null | undefined, max = 28) {
   if (!value) return "—";
@@ -20,67 +23,57 @@ function truncate(value: string | null | undefined, max = 28) {
 }
 
 export default function ClearanceFilesPage() {
-  const [items, setItems] = useState<ClearanceFile[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<ListTab>("all");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [clientFilter, setClientFilter] = useState("");
-  const [clientLabel, setClientLabel] = useState("");
-  const [blFilter, setBlFilter] = useState("");
-  const [containerFilter, setContainerFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [typeFilter, setTypeFilter] = useState("");
-  const [catalogStatus, setCatalogStatus] = useState("");
-  const [etaAfter, setEtaAfter] = useState("");
-  const [etaBefore, setEtaBefore] = useState("");
-  const [createdAfter, setCreatedAfter] = useState("");
-  const [createdBefore, setCreatedBefore] = useState("");
+  const { values: filters, setValues: setFilters, clear: clearFilters, ready: filtersReady } = usePersistedFilters(CLEARANCE_FILTERS_KEY);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const { items: fileTypes } = useList<{ id: string; name: string }>("/api/v1/clearance-file-types/");
   const { items: catalog } = useList<ClearanceStatusCatalogItem>("/api/v1/clearance-status-catalog/");
 
   useEffect(() => { const t = setTimeout(() => setSearch(searchInput), 300); return () => clearTimeout(t); }, [searchInput]);
 
+  function setFilter(name: string, value: string, label?: string) {
+    setFilters((s) => {
+      const next = { ...s, [name]: value };
+      if (label !== undefined) next[`${name}__label`] = label;
+      if (!value) delete next[`${name}__label`];
+      return next;
+    });
+  }
+
   const listParams = useMemo(() => {
     const params = new URLSearchParams();
     if (search) params.set("search", search);
-    if (clientFilter) params.set("client", clientFilter);
-    if (blFilter) params.set("bill_of_lading", blFilter);
-    if (containerFilter) params.set("container_or_chasis", containerFilter);
-    if (statusFilter) params.set("file_status", statusFilter);
-    if (typeFilter) params.set("file_type", typeFilter);
-    if (catalogStatus) params.set("latest_clearance_status_id", catalogStatus);
-    if (etaAfter) params.set("eta_date_after", etaAfter);
-    if (etaBefore) params.set("eta_date_before", etaBefore);
-    if (createdAfter) params.set("created_date_after", createdAfter);
-    if (createdBefore) params.set("created_date_before", createdBefore);
+    for (const [k, v] of Object.entries(stripFilterParams(filters))) params.set(k, v);
     if (tab === "my") params.set("mine", "true");
     return params;
-  }, [
-    search, clientFilter, blFilter, containerFilter, statusFilter, typeFilter,
-    catalogStatus, etaAfter, etaBefore, createdAfter, createdBefore, tab,
-  ]);
+  }, [search, filters, tab]);
 
   const listEndpoint = useMemo(() => {
     const qs = listParams.toString();
     return qs ? `/api/v1/clearance-files/?${qs}` : "/api/v1/clearance-files/";
   }, [listParams]);
 
-  useEffect(() => {
-    setLoading(true);
-    setError(null);
-    fetchAllListItems<ClearanceFile>(listEndpoint)
-      .then(setItems)
-      .catch((e: { response?: { data?: { detail?: string } } }) => {
-        setItems([]);
-        const detail = e.response?.data?.detail;
-        setError(typeof detail === "string" ? detail : "Failed to load clearance files.");
-      })
-      .finally(() => setLoading(false));
-  }, [listEndpoint]);
+  useEffect(() => { setPage(1); }, [listEndpoint]);
+
+  const { items, count, loading, error } = usePagedList<ClearanceFile>(listEndpoint, page, pageSize, filtersReady);
+
+  const tabCountSpecs = useMemo(() => [
+    { key: "all", params: {} },
+    { key: "my", params: { mine: "true" } },
+  ], []);
+  const sharedCountParams = useMemo(() => {
+    const params: Record<string, string> = {};
+    if (search) params.search = search;
+    Object.assign(params, stripFilterParams(filters));
+    return params;
+  }, [search, filters]);
+  const tabCounts = useTabCounts("/api/v1/clearance-files/", tabCountSpecs, sharedCountParams, filtersReady);
 
   const catalogOptions = useMemo(
     () => catalog.map((s) => ({
@@ -92,7 +85,7 @@ export default function ClearanceFilesPage() {
 
   async function exportPdf() {
     setExporting(true);
-    setError(null);
+    setExportError(null);
     try {
       const qs = listParams.toString();
       const url = qs
@@ -101,15 +94,15 @@ export default function ClearanceFilesPage() {
       await downloadPostFile(url, {}, "clearance_status_batch.pdf");
     } catch (e: unknown) {
       const err = e as { response?: { data?: { detail?: string } } };
-      setError(err.response?.data?.detail || "Failed to export clearance report.");
+      setExportError(err.response?.data?.detail || "Failed to export clearance report.");
     } finally {
       setExporting(false);
     }
   }
 
-  const tabs: { key: ListTab; label: string }[] = [
-    { key: "all", label: "All files" },
-    { key: "my", label: "My files" },
+  const tabs: { key: ListTab; label: string; count?: number }[] = [
+    { key: "all", label: "All files", count: tabCounts.all ?? 0 },
+    { key: "my", label: "My files", count: tabCounts.my ?? 0 },
   ];
 
   return (
@@ -130,81 +123,84 @@ export default function ClearanceFilesPage() {
         </div>
       </div>
 
-      {error && (
-        <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>
+      {(exportError || error) && (
+        <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{exportError || error}</p>
       )}
 
-      <Card className="overflow-hidden">
+      <Card className="overflow-visible">
       <ListFilterBar
         embedded
         searchValue={searchInput}
         onSearchChange={setSearchInput}
         searchPlaceholder="Search file #, BL, client…"
-        activeFilterCount={countActiveFilters({
-          clientFilter, blFilter, containerFilter, statusFilter, typeFilter,
-          catalogStatus, etaAfter, etaBefore, createdAfter, createdBefore,
-        })}
-        onClear={() => {
-          setClientFilter(""); setClientLabel(""); setBlFilter(""); setContainerFilter("");
-          setStatusFilter(""); setTypeFilter(""); setCatalogStatus("");
-          setEtaAfter(""); setEtaBefore(""); setCreatedAfter(""); setCreatedBefore("");
-        }}
+        activeFilterCount={countActiveFilters(filters)}
+        onClear={clearFilters}
+        defaultOpen={countActiveFilters(filters) > 0}
         tabs={<ListTabRibbon items={tabs} value={tab} onChange={(k) => setTab(k as ListTab)} />}
       >
         <SearchableSelect
-          placeholder="Client"
-          value={clientFilter}
-          onChange={(v, opt) => { setClientFilter(v); setClientLabel(opt?.label ?? ""); }}
+          label="Client"
+          placeholder="Type a client name…"
+          value={filters.client ?? ""}
+          onChange={(v, opt) => setFilter("client", v, opt?.label)}
           endpoint="/api/v1/clients/"
           minSearchLength={1}
           mapItem={(c: { id: string; name: string }) => toClientSelectOption(c)}
           formatLabel={formatClientName}
-          initialOption={clientFilter ? { value: clientFilter, label: clientLabel || "Selected client" } : null}
+          initialOption={filters.client ? { value: filters.client, label: filters.client__label || "Selected client" } : null}
           emptyHint="Type a client name to search…"
         />
-        <input value={blFilter} onChange={(e) => setBlFilter(e.target.value)}
-          placeholder="Bill of lading" className={filterFieldClass} />
-        <input value={containerFilter} onChange={(e) => setContainerFilter(e.target.value)}
-          placeholder="Container or chassis" className={filterFieldClass} />
-        <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className={filterFieldClass}>
-          <option value="">File type: All</option>
-          {fileTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-        </select>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={filterFieldClass}>
-          <option value="">Status: All</option>
-          <option value="Opened">Opened</option>
-          <option value="Not Assigned">Not Assigned</option>
-          <option value="Sent">Sent</option>
-          <option value="Assigned">Assigned</option>
-          <option value="Submitted">Submitted</option>
-          <option value="Pending">Pending</option>
-          <option value="Pending_under_finance">Pending under finance</option>
-          <option value="Pending_under_md">Pending under MD</option>
-          <option value="Closed">Closed</option>
-        </select>
+        <FilterField label="Bill of lading">
+          <input value={filters.bill_of_lading ?? ""} onChange={(e) => setFilter("bill_of_lading", e.target.value)}
+            placeholder="Search BL…" className={filterFieldClass} />
+        </FilterField>
+        <FilterField label="Container or chassis">
+          <input value={filters.container_or_chasis ?? ""} onChange={(e) => setFilter("container_or_chasis", e.target.value)}
+            placeholder="Search container…" className={filterFieldClass} />
+        </FilterField>
+        <FilterField label="File type">
+          <select value={filters.file_type ?? ""} onChange={(e) => setFilter("file_type", e.target.value)} className={filterFieldClass}>
+            <option value="">All</option>
+            {fileTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+        </FilterField>
+        <FilterField label="Status">
+          <select value={filters.file_status ?? ""} onChange={(e) => setFilter("file_status", e.target.value)} className={filterFieldClass}>
+            <option value="">All</option>
+            <option value="Opened">Opened</option>
+            <option value="Not Assigned">Not Assigned</option>
+            <option value="Sent">Sent</option>
+            <option value="Assigned">Assigned</option>
+            <option value="Submitted">Submitted</option>
+            <option value="Pending">Pending</option>
+            <option value="Pending_under_finance">Pending under finance</option>
+            <option value="Pending_under_md">Pending under MD</option>
+            <option value="Closed">Closed</option>
+          </select>
+        </FilterField>
         <SearchableSelect
-          placeholder="Latest clearance status"
-          value={catalogStatus}
-          onChange={setCatalogStatus}
+          label="Latest clearance status"
+          placeholder="All statuses"
+          value={filters.latest_clearance_status_id ?? ""}
+          onChange={(v, opt) => setFilter("latest_clearance_status_id", v, opt?.label)}
           options={catalogOptions}
           minSearchLength={0}
+          initialOption={filters.latest_clearance_status_id ? { value: filters.latest_clearance_status_id, label: filters.latest_clearance_status_id__label || "Selected status" } : null}
         />
-        <label className="block">
-          <span className="mb-1.5 block text-xs font-medium text-ink-500">ETA from</span>
-          <input type="date" value={etaAfter} onChange={(e) => setEtaAfter(e.target.value)} className={filterFieldClass} />
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-xs font-medium text-ink-500">ETA to</span>
-          <input type="date" value={etaBefore} onChange={(e) => setEtaBefore(e.target.value)} className={filterFieldClass} />
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-xs font-medium text-ink-500">Created from</span>
-          <input type="date" value={createdAfter} onChange={(e) => setCreatedAfter(e.target.value)} className={filterFieldClass} />
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-xs font-medium text-ink-500">Created to</span>
-          <input type="date" value={createdBefore} onChange={(e) => setCreatedBefore(e.target.value)} className={filterFieldClass} />
-        </label>
+        <FilterDateRange
+          label="ETA"
+          after={filters.eta_date_after ?? ""}
+          before={filters.eta_date_before ?? ""}
+          onAfter={(v) => setFilter("eta_date_after", v)}
+          onBefore={(v) => setFilter("eta_date_before", v)}
+        />
+        <FilterDateRange
+          label="Date created"
+          after={filters.created_date_after ?? ""}
+          before={filters.created_date_before ?? ""}
+          onAfter={(v) => setFilter("created_date_after", v)}
+          onBefore={(v) => setFilter("created_date_before", v)}
+        />
       </ListFilterBar>
 
         <div className="overflow-x-auto">
@@ -249,14 +245,15 @@ export default function ClearanceFilesPage() {
                     <td className="whitespace-nowrap px-4 py-3 text-ink-600" title={clearanceStatus}>
                       {truncate(clearanceStatus, 22)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-ink-500">{formatClearanceDate(r.opened_date)}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-ink-500">{formatClearanceDate(r.created_at)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 font-medium tabular-nums text-ink-800">{formatClearanceDate(r.opened_date)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 font-medium tabular-nums text-ink-800">{formatClearanceDate(r.created_at)}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
+        <Pagination page={page} pageSize={pageSize} count={count} onPageChange={setPage} onPageSizeChange={setPageSize} />
       </Card>
     </div>
   );

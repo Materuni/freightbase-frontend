@@ -2,8 +2,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { downloadFile, fetchFileText } from "@/lib/download";
-import { Button, Card, Badge, Select, Field } from "@/components/primitives";
+import { Button, Card, Badge, Select } from "@/components/primitives";
 import { IconReport } from "@/components/icons";
+import { DateRangeSelector } from "@/components/form/DateRangeSelector";
 
 interface StatusOption { value: string; label: string }
 interface ReportType { id: string; name: string; has_date_filter?: boolean; status_options?: StatusOption[] }
@@ -128,10 +129,16 @@ export default function Reports() {
             {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </Select>
           {selectedType?.has_date_filter && (
-            <>
-              <Field label="From" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
-              <Field label="To" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
-            </>
+            <DateRangeSelector
+              label="Date range"
+              start={dateFrom}
+              end={dateTo}
+              onChange={({ start, end }) => {
+                setDateFrom(start);
+                setDateTo(end);
+              }}
+              className="min-w-[16rem]"
+            />
           )}
           {!!selectedType?.status_options?.length && (
             <Select label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>

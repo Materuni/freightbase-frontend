@@ -649,7 +649,7 @@ export function CreateTripForm() {
             </div>
 
             <div>
-              <span className="mb-2 block text-sm font-medium text-ink-600">Trip direction</span>
+              <span className="mb-2 block text-sm font-medium text-ink-700">Trip direction</span>
               <div className="flex flex-wrap gap-6">
                 <label className="inline-flex cursor-pointer items-center gap-2">
                   <input type="radio" name="direction" checked={direction === "go"} onChange={() => setDirection("go")}
@@ -692,7 +692,7 @@ export function CreateTripForm() {
                 </Select>
 
                 <div>
-                  <span className="mb-2 block text-sm font-medium text-ink-600">Exchange rates *</span>
+                  <span className="mb-2 block text-sm font-medium text-ink-700">Exchange rates *</span>
                   <p className="mb-3 text-xs text-ink-400">
                     Provide the current rate for each conversion shown. Example: if 1 USD equals 2,700 TZS,
                     type <span className="font-semibold text-ink-600">2700</span> in the &quot;1 USD = TZS&quot; field.
@@ -729,7 +729,7 @@ export function CreateTripForm() {
                 </div>
 
                 <div>
-                  <span className="mb-2 block text-sm font-medium text-ink-600">Quotation mode *</span>
+                  <span className="mb-2 block text-sm font-medium text-ink-700">Quotation mode *</span>
                   <div className="flex flex-wrap gap-6">
                     <label className="inline-flex cursor-pointer items-center gap-2">
                       <input type="radio" name="quotationMode" checked={quotationMode === "auto"}

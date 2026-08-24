@@ -99,7 +99,7 @@ export function ClearanceExpensesSection({ fileId }: { fileId: string }) {
                         <td className="px-4 py-3 font-medium text-ink-900">
                           {cr.currency} {parseFloat(cr.amount_requested || "0").toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </td>
-                        <td className="px-4 py-3 text-ink-500">{formatClearanceDate(cr.created_at)}</td>
+                        <td className="px-4 py-3 font-medium tabular-nums text-ink-800">{formatClearanceDate(cr.created_at)}</td>
                       </tr>
                     );
                   })}

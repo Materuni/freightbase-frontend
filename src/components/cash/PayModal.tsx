@@ -139,7 +139,7 @@ export function PayModal({
           </div>
 
           <div>
-            <span className="mb-1.5 block text-sm font-medium text-ink-600">Branch</span>
+            <span className="mb-1.5 block text-sm font-medium text-ink-700">Branch</span>
             <p className="rounded-xl border border-ink-200 bg-ink-50 px-3.5 py-2.5 text-sm font-medium text-ink-800">
               {precheck?.branch_name ?? (checking ? "Looking up your assigned branch…" : "—")}
             </p>

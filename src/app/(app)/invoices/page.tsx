@@ -13,6 +13,7 @@ export default function Invoices() {
     <ResourcePage
       title="Invoices" subtitle="Client billing & receivables" endpoint="/api/v1/invoices/"
       createLabel="Create invoice"
+      persistKey="shehena.invoices.filters.v1"
       icon={<IconInvoice className="h-5 w-5" />}
       analytics={
         <FeatureAnalytics

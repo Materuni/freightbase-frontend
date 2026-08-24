@@ -2,10 +2,13 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api";
+import { DEFAULT_PAGE_SIZE, usePagedList } from "@/lib/useList";
+import { stripFilterParams, usePersistedFilters } from "@/lib/persistFilters";
+import { useTabCounts } from "@/lib/useTabCounts";
 import { Button, Card, Badge, TableSkeletonRows } from "@/components/primitives";
 import { ActionsMenu } from "@/components/DetailActions";
-import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterField } from "@/components/ListFiltersCollapse";
+import { Pagination } from "@/components/Pagination";
 import { EditClientModal } from "@/components/clients/EditClientModal";
 import type { Client } from "@/components/clients/types";
 import { IconUsers } from "@/components/icons";
@@ -15,13 +18,12 @@ type ListTab = "all" | "active" | "inactive" | "clearance" | "transport";
 
 export default function Clients() {
   const router = useRouter();
-  const [items, setItems] = useState<Client[]>([]);
-  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<ListTab>("all");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [serviceFilter, setServiceFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const { values: filters, setValues: setFilters, clear: clearFilters, ready: filtersReady } = usePersistedFilters("shehena.clients.filters.v1");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [editClient, setEditClient] = useState<Client | null>(null);
 
   useEffect(() => {
@@ -36,36 +38,38 @@ export default function Clients() {
     if (tab === "inactive") params.set("status", "suspended");
     if (tab === "clearance") params.set("service_tab", "clearance");
     if (tab === "transport") params.set("service_tab", "transport");
-    if (serviceFilter) params.set("service_type", serviceFilter);
-    if (statusFilter) params.set("status", statusFilter);
+    for (const [k, v] of Object.entries(stripFilterParams(filters))) {
+      if ((tab === "active" || tab === "inactive") && k === "status") continue;
+      params.set(k, v);
+    }
     const qs = params.toString();
     return qs ? `/api/v1/clients/?${qs}` : "/api/v1/clients/";
-  }, [search, tab, serviceFilter, statusFilter]);
+  }, [search, tab, filters]);
 
-  const load = () => {
-    setLoading(true);
-    api.get(listEndpoint)
-      .then((r) => setItems(r.data.results ?? r.data))
-      .catch(() => setItems([]))
-      .finally(() => setLoading(false));
-  };
+  useEffect(() => { setPage(1); }, [listEndpoint]);
+  const { items, count, loading, reload } = usePagedList<Client>(listEndpoint, page, pageSize, filtersReady);
 
-  useEffect(() => { load(); }, [listEndpoint]);
+  const tabCountSpecs = useMemo(() => [
+    { key: "all", params: {} },
+    { key: "active", params: { status: "active" } },
+    { key: "inactive", params: { status: "suspended" } },
+    { key: "clearance", params: { service_tab: "clearance" } },
+    { key: "transport", params: { service_tab: "transport" } },
+  ], []);
+  const sharedCountParams = useMemo(() => {
+    const params: Record<string, string> = {};
+    if (search) params.search = search;
+    Object.assign(params, stripFilterParams(filters));
+    return params;
+  }, [search, filters]);
+  const tabCounts = useTabCounts("/api/v1/clients/", tabCountSpecs, sharedCountParams, filtersReady);
 
-  const counts = useMemo(() => ({
-    all: items.length,
-    active: items.filter((c) => c.status === "active").length,
-    inactive: items.filter((c) => c.status === "suspended").length,
-    clearance: items.filter((c) => c.service_type === "clearance" || c.service_type === "both").length,
-    transport: items.filter((c) => c.service_type === "transport" || c.service_type === "both").length,
-  }), [items]);
-
-  const tabs: { key: ListTab; label: string; count: number }[] = [
-    { key: "all", label: "All clients", count: counts.all },
-    { key: "active", label: "Active", count: counts.active },
-    { key: "inactive", label: "Inactive", count: counts.inactive },
-    { key: "clearance", label: "Clearance", count: counts.clearance },
-    { key: "transport", label: "Transport", count: counts.transport },
+  const tabs: { key: ListTab; label: string; count?: number }[] = [
+    { key: "all", label: "All clients", count: tabCounts.all ?? 0 },
+    { key: "active", label: "Active", count: tabCounts.active ?? 0 },
+    { key: "inactive", label: "Inactive", count: tabCounts.inactive ?? 0 },
+    { key: "clearance", label: "Clearance", count: tabCounts.clearance ?? 0 },
+    { key: "transport", label: "Transport", count: tabCounts.transport ?? 0 },
   ];
 
   return (
@@ -87,21 +91,50 @@ export default function Clients() {
         searchValue={searchInput}
         onSearchChange={setSearchInput}
         searchPlaceholder="Search by name, email, phone, TIN…"
-        activeFilterCount={countActiveFilters({ serviceFilter, statusFilter })}
-        onClear={() => { setServiceFilter(""); setStatusFilter(""); }}
+        activeFilterCount={countActiveFilters(filters)}
+        onClear={clearFilters}
+        defaultOpen={countActiveFilters(filters) > 0}
         tabs={<ListTabRibbon items={tabs} value={tab} onChange={(k) => setTab(k as ListTab)} />}
       >
-        <select value={serviceFilter} onChange={(e) => setServiceFilter(e.target.value)} className={filterFieldClass}>
-          <option value="">Service: All</option>
-          <option value="clearance">Clearance</option>
-          <option value="transport">Transport</option>
-          <option value="both">Both</option>
-        </select>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={filterFieldClass}>
-          <option value="">Status: All</option>
-          <option value="active">Active</option>
-          <option value="suspended">Inactive</option>
-        </select>
+        <FilterField label="Name">
+          <input
+            value={filters.name ?? ""}
+            onChange={(e) => setFilters((s) => ({ ...s, name: e.target.value }))}
+            placeholder="Search name…"
+            className={filterFieldClass}
+          />
+        </FilterField>
+        <FilterField label="Phone">
+          <input
+            value={filters.phone ?? ""}
+            onChange={(e) => setFilters((s) => ({ ...s, phone: e.target.value }))}
+            placeholder="Search phone…"
+            className={filterFieldClass}
+          />
+        </FilterField>
+        <FilterField label="Email">
+          <input
+            value={filters.email ?? ""}
+            onChange={(e) => setFilters((s) => ({ ...s, email: e.target.value }))}
+            placeholder="Search email…"
+            className={filterFieldClass}
+          />
+        </FilterField>
+        <FilterField label="Service">
+          <select value={filters.service_type ?? ""} onChange={(e) => setFilters((s) => ({ ...s, service_type: e.target.value }))} className={filterFieldClass}>
+            <option value="">All</option>
+            <option value="clearance">Clearance</option>
+            <option value="transport">Transport</option>
+            <option value="both">Both</option>
+          </select>
+        </FilterField>
+        <FilterField label="Status">
+          <select value={filters.status ?? ""} disabled={tab === "active" || tab === "inactive"} onChange={(e) => setFilters((s) => ({ ...s, status: e.target.value }))} className={filterFieldClass}>
+            <option value="">All</option>
+            <option value="active">Active</option>
+            <option value="suspended">Inactive</option>
+          </select>
+        </FilterField>
       </ListFilterBar>
 
         <div className="overflow-x-auto">
@@ -147,14 +180,15 @@ export default function Clients() {
             </tbody>
           </table>
         </div>
+        <Pagination page={page} pageSize={pageSize} count={count} onPageChange={setPage} onPageSizeChange={setPageSize} />
       </Card>
 
       <EditClientModal
         open={!!editClient}
         client={editClient}
         onClose={() => setEditClient(null)}
-        onDone={(updated) => {
-          setItems((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
+        onDone={() => {
+          reload();
           setEditClient(null);
         }}
       />

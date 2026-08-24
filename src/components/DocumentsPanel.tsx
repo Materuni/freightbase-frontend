@@ -84,11 +84,11 @@ export function DocumentsPanel({
       {canUpload && (
       <form onSubmit={upload} className="mt-4 flex flex-wrap items-end gap-2">
         <select value={docType} onChange={(e) => setDocType(e.target.value)}
-          className="rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10">
+          className="rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 shadow-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10">
           {DOC_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
         </select>
         <input ref={fileInput} type="file"
-          className="flex-1 min-w-[10rem] rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm text-ink-600 file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-brand-700" />
+          className="flex-1 min-w-[10rem] rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm text-ink-600 file:mr-2 file:rounded-md file:border-0 file:bg-brand-50 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-brand-700" />
         <Button type="submit" loading={uploading} loadingLabel="Uploading…">Upload</Button>
       </form>
       )}

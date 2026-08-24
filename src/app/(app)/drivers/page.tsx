@@ -17,12 +17,20 @@ export default function Drivers() {
         endpoint="/api/v1/drivers/"
         icon={<IconUsers className="h-5 w-5" />}
         onNewClick={() => setCreateOpen(true)}
+        persistKey="shehena.drivers.filters.v1"
         search={{ placeholder: "Search by name, license, phone…" }}
         tabs={[
           { key: "all", label: "All" },
           { key: "available", label: "Available", filters: { driver_status: "available" } },
           { key: "assigned", label: "Assigned", filters: { driver_status: "assigned" } },
           { key: "on_trip", label: "On trip", filters: { driver_status: "on_trip" } },
+        ]}
+        quickFilters={[
+          { name: "status", label: "Record status", options: [
+            { value: "active", label: "Active" },
+            { value: "draft", label: "Draft" },
+            { value: "suspended", label: "Suspended" },
+          ] },
         ]}
         columns={[
           { key: "full_name", label: "Driver" },

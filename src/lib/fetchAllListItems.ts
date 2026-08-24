@@ -11,7 +11,7 @@ function nextPath(rawNext: string): string {
   return rawNext;
 }
 
-/** Walk cursor-paginated list endpoints until every page is loaded. */
+/** Walk page-number (or cursor) list endpoints until every page is loaded. */
 export async function fetchAllListItems<T>(path: string): Promise<T[]> {
   const items: T[] = [];
   let url: string | null = path;

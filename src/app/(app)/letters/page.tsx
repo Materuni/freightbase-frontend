@@ -3,12 +3,16 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
+import { DEFAULT_PAGE_SIZE, usePagedList } from "@/lib/useList";
+import { usePersistedFilters } from "@/lib/persistFilters";
+import { useTabCounts } from "@/lib/useTabCounts";
 import { Button, Card, Badge, Field, Select, TableSkeletonRows } from "@/components/primitives";
 import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import { FeatureAnalytics } from "@/components/FeatureAnalytics";
 import { useAnalytics } from "@/lib/useAnalytics";
 import { IconFile } from "@/components/icons";
-import { ListFilterBar, ListTabRibbon } from "@/components/ListFiltersCollapse";
+import { Pagination } from "@/components/Pagination";
+import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterField } from "@/components/ListFiltersCollapse";
 
 interface Letter {
   id: string; reference_number: string; subject: string; sent_to_name: string; category_name: string;
@@ -18,8 +22,6 @@ interface Lookup { id: string; name: string }
 
 export default function Letters() {
   const searchParams = useSearchParams();
-  const [items, setItems] = useState<Letter[]>([]);
-  const [loading, setLoading] = useState(true);
   const [orgs, setOrgs] = useState<Lookup[]>([]);
   const [categories, setCategories] = useState<Lookup[]>([]);
   const [open, setOpen] = useState(false);
@@ -40,22 +42,41 @@ export default function Letters() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const { values: filters, setValues: setFilters, clear: clearFilters, ready: filtersReady } = usePersistedFilters("shehena.letters.filters.v1");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   useEffect(() => { const t = setTimeout(() => setSearch(searchInput), 300); return () => clearTimeout(t); }, [searchInput]);
 
   const listEndpoint = useMemo(() => {
     const params = new URLSearchParams();
     if (search) params.set("search", search);
     if (statusFilter) params.set("approval_status", statusFilter);
+    if (filters.category) params.set("category", filters.category);
+    if (filters.sent_to) params.set("sent_to", filters.sent_to);
+    if (filters.language) params.set("language", filters.language);
     const qs = params.toString();
     return qs ? `/api/v1/letters/?${qs}` : "/api/v1/letters/";
-  }, [search, statusFilter]);
+  }, [search, statusFilter, filters]);
 
-  const load = () =>
-    api.get(listEndpoint)
-      .then((r) => setItems(r.data.results ?? r.data))
-      .catch(() => setItems([]))
-      .finally(() => setLoading(false));
-  useEffect(() => { load(); }, [listEndpoint]);
+  useEffect(() => { setPage(1); }, [listEndpoint]);
+  const { items, count, loading, reload } = usePagedList<Letter>(listEndpoint, page, pageSize, filtersReady);
+
+  const tabCountSpecs = useMemo(() => [
+    { key: "all", params: {} },
+    { key: "pending", params: { approval_status: "pending" } },
+    { key: "approved", params: { approval_status: "approved" } },
+    { key: "rejected", params: { approval_status: "rejected" } },
+    { key: "sent", params: { approval_status: "sent" } },
+  ], []);
+  const sharedCountParams = useMemo(() => {
+    const params: Record<string, string> = {};
+    if (search) params.search = search;
+    if (filters.category) params.category = filters.category;
+    if (filters.sent_to) params.sent_to = filters.sent_to;
+    if (filters.language) params.language = filters.language;
+    return params;
+  }, [search, filters]);
+  const tabCounts = useTabCounts("/api/v1/letters/", tabCountSpecs, sharedCountParams, filtersReady);
   useEffect(() => {
     api.get("/api/v1/letter-organizations/").then((r) => setOrgs(r.data.results ?? r.data)).catch(() => {});
     api.get("/api/v1/letter-categories/").then((r) => setCategories(r.data.results ?? r.data)).catch(() => {});
@@ -67,7 +88,7 @@ export default function Letters() {
       await api.post("/api/v1/letters/", form);
       setOpen(false);
       setForm({ subject: "", content: "", sent_to: "", category: "", language: "english" });
-      load();
+      reload();
     } catch (e: any) {
       const d = e.response?.data;
       setErr(typeof d === "object" ? Object.entries(d).map(([k, v]) => `${k}: ${v}`).join(" · ") : "Couldn't create letter.");
@@ -76,7 +97,7 @@ export default function Letters() {
 
   async function act(l: Letter, action: "approve" | "sign" | "mark_sent") {
     setActionErr(null);
-    try { await api.post(`/api/v1/letters/${l.id}/${action}/`, {}); load(); }
+    try { await api.post(`/api/v1/letters/${l.id}/${action}/`, {}); reload(); }
     catch (e: any) { setActionErr(e.response?.data?.detail ?? "Action failed."); }
   }
 
@@ -84,7 +105,7 @@ export default function Letters() {
     e.preventDefault(); setSaving(true); setActionErr(null);
     try {
       await api.post(`/api/v1/letters/${rejectRow!.id}/reject/`, { reason: rejectReason });
-      setRejectRow(null); setRejectReason(""); load();
+      setRejectRow(null); setRejectReason(""); reload();
     } catch (e: any) { setActionErr(e.response?.data?.detail ?? "Couldn't reject."); }
     finally { setSaving(false); }
   }
@@ -123,20 +144,43 @@ export default function Letters() {
         searchValue={searchInput}
         onSearchChange={setSearchInput}
         searchPlaceholder="Search by reference, subject, content…"
+        activeFilterCount={countActiveFilters(filters)}
+        onClear={clearFilters}
+        defaultOpen={countActiveFilters(filters) > 0}
         tabs={
           <ListTabRibbon
             items={[
-              { key: "all", label: "All" },
-              { key: "pending", label: "Pending" },
-              { key: "approved", label: "Approved" },
-              { key: "rejected", label: "Rejected" },
-              { key: "sent", label: "Sent" },
+              { key: "all", label: "All", count: tabCounts.all ?? 0 },
+              { key: "pending", label: "Pending", count: tabCounts.pending ?? 0 },
+              { key: "approved", label: "Approved", count: tabCounts.approved ?? 0 },
+              { key: "rejected", label: "Rejected", count: tabCounts.rejected ?? 0 },
+              { key: "sent", label: "Sent", count: tabCounts.sent ?? 0 },
             ]}
             value={statusFilter || "all"}
             onChange={(k) => setStatusFilter(k === "all" ? "" : k)}
           />
         }
-      />
+      >
+        <FilterField label="Organization">
+          <select value={filters.sent_to ?? ""} onChange={(e) => setFilters((s) => ({ ...s, sent_to: e.target.value }))} className={filterFieldClass}>
+            <option value="">All</option>
+            {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+          </select>
+        </FilterField>
+        <FilterField label="Category">
+          <select value={filters.category ?? ""} onChange={(e) => setFilters((s) => ({ ...s, category: e.target.value }))} className={filterFieldClass}>
+            <option value="">All</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </FilterField>
+        <FilterField label="Language">
+          <select value={filters.language ?? ""} onChange={(e) => setFilters((s) => ({ ...s, language: e.target.value }))} className={filterFieldClass}>
+            <option value="">All</option>
+            <option value="english">English</option>
+            <option value="swahili">Swahili</option>
+          </select>
+        </FilterField>
+      </ListFilterBar>
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -164,7 +208,7 @@ export default function Letters() {
                   <td className="px-5 py-3.5 text-ink-700">{l.sent_to_name}</td>
                   <td className="px-5 py-3.5 text-ink-700">{l.category_name}</td>
                   <td className="px-5 py-3.5"><Badge value={l.approval_status} /></td>
-                  <td className="whitespace-nowrap px-5 py-3.5 text-ink-500">
+                  <td className="whitespace-nowrap px-5 py-3.5 font-medium tabular-nums text-ink-800">
                     {l.letter_date ? new Date(l.letter_date).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—"}
                   </td>
                   <td className="px-5 py-3.5 text-right">
@@ -186,6 +230,7 @@ export default function Letters() {
             </tbody>
           </table>
         </div>
+        <Pagination page={page} pageSize={pageSize} count={count} onPageChange={setPage} onPageSizeChange={setPageSize} />
       </Card>
 
       <Modal open={open} onClose={() => setOpen(false)} title="New letter"
@@ -206,9 +251,9 @@ export default function Letters() {
             <option value="english">English</option><option value="swahili">Swahili</option>
           </Select>
           <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-ink-600">Content</span>
+            <span className="mb-1.5 block text-sm font-medium text-ink-700">Content</span>
             <textarea required rows={5} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })}
-              className="w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10" />
+              className="w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 shadow-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10" />
           </label>
           {err && <p className="text-sm text-red-600">{err}</p>}
           <div className="flex justify-end gap-3 pt-2">

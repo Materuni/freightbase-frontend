@@ -4,7 +4,7 @@ import { ResourcePage } from "@/components/ResourcePage";
 import { IconLayers, IconTruck } from "@/components/icons";
 import { directionLabel, formatDate } from "@/components/trips/formatters";
 import type { Trip } from "@/components/trips/types";
-import { formatClientName, toTitleCase } from "@/lib/textFormatting";
+import { formatClientName, toClientSelectOption, toTitleCase } from "@/lib/textFormatting";
 
 function directionWithTrucks(row: Trip) {
   const count = row.truck_count ?? 0;
@@ -32,6 +32,7 @@ export default function Trips() {
       endpoint="/api/v1/trips/"
       icon={<IconLayers className="h-5 w-5" />}
       createHref="/trips/create"
+      persistKey="shehena.trips.filters.v1"
       search={{ placeholder: "Search by reference, origin, destination…" }}
       tabs={[
         { key: "all", label: "All" },
@@ -43,6 +44,31 @@ export default function Trips() {
         { key: "cancelled", label: "Cancelled", filters: { trip_status: "cancelled" } },
         { key: "go", label: "Go", filters: { direction: "go" } },
         { key: "return", label: "Return", filters: { direction: "return" } },
+      ]}
+      quickFilters={[
+        { type: "text", name: "reference", label: "Trip number", placeholder: "Search trip number…" },
+        {
+          type: "searchable", name: "client", label: "Client", placeholder: "Type a client name…",
+          endpoint: "/api/v1/clients/", minSearchLength: 1, formatLabel: formatClientName,
+          mapItem: (c: { id: string; name: string; email?: string | null }) => toClientSelectOption(c),
+        },
+        { type: "text", name: "destination", label: "Destination", placeholder: "Search destination…" },
+        {
+          type: "searchable", name: "vehicle", label: "Vehicle", placeholder: "Type a plate or name…",
+          endpoint: "/api/v1/vehicles/", minSearchLength: 1,
+          mapItem: (v: { id: string; name: string; plate_number?: string }) => ({
+            value: v.id, label: v.plate_number ? `${v.name} (${v.plate_number})` : v.name,
+          }),
+        },
+        { type: "select", name: "direction", label: "Direction", options: [
+          { value: "go", label: "Go" }, { value: "return", label: "Return" },
+        ] },
+        { type: "select", name: "trip_status", label: "Trip status", options: [
+          { value: "planned", label: "Planned" }, { value: "in_transit", label: "In transit" },
+          { value: "delivered", label: "Delivered" }, { value: "returning", label: "Returning" },
+          { value: "completed", label: "Completed" }, { value: "cancelled", label: "Cancelled" },
+        ] },
+        { type: "dates", afterName: "created_date_after", beforeName: "created_date_before", label: "Date created" },
       ]}
       columns={[
         {
@@ -78,7 +104,7 @@ export default function Trips() {
           key: "created_at",
           label: "Created",
           render: (r: Trip) => (
-            <span className="whitespace-nowrap tabular-nums text-ink-500">
+            <span className="whitespace-nowrap font-medium tabular-nums text-ink-800">
               {formatDate(r.created_at)}
             </span>
           ),

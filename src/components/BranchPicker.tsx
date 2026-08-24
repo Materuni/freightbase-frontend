@@ -33,6 +33,8 @@ interface BranchPickerProps {
   /** Exclude one branch id from the options — e.g. a transfer's source
    * branch shouldn't also be selectable as its own destination. */
   exclude?: string | null;
+  /** Empty-option label. Default “Select a branch…”. */
+  emptyLabel?: string;
 }
 
 /**
@@ -41,10 +43,10 @@ interface BranchPickerProps {
  * Scoping mirrors the backend: Owner/Admin/HOD/Finance see every branch,
  * everyone else sees only what they're explicitly authorized on.
  */
-export function BranchPicker({ value, onChange, onlyAccessible = true, label = "Branch", hint, required, exclude }: BranchPickerProps) {
+export function BranchPicker({ value, onChange, onlyAccessible = true, label = "Branch", hint, required, exclude, emptyLabel = "Select a branch…" }: BranchPickerProps) {
   const canViewAll = usePermissions((s) => s.isOwnerOrAdmin || s.isHOD || s.isFinance);
-  const endpoint = onlyAccessible && !canViewAll ? "/api/v1/branches/accessible/" : "/api/v1/branches/";
-  const { items, loading } = useList<Branch>(endpoint);
+  const base = onlyAccessible && !canViewAll ? "/api/v1/branches/accessible/" : "/api/v1/branches/";
+  const { items, loading } = useList<Branch>(`${base}?page_size=100`);
 
   const options = items
     .filter((b) => b.status === "active")
@@ -59,7 +61,7 @@ export function BranchPicker({ value, onChange, onlyAccessible = true, label = "
       onChange={(e) => onChange(e.target.value)}
       disabled={loading}
     >
-      <option value="">{loading ? "Loading branches…" : "Select a branch…"}</option>
+      <option value="">{loading ? "Loading branches…" : emptyLabel}</option>
       {options.map((b) => (
         <option key={b.id} value={b.id}>{b.name} ({b.branch_code})</option>
       ))}

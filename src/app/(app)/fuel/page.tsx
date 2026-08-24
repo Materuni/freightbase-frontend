@@ -12,6 +12,7 @@ export default function FuelOrders() {
     <ResourcePage
       title="Fuel orders" subtitle="Fuel issued to the fleet" endpoint="/api/v1/fuel-orders/"
       icon={<IconFuel className="h-5 w-5" />}
+      persistKey="shehena.fuel.filters.v1"
       analytics={
         <FeatureAnalytics
           loading={loading}
@@ -32,6 +33,25 @@ export default function FuelOrders() {
         { key: "issued", label: "Issued", filters: { order_status: "issued" } },
         { key: "rejected", label: "Rejected", filters: { order_status: "rejected" } },
       ]}
+      quickFilters={[
+          {
+            type: "searchable", name: "vehicle", label: "Vehicle", placeholder: "Type a plate or name…",
+            endpoint: "/api/v1/vehicles/", minSearchLength: 1,
+            mapItem: (v: { id: string; name: string; plate_number?: string }) => ({
+              value: v.id, label: v.plate_number ? `${v.name} (${v.plate_number})` : v.name,
+            }),
+          },
+          {
+            type: "searchable", name: "provider", label: "Provider", placeholder: "Type a provider name…",
+            endpoint: "/api/v1/providers/", minSearchLength: 1,
+            mapItem: (p: { id: string; name: string }) => ({ value: p.id, label: p.name }),
+          },
+          {
+            type: "searchable", name: "trip", label: "Trip", placeholder: "Type a trip reference…",
+            endpoint: "/api/v1/trips/", minSearchLength: 1,
+            mapItem: (t: { id: string; reference: string }) => ({ value: t.id, label: t.reference }),
+          },
+        ]}
       columns={[
         { key: "order_number", label: "Order number", render: (r) => (
           <Link href={`/fuel/${r.id}`} className="font-semibold text-brand-600 hover:text-brand-700">{r.order_number}</Link>
@@ -40,7 +60,7 @@ export default function FuelOrders() {
         { key: "liters_requested", label: "Liters" },
         { key: "total_cost", label: "Cost", money: true },
         { key: "order_status", label: "Status", badge: true },
-        { key: "created_at", label: "Created", render: (r) => r.created_at ? new Date(r.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—" },
+        { key: "created_at", label: "Created", render: (r) => r.created_at ? <span className="font-medium tabular-nums text-ink-800">{new Date(r.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" })}</span> : "—" },
       ]}
       formFields={[
         { name: "order_number", label: "Order number", required: true },

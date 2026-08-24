@@ -40,6 +40,7 @@ export function CreateRequestForm() {
   const prefillType = searchParams.get("type");
   const prefillFile = searchParams.get("clearance_file") ?? "";
   const prefillTrip = searchParams.get("trip") ?? "";
+  const prefillDeposit = searchParams.get("container_deposit") === "1";
   const { items: providers, reload: reloadProviders } = useList<Lookup>("/api/v1/cash-service-providers/");
   const canManageLookups = usePermissions((s) => s.isOwnerOrHOD);
 
@@ -49,6 +50,7 @@ export function CreateRequestForm() {
 
   const [type, setType] = useState<RequestType>(() => (
     prefillTrip ? "transportation"
+      : prefillDeposit ? "clearance"
       : prefillType === "office" || prefillType === "clearance" || prefillType === "transportation"
         ? prefillType
         : ""
@@ -67,7 +69,7 @@ export function CreateRequestForm() {
   const skipTypeReset = useRef(true);
   const [trip, setTrip] = useState(prefillTrip);
   const [vehicle, setVehicle] = useState("");
-  const [isContainerDeposit, setIsContainerDeposit] = useState(false);
+  const [isContainerDeposit, setIsContainerDeposit] = useState(Boolean(prefillDeposit));
   const [shippingLine, setShippingLine] = useState("");
   const [containerSize, setContainerSize] = useState("");
   const [files, setFiles] = useState<File[]>([]);

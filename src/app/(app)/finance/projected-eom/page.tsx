@@ -98,8 +98,8 @@ export default function ProjectedEomPage() {
           {years.map((y) => <option key={y} value={y}>{y}</option>)}
         </Select>
         <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-ink-600">Search</span>
-          <input className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or email" />
+          <span className="mb-1.5 block text-sm font-medium text-ink-700">Search</span>
+          <input className="w-full rounded-lg border border-ink-200 px-3.5 py-2.5 text-sm shadow-sm" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or email" />
         </label>
       </div>
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
@@ -168,7 +168,7 @@ export default function ProjectedEomPage() {
       >
         <label className="mb-3 block text-sm">
           Attributed approver
-          <select className="mt-1 w-full rounded-xl border border-ink-200 px-3 py-2" value={approver} onChange={(e) => setApprover(e.target.value)}>
+          <select className="mt-1 w-full rounded-lg border border-ink-200 px-3 py-2 shadow-sm" value={approver} onChange={(e) => setApprover(e.target.value)}>
             <option value="">Me (the person generating)</option>
             {team.filter((m) => m.user_id).map((m) => (
               <option key={m.user_id} value={m.user_id!}>{m.display_name || m.email}</option>
@@ -177,7 +177,7 @@ export default function ProjectedEomPage() {
         </label>
         <label className="block text-sm">
           Approval notes
-          <textarea className="mt-1 w-full rounded-xl border border-ink-200 px-3 py-2" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
+          <textarea className="mt-1 w-full rounded-lg border border-ink-200 px-3 py-2 shadow-sm" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
         </label>
       </ConfirmModal>
     </div>

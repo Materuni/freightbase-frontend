@@ -58,7 +58,7 @@ export function DocumentUploadCard({
 
   return (
     <div className="border-t border-ink-100 pt-6">
-      <span className="mb-1 block text-sm font-medium text-ink-600">Attach documents (optional)</span>
+      <span className="mb-1 block text-sm font-medium text-ink-700">Attach documents (optional)</span>
       <p className="mb-4 text-sm text-ink-500">
         You can attach invoices, receipts, or supporting documents.
       </p>

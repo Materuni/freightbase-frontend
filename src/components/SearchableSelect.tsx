@@ -194,20 +194,20 @@ export function SearchableSelect({
   }
 
   const fieldBase =
-    "flex w-full items-center justify-between gap-2 rounded-xl border bg-white px-3.5 py-2.5 text-left text-sm outline-none transition focus:ring-4";
+    "flex w-full items-center justify-between gap-2 rounded-lg border bg-white px-3.5 py-2.5 text-left text-sm shadow-sm outline-none transition focus:ring-4";
   const fieldOk = "border-ink-200 focus:border-brand-500 focus:ring-brand-500/10";
   const fieldErr = "border-error-400 focus:border-error-500 focus:ring-error-500/10";
 
   return (
     <div className="relative" ref={boxRef}>
-      {label && <span className="mb-1.5 block text-sm font-medium text-ink-600">{label}</span>}
+      {label && <span className="mb-1.5 block text-sm font-medium text-ink-700">{label}</span>}
       <button
         type="button"
         disabled={disabled}
         onClick={() => setOpen((v) => !v)}
         className={`${fieldBase} ${error ? fieldErr : fieldOk} disabled:cursor-not-allowed disabled:opacity-50`}
       >
-        <span className={`truncate ${selected ? "text-ink-800" : "text-ink-400"}`}>
+        <span className={`truncate ${selected ? "font-medium text-ink-800" : "text-ink-400"}`}>
           {selected ? applyLabelFormat(selected, labelFormatter).label : placeholder}
         </span>
         <IconChevronDown className="h-4 w-4 shrink-0 text-ink-400" />
@@ -219,7 +219,7 @@ export function SearchableSelect({
       ) : null}
 
       {open && !disabled && (
-        <div className="absolute z-50 mt-1.5 w-full overflow-hidden rounded-xl border border-ink-200 bg-white shadow-lg">
+        <div className="absolute z-50 mt-1.5 w-full overflow-hidden rounded-lg border border-ink-200 bg-white shadow-lg">
           <div className="relative border-b border-ink-100 p-2">
             <IconSearch className="pointer-events-none absolute left-4.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-400" />
             <input
@@ -230,7 +230,7 @@ export function SearchableSelect({
                 if (createError) setCreateError(null);
               }}
               placeholder={onCreate ? "Search or type to add…" : "Type to search…"}
-              className="w-full rounded-lg border border-transparent bg-ink-50 py-2 pl-8 pr-3 text-sm text-ink-800 outline-none focus:border-brand-300"
+              className="w-full rounded-md border border-transparent bg-ink-50 py-2 pl-8 pr-3 text-sm text-ink-800 outline-none focus:border-brand-300"
             />
           </div>
           <div className="max-h-56 overflow-y-auto py-1">

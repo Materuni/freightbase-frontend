@@ -6,9 +6,11 @@ import { apexUrl } from "@/lib/tenant";
 import { Button, Card, Badge, Field, Select, Avatar, TableSkeletonRows } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { MultiSelect } from "@/components/MultiSelect";
-import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterField } from "@/components/ListFiltersCollapse";
+import { Pagination } from "@/components/Pagination";
 import { IconUsers } from "@/components/icons";
-import { useList } from "@/lib/useList";
+import { DEFAULT_PAGE_SIZE, paginateLocal, useList } from "@/lib/useList";
+import { usePersistedFilters } from "@/lib/persistFilters";
 import { BranchPicker } from "@/components/BranchPicker";
 import type { Choice, Department, JobCategory, TeamMember } from "./types";
 import { PLATFORM_NAME } from "@/lib/brand";
@@ -30,8 +32,9 @@ export default function TeamUsersPage() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<ListTab>("all");
   const [searchInput, setSearchInput] = useState("");
-  const [roleFilter, setRoleFilter] = useState("");
-  const [departmentFilter, setDepartmentFilter] = useState("");
+  const { values: filters, setValues: setFilters, clear: clearFilters } = usePersistedFilters("shehena.team.filters.v1");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [actionErr, setActionErr] = useState<string | null>(null);
 
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -63,15 +66,18 @@ export default function TeamUsersPage() {
       if (tab === "active" && m.status !== "active") return false;
       if (tab === "invited" && m.status !== "invited") return false;
       if (tab === "suspended" && m.status !== "suspended") return false;
-      if (roleFilter && m.role !== roleFilter) return false;
-      if (departmentFilter && !(
-        m.department_id === departmentFilter
-        || (m.assignments || []).some((a) => a.department_id === departmentFilter)
+      if (filters.role && m.role !== filters.role) return false;
+      if (filters.department && !(
+        m.department_id === filters.department
+        || (m.assignments || []).some((a) => a.department_id === filters.department)
       )) return false;
       if (q && !(`${m.display_name} ${m.email}`.toLowerCase().includes(q))) return false;
       return true;
     });
-  }, [members, tab, searchInput, roleFilter, departmentFilter]);
+  }, [members, tab, searchInput, filters]);
+
+  useEffect(() => { setPage(1); }, [tab, searchInput, filters]);
+  const paged = paginateLocal(displayed, page, pageSize);
 
   const counts = useMemo(() => ({
     all: members.length,
@@ -110,18 +116,23 @@ export default function TeamUsersPage() {
         searchValue={searchInput}
         onSearchChange={setSearchInput}
         searchPlaceholder="Search name or email…"
-        activeFilterCount={countActiveFilters({ roleFilter, departmentFilter })}
-        onClear={() => { setRoleFilter(""); setDepartmentFilter(""); }}
+        activeFilterCount={countActiveFilters(filters)}
+        onClear={clearFilters}
+        defaultOpen={countActiveFilters(filters) > 0}
         tabs={<ListTabRibbon items={tabs} value={tab} onChange={(k) => setTab(k as ListTab)} />}
       >
-        <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className={filterFieldClass}>
-          <option value="">Access: All</option>
-          {options.roles.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-        </select>
-        <select value={departmentFilter} onChange={(e) => setDepartmentFilter(e.target.value)} className={filterFieldClass}>
-          <option value="">Department: All</option>
-          {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-        </select>
+        <FilterField label="Access">
+          <select value={filters.role ?? ""} onChange={(e) => setFilters((s) => ({ ...s, role: e.target.value }))} className={filterFieldClass}>
+            <option value="">All</option>
+            {options.roles.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+          </select>
+        </FilterField>
+        <FilterField label="Department">
+          <select value={filters.department ?? ""} onChange={(e) => setFilters((s) => ({ ...s, department: e.target.value }))} className={filterFieldClass}>
+            <option value="">All</option>
+            {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+        </FilterField>
       </ListFilterBar>
 
         <div className="overflow-x-auto">
@@ -139,10 +150,10 @@ export default function TeamUsersPage() {
             </thead>
             <tbody>
               {loading && <TableSkeletonRows columns={7} />}
-              {!loading && displayed.length === 0 && (
+              {!loading && paged.pageItems.length === 0 && (
                 <tr><td colSpan={7} className="px-4 py-10 text-center text-ink-400">No members match.</td></tr>
               )}
-              {!loading && displayed.map((m) => {
+              {!loading && paged.pageItems.map((m) => {
                 const role = options.roles.find((r) => r.value === m.role)?.label ?? m.role;
                 return (
                   <tr key={m.id} className="border-b border-ink-100 last:border-0">
@@ -189,6 +200,7 @@ export default function TeamUsersPage() {
             </tbody>
           </table>
         </div>
+        <Pagination page={paged.page} pageSize={pageSize} count={paged.count} onPageChange={setPage} onPageSizeChange={setPageSize} />
       </Card>
 
       <InviteModal
@@ -401,7 +413,7 @@ function InviteModal({ open, onClose, roles, seats, departments, jobCategories, 
           </p>
           <div className="flex gap-2">
             <input readOnly value={`${apexUrl()}/invite?code=${sent.invite_code}`}
-              className="min-w-0 flex-1 rounded-xl border border-ink-200 bg-ink-50 px-3.5 py-2.5 text-xs text-ink-700" />
+              className="min-w-0 flex-1 rounded-lg border border-ink-200 bg-ink-50 px-3.5 py-2.5 text-xs text-ink-700" />
             <Button type="button" onClick={copyLink}>{copied ? "Copied" : "Copy"}</Button>
           </div>
           <p className="text-xs text-ink-400">Email delivery isn&apos;t wired yet — copy the link and send it yourself for now.</p>

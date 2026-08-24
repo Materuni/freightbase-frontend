@@ -19,6 +19,7 @@ export function BranchTransactionTable({
   emptyMessage = "No transactions yet.",
   onRefresh,
   toolbar,
+  footer,
 }: {
   items: BranchTransaction[];
   loading?: boolean;
@@ -29,6 +30,7 @@ export function BranchTransactionTable({
   emptyMessage?: string;
   onRefresh?: () => void;
   toolbar?: React.ReactNode;
+  footer?: React.ReactNode;
 }) {
   const isHeadOfFinance = usePermissions((s) => s.isHeadOfFinance);
   const [detail, setDetail] = useState<BranchTransaction | null>(null);
@@ -83,7 +85,7 @@ export function BranchTransactionTable({
                     <td className="px-5 py-3 font-medium text-ink-800">{money(t.amount)}</td>
                     <td className="px-5 py-3"><Badge value={t.current_status || t.status} /></td>
                     <td className="px-5 py-3 text-ink-700">{t.balance_after != null ? money(t.balance_after) : "—"}</td>
-                    <td className="px-5 py-3 text-ink-500">{new Date(t.created_at).toLocaleDateString()}</td>
+                    <td className="px-5 py-3 font-medium tabular-nums text-ink-800">{new Date(t.created_at).toLocaleDateString()}</td>
                     <td className="px-5 py-3 text-right">
                       <div className="flex justify-end gap-2">
                         <RowActionButton tone="ink" onClick={() => setDetail(t)}>View</RowActionButton>
@@ -101,6 +103,7 @@ export function BranchTransactionTable({
             </tbody>
           </table>
         </div>
+        {footer}
       </Card>
 
       <Modal open={!!detail} onClose={() => setDetail(null)} title="Transaction details" size="md"

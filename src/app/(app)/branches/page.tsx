@@ -7,9 +7,12 @@ import { usePermissions } from "@/lib/permissions";
 import { Button, Card, Badge, RowActionButton } from "@/components/primitives";
 import { IconBuilding } from "@/components/icons";
 import { ListFilterBar, ListTabRibbon } from "@/components/ListFiltersCollapse";
+import { Pagination } from "@/components/Pagination";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
 import { EditBranchModal } from "@/components/branches/EditBranchModal";
 import { countryLabel, formatBranchMoney, type Branch } from "@/components/branches/types";
+import { DEFAULT_PAGE_SIZE, paginateLocal } from "@/lib/useList";
+import { fetchAllListItems } from "@/lib/fetchAllListItems";
 
 const money = (v: string) => Number(v ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
 
@@ -22,13 +25,15 @@ export default function BranchesPage() {
   const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState("");
   const [statusTab, setStatusTab] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [editBranch, setEditBranch] = useState<Branch | null | undefined>(undefined);
 
   const load = () => {
     setLoading(true);
     const ep = canViewAll ? "/api/v1/branches/" : "/api/v1/branches/accessible/";
-    api.get(ep)
-      .then((r) => setItems(r.data.results ?? r.data))
+    fetchAllListItems<Branch>(ep)
+      .then(setItems)
       .catch(() => setItems([]))
       .finally(() => setLoading(false));
   };
@@ -50,6 +55,9 @@ export default function BranchesPage() {
     }
     return rows;
   }, [items, statusTab, searchInput]);
+
+  useEffect(() => { setPage(1); }, [statusTab, searchInput]);
+  const paged = paginateLocal(filtered, page, pageSize);
 
   const statusCounts = useMemo(() => ({
     all: items.length,
@@ -115,7 +123,7 @@ export default function BranchesPage() {
               {!loading && filtered.length === 0 && (
                 <tr><td colSpan={8} className="px-5 py-10 text-center text-ink-400">No branches match.</td></tr>
               )}
-              {filtered.map((b) => (
+              {paged.pageItems.map((b) => (
                 <tr key={b.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
                   <td className="px-5 py-3.5">
                     <Link href={`/branches/${b.id}`} className="font-semibold text-brand-600 hover:text-brand-700">{b.name}</Link>
@@ -139,6 +147,7 @@ export default function BranchesPage() {
             </tbody>
           </table>
         </div>
+        <Pagination page={paged.page} pageSize={pageSize} count={paged.count} onPageChange={setPage} onPageSizeChange={setPageSize} />
       </Card>
 
       <EditBranchModal

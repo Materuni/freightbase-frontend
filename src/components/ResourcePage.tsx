@@ -1,12 +1,16 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
-import { useList } from "@/lib/useList";
+import { DEFAULT_PAGE_SIZE, useList, usePagedList } from "@/lib/useList";
+import { stripFilterParams, usePersistedFilters } from "@/lib/persistFilters";
+import { useTabCounts } from "@/lib/useTabCounts";
 import { Button, Card, Badge, Field, Select, RowActionButton } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
-import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass } from "@/components/ListFiltersCollapse";
+import { SearchableSelect } from "@/components/SearchableSelect";
+import { Pagination } from "@/components/Pagination";
+import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterDateRange, FilterField } from "@/components/ListFiltersCollapse";
 
 export interface Column {
   key: string;
@@ -32,11 +36,36 @@ export interface RowAction {
   show?: (row: any) => boolean;
 }
 
-export interface QuickFilter {
-  name: string;
-  label: string;
-  options: { value: string; label: string }[];
-}
+export type QuickFilter =
+  | {
+      type?: "select";
+      name: string;
+      label: string;
+      options: { value: string; label: string }[];
+    }
+  | {
+      type: "text";
+      name: string;
+      label: string;
+      placeholder?: string;
+    }
+  | {
+      type: "searchable";
+      name: string;
+      label: string;
+      endpoint: string;
+      labelKey?: string;
+      mapItem?: (item: any) => { value: string; label: string; description?: string };
+      formatLabel?: (label: string) => string;
+      placeholder?: string;
+      minSearchLength?: number;
+    }
+  | {
+      type: "dates";
+      afterName: string;
+      beforeName: string;
+      label: string;
+    };
 
 export interface ResourceTab {
   key: string;
@@ -45,9 +74,14 @@ export interface ResourceTab {
   filters?: Record<string, string>;
 }
 
+function quickFilterNames(f: QuickFilter): string[] {
+  if (f.type === "dates") return [f.afterName, f.beforeName];
+  return [f.name];
+}
+
 export function ResourcePage({
   title, subtitle, endpoint, columns, formFields, rowAction, icon,
-  analytics, search, quickFilters, tabs, canCreate = true, canEdit = false, createHref, onNewClick, createLabel = "+ New",
+  analytics, search, quickFilters, tabs, persistKey, canCreate = true, canEdit = false, createHref, onNewClick, createLabel = "+ New",
 }: {
   title: string; subtitle: string; endpoint: string;
   columns: Column[]; formFields: FormField[]; rowAction?: RowAction;
@@ -58,10 +92,12 @@ export function ResourcePage({
   onNewClick?: () => void;
   /** Enables a debounced free-text search box, sent as ?search= (server-side, via each viewset's search_fields). */
   search?: { placeholder?: string };
-  /** Renders as select dropdowns, each sent as ?<name>=<value> (server-side, via filterset_fields). */
+  /** Filter strip controls, each sent as query params (django-filter / filterset_fields). */
   quickFilters?: QuickFilter[];
   /** Status/scope ribbon below search. Selecting a tab merges `filters` into the list query. */
   tabs?: ResourceTab[];
+  /** sessionStorage key for strip values (not search, not tab). */
+  persistKey?: string;
   /** Hides the "+ New" button/modal for a role the backend wouldn't let create
    * this resource anyway — a UX convenience, never the only enforcement
    * (the backend's own create permission is the real boundary). Default true
@@ -92,28 +128,60 @@ export function ResourcePage({
 
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterValues, setFilterValues] = useState<Record<string, string>>({});
+  const { values: filterValues, setValues: setFilterValues, clear: clearFilters, ready: filtersReady } = usePersistedFilters(persistKey);
   const [tabKey, setTabKey] = useState(tabs?.[0]?.key ?? "all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   useEffect(() => {
     const t = setTimeout(() => setSearchQuery(searchInput), 300);
     return () => clearTimeout(t);
   }, [searchInput]);
 
   const activeTab = tabs?.find((t) => t.key === tabKey) ?? tabs?.[0];
-  const tabFilterKey = JSON.stringify(activeTab?.filters ?? {});
+  const tabFilters = activeTab?.filters ?? {};
+  const tabFilterKey = JSON.stringify(tabFilters);
+  const tabParamKeys = Object.keys(tabFilters);
 
   const queryEndpoint = useMemo(() => {
     const params = new URLSearchParams();
     if (searchQuery) params.set("search", searchQuery);
-    for (const [k, v] of Object.entries(filterValues)) if (v) params.set(k, v);
+    for (const [k, v] of Object.entries(stripFilterParams(filterValues))) {
+      if (tabParamKeys.includes(k)) continue;
+      params.set(k, v);
+    }
     const selected = JSON.parse(tabFilterKey) as Record<string, string>;
     for (const [k, v] of Object.entries(selected)) if (v) params.set(k, v);
     const qs = params.toString();
     return qs ? `${endpoint}?${qs}` : endpoint;
-  }, [endpoint, searchQuery, filterValues, tabFilterKey]);
-  const filtersActive = !!searchQuery || Object.values(filterValues).some(Boolean) || tabFilterKey !== "{}";
+  }, [endpoint, searchQuery, filterValues, tabFilterKey, tabParamKeys]);
+  const filtersActive = !!searchQuery || countActiveFilters(filterValues) > 0 || tabFilterKey !== "{}";
 
-  const { items, loading, error, reload } = useList(queryEndpoint);
+  useEffect(() => { setPage(1); }, [searchQuery, filterValues, tabFilterKey]);
+
+  const { items, count, loading, error, reload: reloadList } = usePagedList(queryEndpoint, page, pageSize, !persistKey || filtersReady);
+  const [countsRev, setCountsRev] = useState(0);
+  const reload = useCallback(() => {
+    reloadList();
+    setCountsRev((n) => n + 1);
+  }, [reloadList]);
+
+  const sharedCountParams = useMemo(() => {
+    const params: Record<string, string> = {};
+    if (searchQuery) params.search = searchQuery;
+    Object.assign(params, stripFilterParams(filterValues));
+    return params;
+  }, [searchQuery, filterValues]);
+  const tabCountSpecs = useMemo(
+    () => (tabs ?? []).map((t) => ({ key: t.key, params: t.filters ?? {} })),
+    [tabs],
+  );
+  const tabCounts = useTabCounts(
+    endpoint,
+    tabCountSpecs,
+    sharedCountParams,
+    Boolean(tabs?.length) && (!persistKey || filtersReady),
+    countsRev,
+  );
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
   const [editRow, setEditRow] = useState<any | null>(null);
@@ -122,6 +190,17 @@ export function ResourcePage({
   const [formError, setFormError] = useState<string | null>(null);
   const showRowActions = Boolean(rowAction || canEdit);
   const colSpan = columns.length + (showRowActions ? 1 : 0);
+  const activeFilterCount = countActiveFilters(filterValues);
+  const hasStrip = Boolean(quickFilters?.length);
+
+  function setFilter(name: string, value: string, label?: string) {
+    setFilterValues((s) => {
+      const next = { ...s, [name]: value };
+      if (label !== undefined) next[`${name}__label`] = label;
+      if (!value) delete next[`${name}__label`];
+      return next;
+    });
+  }
 
   function resourceItemUrl(id: string) {
     const base = endpoint.split("?")[0].replace(/\/?$/, "/");
@@ -196,35 +275,92 @@ export function ResourcePage({
 
       {analytics && <div className="mb-6">{analytics}</div>}
 
-      <Card className="overflow-hidden">
-      {(search || quickFilters?.length || tabs?.length) && (
+      <Card className="overflow-visible">
+      {(search || hasStrip || tabs?.length) && (
         <ListFilterBar
           embedded
           searchValue={searchInput}
           onSearchChange={setSearchInput}
           searchPlaceholder={search?.placeholder ?? "Search…"}
-          activeFilterCount={countActiveFilters(filterValues)}
-          onClear={() => setFilterValues({})}
+          activeFilterCount={activeFilterCount}
+          onClear={hasStrip ? clearFilters : undefined}
+          defaultOpen={activeFilterCount > 0}
           tabs={tabs?.length ? (
             <ListTabRibbon
-              items={tabs.map((t) => ({ key: t.key, label: t.label }))}
+              items={tabs.map((t) => ({ key: t.key, label: t.label, count: tabCounts[t.key] ?? 0 }))}
               value={activeTab?.key ?? tabKey}
               onChange={setTabKey}
             />
           ) : undefined}
         >
-          {quickFilters && quickFilters.length > 0
-            ? quickFilters.map((f) => (
-              <select
-                key={f.name}
-                value={filterValues[f.name] ?? ""}
-                onChange={(e) => setFilterValues((s) => ({ ...s, [f.name]: e.target.value }))}
-                className={filterFieldClass}
-              >
-                <option value="">{f.label}: All</option>
-                {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
-            ))
+          {hasStrip
+            ? quickFilters!.map((f) => {
+              const disabled = quickFilterNames(f).some((n) => tabParamKeys.includes(n));
+              if (f.type === "text") {
+                return (
+                  <FilterField key={f.name} label={f.label}>
+                    <input
+                      value={filterValues[f.name] ?? ""}
+                      disabled={disabled}
+                      onChange={(e) => setFilter(f.name, e.target.value)}
+                      placeholder={f.placeholder ?? f.label}
+                      className={filterFieldClass}
+                    />
+                  </FilterField>
+                );
+              }
+              if (f.type === "searchable") {
+                return (
+                  <SearchableSelect
+                    key={f.name}
+                    label={f.label}
+                    placeholder={f.placeholder ?? `Search ${f.label.toLowerCase()}…`}
+                    value={filterValues[f.name] ?? ""}
+                    disabled={disabled}
+                    endpoint={f.endpoint}
+                    minSearchLength={f.minSearchLength ?? 0}
+                    emptyHint={f.minSearchLength ? `Type to search ${f.label.toLowerCase()}…` : undefined}
+                    formatLabel={f.formatLabel}
+                    mapItem={f.mapItem ?? ((item: any) => ({
+                      value: item.id,
+                      label: String(item[f.labelKey ?? "name"] ?? item.id),
+                    }))}
+                    initialOption={
+                      filterValues[f.name]
+                        ? { value: filterValues[f.name], label: filterValues[`${f.name}__label`] || "Selected" }
+                        : null
+                    }
+                    onChange={(v, opt) => setFilter(f.name, v, opt?.label)}
+                  />
+                );
+              }
+              if (f.type === "dates") {
+                return (
+                  <FilterDateRange
+                    key={`${f.afterName}-${f.beforeName}`}
+                    label={f.label}
+                    after={filterValues[f.afterName] ?? ""}
+                    before={filterValues[f.beforeName] ?? ""}
+                    disabled={disabled}
+                    onAfter={(v) => setFilter(f.afterName, v)}
+                    onBefore={(v) => setFilter(f.beforeName, v)}
+                  />
+                );
+              }
+              return (
+                <FilterField key={f.name} label={f.label}>
+                  <select
+                    value={filterValues[f.name] ?? ""}
+                    disabled={disabled}
+                    onChange={(e) => setFilter(f.name, e.target.value)}
+                    className={filterFieldClass}
+                  >
+                    <option value="">All</option>
+                    {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </FilterField>
+              );
+            })
             : null}
         </ListFilterBar>
       )}
@@ -286,6 +422,7 @@ export function ResourcePage({
             </tbody>
           </table>
         </div>
+        <Pagination page={page} pageSize={pageSize} count={count} onPageChange={setPage} onPageSizeChange={setPageSize} />
       </Card>
 
       <Modal open={open && !createHref} onClose={closeForm}
