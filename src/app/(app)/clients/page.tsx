@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DEFAULT_PAGE_SIZE, usePagedList } from "@/lib/useList";
 import { stripFilterParams, usePersistedFilters } from "@/lib/persistFilters";
-import { useTabCounts } from "@/lib/useTabCounts";
+import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
 import { Button, Card, Badge, TableSkeletonRows } from "@/components/primitives";
 import { ActionsMenu } from "@/components/DetailActions";
 import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterField } from "@/components/ListFiltersCollapse";
@@ -49,7 +49,7 @@ export default function Clients() {
   useEffect(() => { setPage(1); }, [listEndpoint]);
   const { items, count, loading, reload } = usePagedList<Client>(listEndpoint, page, pageSize, filtersReady);
 
-  const tabCountSpecs = useMemo(() => [
+  const tabCountSpecs = useMemo((): TabCountSpec[] => [
     { key: "all", params: {} },
     { key: "active", params: { status: "active" } },
     { key: "inactive", params: { status: "suspended" } },

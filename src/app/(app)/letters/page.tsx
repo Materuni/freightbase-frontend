@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { DEFAULT_PAGE_SIZE, usePagedList } from "@/lib/useList";
 import { usePersistedFilters } from "@/lib/persistFilters";
-import { useTabCounts } from "@/lib/useTabCounts";
+import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
 import { Button, Card, Badge, Field, Select, TableSkeletonRows } from "@/components/primitives";
 import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import { FeatureAnalytics } from "@/components/FeatureAnalytics";
@@ -61,7 +61,7 @@ export default function Letters() {
   useEffect(() => { setPage(1); }, [listEndpoint]);
   const { items, count, loading, reload } = usePagedList<Letter>(listEndpoint, page, pageSize, filtersReady);
 
-  const tabCountSpecs = useMemo(() => [
+  const tabCountSpecs = useMemo((): TabCountSpec[] => [
     { key: "all", params: {} },
     { key: "pending", params: { approval_status: "pending" } },
     { key: "approved", params: { approval_status: "approved" } },

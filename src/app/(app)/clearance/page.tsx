@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { DEFAULT_PAGE_SIZE, useList, usePagedList } from "@/lib/useList";
 import { stripFilterParams, usePersistedFilters } from "@/lib/persistFilters";
-import { useTabCounts } from "@/lib/useTabCounts";
+import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
 import { Button, Card, Badge } from "@/components/primitives";
 import { IconFile } from "@/components/icons";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -63,7 +63,7 @@ export default function ClearanceFilesPage() {
 
   const { items, count, loading, error } = usePagedList<ClearanceFile>(listEndpoint, page, pageSize, filtersReady);
 
-  const tabCountSpecs = useMemo(() => [
+  const tabCountSpecs = useMemo((): TabCountSpec[] => [
     { key: "all", params: {} },
     { key: "my", params: { mine: "true" } },
   ], []);

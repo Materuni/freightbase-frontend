@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
 import { DEFAULT_PAGE_SIZE, usePagedList } from "@/lib/useList";
 import { usePersistedFilters } from "@/lib/persistFilters";
-import { useTabCounts } from "@/lib/useTabCounts";
+import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
 import { Button, Card, Badge, Select, RowActionButton, TableSkeletonRows } from "@/components/primitives";
 import { ListFilterBar, ListTabRibbon, countActiveFilters } from "@/components/ListFiltersCollapse";
 import { Pagination } from "@/components/Pagination";
@@ -53,7 +53,7 @@ export default function SalariesPage() {
   const load = reload;
   useEffect(() => { setSelected(new Set()); }, [fetchUrl, page]);
 
-  const tabCountSpecs = useMemo(() => (
+  const tabCountSpecs = useMemo((): TabCountSpec[] => (
     canSeeAll
       ? [
           { key: "all", params: {} },

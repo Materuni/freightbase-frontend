@@ -5,7 +5,7 @@ import { withPageParams } from "./useList";
 
 export type TabCountSpec = {
   key: string;
-  params?: Record<string, string>;
+  params?: Record<string, string | undefined>;
   /** Override list path (e.g. `/api/v1/salaries/mine/`). */
   path?: string;
 };

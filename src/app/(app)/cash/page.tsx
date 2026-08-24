@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePermissions } from "@/lib/permissions";
 import { DEFAULT_PAGE_SIZE, useList, usePagedList } from "@/lib/useList";
 import { stripFilterParams, usePersistedFilters } from "@/lib/persistFilters";
-import { useTabCounts } from "@/lib/useTabCounts";
+import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
 import { Button, Card, Badge, TableSkeletonRows } from "@/components/primitives";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
 import { BranchPicker } from "@/components/BranchPicker";
@@ -72,7 +72,7 @@ export default function CashRequests() {
   }, [reloadList]);
   useEffect(() => { setSelected(new Set()); }, [listEndpoint, page, pageSize]);
 
-  const tabCountSpecs = useMemo(() => (
+  const tabCountSpecs = useMemo((): TabCountSpec[] => (
     canSeeAll
       ? [
           { key: "all", params: { exclude_rejected: "true" } },

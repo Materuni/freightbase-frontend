@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { DEFAULT_PAGE_SIZE, useList, usePagedList } from "@/lib/useList";
 import { stripFilterParams, usePersistedFilters } from "@/lib/persistFilters";
-import { useTabCounts } from "@/lib/useTabCounts";
+import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
 import { Button, Card, Badge, Field, Select, RowActionButton } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -172,7 +172,7 @@ export function ResourcePage({
     return params;
   }, [searchQuery, filterValues]);
   const tabCountSpecs = useMemo(
-    () => (tabs ?? []).map((t) => ({ key: t.key, params: t.filters ?? {} })),
+    (): TabCountSpec[] => (tabs ?? []).map((t) => ({ key: t.key, params: t.filters ?? {} })),
     [tabs],
   );
   const tabCounts = useTabCounts(
