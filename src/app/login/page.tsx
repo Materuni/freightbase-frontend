@@ -8,6 +8,7 @@ import { usePermissions } from "@/lib/permissions";
 import { subdomain, workspaceUrlFromDomain } from "@/lib/tenant";
 import { Button, Field } from "@/components/primitives";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
+import { PLATFORM_NAME } from "@/lib/brand";
 import { IconArrowRight } from "@/components/icons";
 
 interface Workspace { tenant_id: string; tenant_name: string; domain: string; role: string; code: string; }
@@ -85,7 +86,7 @@ export default function LoginPage() {
       subtitle="Enter your email and password to continue."
       footer={
         <p className="text-center text-sm text-ink-500">
-          New to Freightbase? <Link href="/register" className="font-semibold text-brand-600 hover:underline">Create a workspace</Link>
+          New to {PLATFORM_NAME}? <Link href="/register" className="font-semibold text-brand-600 hover:underline">Create a workspace</Link>
         </p>
       }
     >

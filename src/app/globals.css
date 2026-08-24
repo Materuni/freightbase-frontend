@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ── Freightbase design system v2 ────────────────────────────────────────
+/* ── Shehena design system v2 ────────────────────────────────────────────
    Inspired by modern East-African fintech/SaaS: confident sky blue + deep
    navy-ink, a warm orange accent for emphasis, Outfit throughout (same
    family as Thosmamis). Same token names as v1 — components using

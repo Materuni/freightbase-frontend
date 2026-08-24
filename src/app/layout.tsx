@@ -2,6 +2,7 @@ import "./globals.css";
 import type { Metadata } from "next";
 import { Outfit } from "next/font/google";
 import { THEME_BOOTSTRAP } from "@/lib/theme";
+import { PLATFORM_NAME } from "@/lib/brand";
 
 const outfit = Outfit({
   subsets: ["latin"],
@@ -10,8 +11,8 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: "Freightbase — Multi-tenant operations platform for clearing & freight",
-  description: "Freightbase gives every clearing, forwarding and transport company its own isolated workspace: clients, fleet, trips, clearance files, invoices and fuel, all on one platform.",
+  title: `${PLATFORM_NAME} — Multi-tenant operations platform for clearing & freight`,
+  description: `${PLATFORM_NAME} gives every clearing, forwarding and transport company its own isolated workspace: clients, fleet, trips, clearance files, invoices and fuel, all on one platform.`,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

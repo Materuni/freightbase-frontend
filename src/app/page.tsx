@@ -9,6 +9,7 @@ import {
   IconCheck, IconArrowRight, IconGlobe, IconShield, IconBolt,
 } from "@/components/icons";
 import { PhotoCard } from "@/components/PhotoCard";
+import { PLATFORM_NAME } from "@/lib/brand";
 
 const CLIENTS = [
   "Kilimanjaro Traders", "Serengeti Imports", "Zanzibar Spice Co", "Ruaha Minerals",
@@ -52,7 +53,7 @@ const PLANS = [
 ];
 
 const FAQ = [
-  { q: "Is my company's data really separate from other companies on Freightbase?", a: "Yes. Every workspace runs on its own isolated database schema — not just a filter in shared tables. Another company's staff cannot query your data even with a bug on our side; the database itself won't let them." },
+  { q: `Is my company's data really separate from other companies on ${PLATFORM_NAME}?`, a: "Yes. Every workspace runs on its own isolated database schema — not just a filter in shared tables. Another company's staff cannot query your data even with a bug on our side; the database itself won't let them." },
   { q: "Do we need our own IT team to set this up?", a: "No. Registration provisions your workspace automatically — subdomain, database and first admin account — in under two minutes. No servers, no installs." },
   { q: "Can I invite my staff with different permissions?", a: "Yes. Owners and admins can invite team members as Administrator, Staff or Viewer from the Team page, each scoped to your workspace only." },
   { q: "What happens to our data if we cancel?", a: "Your workspace and its data remain yours. Nothing is deleted without your request, and export is always available." },
@@ -77,8 +78,8 @@ export default function Home() {
       <header className="sticky top-0 z-40 border-b border-ink-100 bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center gap-8 px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="grid h-9 w-9 place-items-center rounded-xl brand-gradient text-lg font-extrabold text-white">F</div>
-            <span className="text-lg font-extrabold text-ink-900">Freight<span className="text-brand-500">base</span></span>
+            <div className="grid h-9 w-9 place-items-center rounded-xl brand-gradient text-lg font-extrabold text-white">S</div>
+            <span className="text-lg font-extrabold text-ink-900">Shehe<span className="text-brand-500">na</span></span>
           </div>
           <nav className="hidden items-center gap-7 text-sm font-medium text-ink-600 md:flex">
             <a href="#modules" className="hover:text-ink-900">Modules</a>
@@ -106,7 +107,7 @@ export default function Home() {
               Every clearing file, truck and invoice — <span className="text-gradient">tracked the moment it happens.</span>
             </h1>
             <p className="mx-auto mt-6 max-w-xl text-lg text-ink-300 lg:mx-0">
-              Freightbase gives your clearing, forwarding or transport company its own isolated platform — clients, fleet, trips, clearance files, invoices and fuel, all posting themselves as the day runs.
+              {PLATFORM_NAME} gives your clearing, forwarding or transport company its own isolated platform — clients, fleet, trips, clearance files, invoices and fuel, all posting themselves as the day runs.
             </p>
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
               <Link href="/register" className="inline-flex w-full items-center justify-center gap-2 rounded-xl brand-gradient px-7 py-3.5 text-base font-semibold text-white shadow-xl shadow-brand-500/30 hover:brightness-105 sm:w-auto">
@@ -171,7 +172,7 @@ export default function Home() {
         <div className="mx-auto max-w-2xl text-center">
           <span className="text-sm font-bold uppercase tracking-wide text-accent-500">The problem</span>
           <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink-900 sm:text-4xl">A binder doesn't tell you what it's costing you</h2>
-          <p className="mt-4 text-ink-500">Paper files and WhatsApp groups record the past, if you're lucky. Here's what quietly leaks out of that, and what Freightbase does instead.</p>
+          <p className="mt-4 text-ink-500">Paper files and WhatsApp groups record the past, if you're lucky. Here's what quietly leaks out of that, and what {PLATFORM_NAME} does instead.</p>
         </div>
         <div className="mt-12 overflow-x-auto rounded-2xl border border-ink-200">
           <table className="w-full min-w-[640px] text-sm">
@@ -179,7 +180,7 @@ export default function Home() {
               <tr className="bg-ink-900 text-left text-white">
                 <th className="px-6 py-4 font-semibold">Entry</th>
                 <th className="px-6 py-4 font-semibold text-ink-400">The old way</th>
-                <th className="px-6 py-4 font-semibold text-brand-300">On Freightbase</th>
+                <th className="px-6 py-4 font-semibold text-brand-300">On {PLATFORM_NAME}</th>
               </tr>
             </thead>
             <tbody>
@@ -228,7 +229,7 @@ export default function Home() {
             <div className="mt-8 flex flex-wrap gap-4">
               {[
                 { v: "46", l: "Trips tracked this month" },
-                { v: "TZS 226M+", l: "Invoiced through Freightbase" },
+                { v: "TZS 226M+", l: `Invoiced through ${PLATFORM_NAME}` },
                 { v: "12", l: "Clients on one account" },
               ].map((s) => (
                 <div key={s.l} className="rounded-2xl border border-white/15 bg-white/10 px-5 py-3 backdrop-blur-sm">
@@ -274,7 +275,7 @@ export default function Home() {
           <div className="mx-auto max-w-2xl text-center">
             <span className="text-sm font-bold uppercase tracking-wide text-brand-500">How it works</span>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-ink-900 sm:text-4xl">Four steps, and you're running</h2>
-            <p className="mt-4 text-ink-500">No consultants, no three-month rollout. Most companies invoice from Freightbase the same day they sign up.</p>
+            <p className="mt-4 text-ink-500">No consultants, no three-month rollout. Most companies invoice from {PLATFORM_NAME} the same day they sign up.</p>
           </div>
           <div className="mt-14 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((s) => (
@@ -372,10 +373,10 @@ export default function Home() {
       <footer className="border-t border-ink-100 bg-white py-12">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-6 sm:flex-row">
           <div className="flex items-center gap-2.5">
-            <div className="grid h-8 w-8 place-items-center rounded-lg brand-gradient text-sm font-extrabold text-white">F</div>
-            <span className="font-bold text-ink-900">Freight<span className="text-brand-500">base</span></span>
+            <div className="grid h-8 w-8 place-items-center rounded-lg brand-gradient text-sm font-extrabold text-white">S</div>
+            <span className="font-bold text-ink-900">Shehe<span className="text-brand-500">na</span></span>
           </div>
-          <p className="text-sm text-ink-400">&copy; {new Date().getFullYear()} Freightbase. A workspace of your own, for your business alone.</p>
+          <p className="text-sm text-ink-400">&copy; {new Date().getFullYear()} {PLATFORM_NAME}. A workspace of your own, for your business alone.</p>
         </div>
       </footer>
     </div>

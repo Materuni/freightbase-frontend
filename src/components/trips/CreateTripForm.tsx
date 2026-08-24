@@ -106,6 +106,11 @@ function truckQuotationCaption(mode: "manual" | "auto", truckCount: number): str
   return "Quotation";
 }
 
+function amountNumber(displayValue: string): number {
+  const n = Number(formatAmountForAPI(displayValue));
+  return Number.isFinite(n) ? n : 0;
+}
+
 function autoSplitSummary(
   mode: "manual" | "auto",
   totalDisplay: string,
@@ -113,7 +118,7 @@ function autoSplitSummary(
   currency: string,
 ): string | null {
   if (mode !== "auto" || !totalDisplay || truckCount === 0) return null;
-  const total = formatAmountForAPI(totalDisplay);
+  const total = amountNumber(totalDisplay);
   if (!total) return null;
   if (truckCount === 1) {
     return `One truck on this trip — it receives the full ${money(total, currency)} total. Add another truck to split the amount.`;
@@ -206,7 +211,7 @@ export function CreateTripForm() {
 
   function perTruckAutoAmount(totalDisplay: string, truckCount: number): string {
     if (!totalDisplay || truckCount === 0) return "";
-    const total = formatAmountForAPI(totalDisplay);
+    const total = amountNumber(totalDisplay);
     if (!total) return "";
     return formatAmountForDisplay((total / truckCount).toString(), currency);
   }
@@ -505,7 +510,7 @@ export function CreateTripForm() {
     setBanner(null);
     try {
       const rows = assignments.filter((a) => a.vehicle && a.driver);
-      const totalFromTrucks = rows.reduce((sum, r) => sum + (formatAmountForAPI(r.displayAmount) || 0), 0);
+      const totalFromTrucks = rows.reduce((sum, r) => sum + amountNumber(r.displayAmount), 0);
       const tripQuotation = quotationMode === "auto"
         ? formatAmountForAPI(displayTotalQuotation)
         : totalFromTrucks;
@@ -578,7 +583,7 @@ export function CreateTripForm() {
   const activeAssignments = assignments.filter((a) => a.vehicle && a.driver);
   const totalQuotationDisplay = quotationMode === "auto"
     ? formatAmountForAPI(displayTotalQuotation)
-    : activeAssignments.reduce((sum, a) => sum + (formatAmountForAPI(a.displayAmount) || 0), 0);
+    : activeAssignments.reduce((sum, a) => sum + amountNumber(a.displayAmount), 0);
   const departureYear = departureDate ? new Date(departureDate).getFullYear() : "—";
   const autoSplitHint = autoSplitSummary(quotationMode, displayTotalQuotation, assignments.length, currency);
   const looseAutoCalc = (row: DraftAssignment) => (

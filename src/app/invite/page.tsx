@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { workspaceUrlFromDomain } from "@/lib/tenant";
 import { Button, Field } from "@/components/primitives";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
+import { PLATFORM_NAME } from "@/lib/brand";
 
 function passwordScore(pw: string) {
   let s = 0;
@@ -108,7 +109,7 @@ function InviteAcceptForm() {
       eyebrow="You're invited"
       title={`Join ${preview.tenant_name}`}
       subtitle={`${preview.email} · ${preview.role} access. Create your name and password to get in.`}
-      footer={<p className="text-sm text-ink-500">Already on Freightbase? <Link href="/login" className="font-semibold text-brand-600">Sign in</Link></p>}
+      footer={<p className="text-sm text-ink-500">Already on {PLATFORM_NAME}? <Link href="/login" className="font-semibold text-brand-600">Sign in</Link></p>}
     >
       <form onSubmit={submit} className="space-y-4">
         {preview.needs_account && (

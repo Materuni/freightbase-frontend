@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { PhotoCard } from "@/components/PhotoCard";
+import { PLATFORM_NAME } from "@/lib/brand";
 
 const TESTIMONIAL = {
   quote: "We used to find out a truck was idle when the driver called in. Now it's on the dashboard before he leaves the yard.",
@@ -35,8 +36,8 @@ export function AuthSplitShell({
 
         <div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center py-10">
           <div className="mb-8 flex items-center gap-2.5">
-            <div className="grid h-10 w-10 place-items-center rounded-xl brand-gradient text-lg font-extrabold text-white">F</div>
-            <span className="font-display text-lg font-extrabold tracking-tight text-ink-900">Freight<span className="text-brand-500">base</span></span>
+            <div className="grid h-10 w-10 place-items-center rounded-xl brand-gradient text-lg font-extrabold text-white">S</div>
+            <span className="font-display text-lg font-extrabold tracking-tight text-ink-900">Shehe<span className="text-brand-500">na</span></span>
           </div>
 
           {eyebrow && <span className="mb-2 text-xs font-bold uppercase tracking-wide text-accent-500">{eyebrow}</span>}
@@ -47,7 +48,7 @@ export function AuthSplitShell({
           {footer && <div className="mt-6">{footer}</div>}
         </div>
 
-        <p className="text-center text-xs text-ink-400 lg:text-left">&copy; {new Date().getFullYear()} Freightbase</p>
+        <p className="text-center text-xs text-ink-400 lg:text-left">&copy; {new Date().getFullYear()} {PLATFORM_NAME}</p>
       </div>
 
       {/* ── Branded panel ── */}

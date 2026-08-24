@@ -30,7 +30,6 @@ export function determineFxFieldConfigs(tripCurrency: CurrencyCode): FxFieldConf
       } else {
         inputCurrency = currency;
         outputCurrency = tripCurrency;
-        if (tripCurrency === "ZMW" && currency === "USD") isRequired = true;
       }
 
       return { currency, inputCurrency, outputCurrency, isRequired };

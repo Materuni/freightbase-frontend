@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { workspaceUrl, BASE_DOMAIN } from "@/lib/tenant";
 import { Button, Field } from "@/components/primitives";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
+import { PLATFORM_NAME } from "@/lib/brand";
 import { IconCheck, IconArrowRight } from "@/components/icons";
 
 function slugifyLive(v: string) {
@@ -164,7 +165,7 @@ export default function RegisterPage() {
             <Field
               label="Email" type="email" name="email" autoComplete="username" value={f.admin_email}
               onChange={(e) => setF({ ...f, admin_email: e.target.value })}
-              required hint="This is how you'll sign in. Email is unique across Freightbase."
+              required hint={`This is how you'll sign in. Email is unique across ${PLATFORM_NAME}.`}
             />
           </div>
         )}

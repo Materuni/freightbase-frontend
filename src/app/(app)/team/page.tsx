@@ -11,6 +11,7 @@ import { IconUsers } from "@/components/icons";
 import { useList } from "@/lib/useList";
 import { BranchPicker } from "@/components/BranchPicker";
 import type { Choice, Department, JobCategory, TeamMember } from "./types";
+import { PLATFORM_NAME } from "@/lib/brand";
 
 type ListTab = "all" | "active" | "invited" | "suspended";
 
@@ -257,17 +258,25 @@ function extraAssignmentsPayload(ids: string[]) {
   return ids.map((department_id) => ({ department_id }));
 }
 
+type TeamRole = TeamMember["role"];
+type TeamSeat = NonNullable<TeamMember["home_seat"]>;
+type MemberOrgValues = {
+  role: TeamRole;
+  home_department_id: string;
+  home_seat: TeamSeat;
+  extras: string[];
+  branch_id: string;
+  job_category_id: string;
+};
+
 function MemberOrgFields({
   role, homeDepartmentId, homeSeat, extras, branchId, jobCategoryId, roles, seats, departments, jobCategories,
   onChange, includeOwner, lockRole,
 }: {
-  role: string; homeDepartmentId: string; homeSeat: string; extras: string[]; branchId: string;
+  role: TeamRole; homeDepartmentId: string; homeSeat: TeamSeat; extras: string[]; branchId: string;
   jobCategoryId?: string;
   roles: Choice[]; seats: Choice[]; departments: Department[]; jobCategories: JobCategory[];
-  onChange: (patch: {
-    role?: string; home_department_id?: string; home_seat?: string; extras?: string[]; branch_id?: string;
-    job_category_id?: string;
-  }) => void;
+  onChange: (patch: Partial<MemberOrgValues>) => void;
   includeOwner?: boolean;
   lockRole?: boolean;
 }) {
@@ -281,7 +290,7 @@ function MemberOrgFields({
 
   return (
     <>
-      <Select label="Access" value={role} onChange={(e) => onChange({ role: e.target.value })} disabled={lockRole}
+      <Select label="Access" value={role} onChange={(e) => onChange({ role: e.target.value as TeamRole })} disabled={lockRole}
         hint="Workspace access — who can invite people and change settings.">
         {roleChoices.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
       </Select>
@@ -296,7 +305,7 @@ function MemberOrgFields({
         <option value="">Unassigned</option>
         {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
       </Select>
-      <Select label="Position" value={homeSeat} onChange={(e) => onChange({ home_seat: e.target.value })} disabled={!homeDepartmentId}
+      <Select label="Position" value={homeSeat} onChange={(e) => onChange({ home_seat: e.target.value as TeamSeat })} disabled={!homeDepartmentId}
         hint={positionHint(homeDept, homeSeat)}>
         {seatChoices.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
       </Select>
@@ -341,9 +350,9 @@ function InviteModal({ open, onClose, roles, seats, departments, jobCategories, 
   jobCategories: JobCategory[];
   onSaved: () => void;
 }) {
-  const [f, setF] = useState({
+  const [f, setF] = useState<MemberOrgValues & { email: string }>({
     email: "",
-    role: "staff", home_department_id: "", home_seat: "staff", extras: [] as string[], branch_id: "",
+    role: "staff", home_department_id: "", home_seat: "staff", extras: [], branch_id: "",
     job_category_id: "",
   });
   const [busy, setBusy] = useState(false);
@@ -355,7 +364,7 @@ function InviteModal({ open, onClose, roles, seats, departments, jobCategories, 
     if (!open) return;
     setF({
       email: "",
-      role: "staff", home_department_id: "", home_seat: "staff", extras: [] as string[], branch_id: "",
+      role: "staff", home_department_id: "", home_seat: "staff", extras: [], branch_id: "",
       job_category_id: "",
     });
     setErr(null);
@@ -420,7 +429,7 @@ function InviteModal({ open, onClose, roles, seats, departments, jobCategories, 
         <Field label="Email" type="email" name="email" autoComplete="off" value={f.email}
           onChange={(e) => setF({ ...f, email: e.target.value })} required autoFocus />
         <p className="text-xs text-ink-400">
-          If they already have a Freightbase account, they&apos;ll be added immediately with their existing login.
+          If they already have a {PLATFORM_NAME} account, they&apos;ll be added immediately with their existing login.
           Otherwise they&apos;ll get a link to set their name and password.
         </p>
         <MemberOrgFields
@@ -444,7 +453,7 @@ function EditModal({ member, myEmail, activeOwners, roles, seats, departments, j
   roles: Choice[]; seats: Choice[]; departments: Department[]; jobCategories: JobCategory[];
   onClose: () => void; onSaved: () => void; onError: (msg: string) => void;
 }) {
-  const [f, setF] = useState({
+  const [f, setF] = useState<MemberOrgValues>({
     role: member.role,
     home_department_id: member.home_department_id ?? member.department_id ?? "",
     home_seat: member.home_seat ?? "staff",

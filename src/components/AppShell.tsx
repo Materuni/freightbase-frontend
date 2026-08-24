@@ -7,6 +7,7 @@ import { usePermissions } from "@/lib/permissions";
 import { api } from "@/lib/api";
 import { workspaceUrlFromDomain, apexUrl } from "@/lib/tenant";
 import { toggleTheme } from "@/lib/theme";
+import { PLATFORM_NAME } from "@/lib/brand";
 import { Avatar } from "@/components/primitives";
 import { RouteProgress } from "@/components/RouteProgress";
 import {
@@ -292,7 +293,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [userMenuOpen, notifOpen]);
 
   useEffect(() => {
-    document.title = tenantName ? `${tenantName} · Freightbase` : "Freightbase";
+    document.title = tenantName ? `${tenantName} · ${PLATFORM_NAME}` : PLATFORM_NAME;
   }, [tenantName]);
 
   useEffect(() => {
@@ -365,7 +366,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {tenantName ?? "Workspace"}
             </div>
             <div className="text-[11px] font-medium text-ink-400">
-              Freight<span className="text-brand-500">base</span>
+              Shehe<span className="text-brand-500">na</span>
             </div>
           </div>
         </Link>
