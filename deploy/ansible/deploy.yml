@@ -15,7 +15,8 @@
   hosts: production
   vars:
     app_dir: /opt/freightbase-frontend
-    app_domain: "{{ domain | default('shehena.kezmak.co.tz') }}"
+    app_domain: "{{ domain | default('shehena.co.tz') }}"
+    legacy_app_domain: shehena.kezmak.co.tz
 
   tasks:
     - name: Ensure shared proxy network exists

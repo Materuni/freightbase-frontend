@@ -13,7 +13,7 @@ services:
       - traefik.enable=true
       # Apex + every tenant workspace subdomain. Wildcard cert via DNS-01
       # ("cloudflare" resolver in /opt/traefik) — HTTP-01 can't issue wildcards.
-      - traefik.http.routers.freightbase-app.rule=Host(`{{ app_domain }}`) || HostRegexp(`^[a-z0-9-]+\.{{ app_domain | replace('.', '\\.') }}$`)
+      - traefik.http.routers.freightbase-app.rule=Host(`{{ app_domain }}`) || Host(`www.{{ app_domain }}`) || HostRegexp(`^[a-z0-9-]+\.{{ app_domain | replace('.', '\\.') }}$`)
       # Lower than the API router (20): our wildcard also matches api.<domain>,
       # which must always be served by the backend, never this app.
       - traefik.http.routers.freightbase-app.priority=10
@@ -22,6 +22,19 @@ services:
       - traefik.http.routers.freightbase-app.tls.domains[0].main={{ app_domain }}
       - traefik.http.routers.freightbase-app.tls.domains[0].sans=*.{{ app_domain }}
       - traefik.http.services.freightbase-app.loadbalancer.server.port=3000
+      # Legacy domain (pre-2026-08-24 cutover): 301 every old URL onto the same
+      # path/subdomain on {{ app_domain }}. Remove once old-link traffic dies.
+      # $$ in the replacement: compose interpolation would otherwise eat ${n}.
+      - traefik.http.routers.freightbase-app-legacy.rule=Host(`{{ legacy_app_domain }}`) || HostRegexp(`^[a-z0-9-]+\.{{ legacy_app_domain | replace('.', '\\.') }}$`)
+      - traefik.http.routers.freightbase-app-legacy.priority=10
+      - traefik.http.routers.freightbase-app-legacy.entrypoints=websecure
+      - traefik.http.routers.freightbase-app-legacy.tls.certresolver=cloudflare
+      - traefik.http.routers.freightbase-app-legacy.tls.domains[0].main={{ legacy_app_domain }}
+      - traefik.http.routers.freightbase-app-legacy.tls.domains[0].sans=*.{{ legacy_app_domain }}
+      - traefik.http.routers.freightbase-app-legacy.middlewares=freightbase-legacy-redirect
+      - traefik.http.middlewares.freightbase-legacy-redirect.redirectregex.regex=^https://([a-z0-9-]+\.)?{{ legacy_app_domain | replace('.', '\\.') }}/(.*)
+      - traefik.http.middlewares.freightbase-legacy-redirect.redirectregex.replacement=https://$${1}{{ app_domain }}/$${2}
+      - traefik.http.middlewares.freightbase-legacy-redirect.redirectregex.permanent=true
     depends_on: []
 
 networks:
