@@ -40,8 +40,14 @@ export function workspaceUrl(sub: string): string {
 }
 
 /** Cross-origin handoff URL — minted after apex login or a subdomain rename. */
-export function workspaceHandoffUrl(sub: string, code: string, next = "/dashboard"): string {
+export function workspaceHandoffUrl(
+  sub: string,
+  code: string,
+  next = "/dashboard",
+  extra?: { setup?: boolean },
+): string {
   const params = new URLSearchParams({ code, next });
+  if (extra?.setup) params.set("setup", "1");
   return `${workspaceUrl(sub)}/handoff?${params.toString()}`;
 }
 

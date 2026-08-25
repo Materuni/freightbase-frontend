@@ -7,7 +7,7 @@ import { usePermissions } from "@/lib/permissions";
 import { api } from "@/lib/api";
 import { toggleTheme } from "@/lib/theme";
 import { PLATFORM_NAME } from "@/lib/brand";
-import { ingestSchemaStatus, useWorkspaceReady, useWorkspaceStatus, useWorkspaceStatusPoll } from "@/lib/workspaceStatus";
+import { ingestSchemaStatus, useWorkspaceReady, useWorkspaceStatus, useWorkspaceStatusPoll, clearWaitingForSchema } from "@/lib/workspaceStatus";
 import { RouteProgress } from "@/components/RouteProgress";
 import {
   IconGrid, IconUsers, IconTruck, IconFile, IconInvoice, IconFuel,
@@ -477,7 +477,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     )}
                   </div>
                   <div className="my-1 h-px bg-ink-100" />
-                  <button onClick={() => { logout(); usePermissions.getState().clear(); useWorkspaceStatus.getState().clear(); router.replace("/login"); }}
+                  <button onClick={() => { logout(); usePermissions.getState().clear(); useWorkspaceStatus.getState().clear(); clearWaitingForSchema(); router.replace("/login"); }}
                     className="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50">
                     Sign out
                   </button>

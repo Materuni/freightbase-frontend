@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { api } from "./api";
 import { useAuth } from "./auth";
 
 export type SchemaStatus = "pending" | "ready" | "failed";
+
+export const SETUP_LOADER_LABEL = "Setting up your workspace…";
+const WAITING_KEY = "shehena.waiting-schema";
 
 export type WorkspaceStatusPayload = {
   schema_status: SchemaStatus;
@@ -21,6 +24,7 @@ interface WorkspaceStatusState {
   schemaStatus: SchemaStatus | null;
   loaded: boolean;
   payload: WorkspaceStatusPayload | null;
+  waitingForSchema: boolean;
   setSchemaStatus: (status: SchemaStatus | null) => void;
   setPayload: (payload: WorkspaceStatusPayload) => void;
   clear: () => void;
@@ -30,12 +34,45 @@ function isSchemaStatus(value: unknown): value is SchemaStatus {
   return value === "pending" || value === "ready" || value === "failed";
 }
 
+function readWaitingFlag() {
+  if (typeof window === "undefined") return false;
+  try {
+    return sessionStorage.getItem(WAITING_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function markWaitingForSchema() {
+  if (typeof window !== "undefined") {
+    try { sessionStorage.setItem(WAITING_KEY, "1"); } catch { /* ignore */ }
+  }
+  useWorkspaceStatus.setState({ waitingForSchema: true });
+}
+
+export function clearWaitingForSchema() {
+  if (typeof window !== "undefined") {
+    try { sessionStorage.removeItem(WAITING_KEY); } catch { /* ignore */ }
+  }
+  useWorkspaceStatus.setState({ waitingForSchema: false });
+}
+
 export const useWorkspaceStatus = create<WorkspaceStatusState>((set) => ({
   schemaStatus: null,
   loaded: false,
   payload: null,
+  waitingForSchema: false,
   setSchemaStatus: (schemaStatus) => set({ schemaStatus, loaded: schemaStatus != null }),
   setPayload: (payload) => set((state) => {
+    const waitingForSchema =
+      payload.schema_status === "pending"
+        ? (state.waitingForSchema || readWaitingFlag())
+        : false;
+    if (payload.schema_status === "ready" || payload.schema_status === "failed") {
+      if (typeof window !== "undefined") {
+        try { sessionStorage.removeItem(WAITING_KEY); } catch { /* ignore */ }
+      }
+    }
     const prev = state.payload;
     if (
       prev &&
@@ -44,11 +81,17 @@ export const useWorkspaceStatus = create<WorkspaceStatusState>((set) => ({
       prev.workspace_domain === payload.workspace_domain &&
       prev.company_name === payload.company_name &&
       prev.company_size === payload.company_size &&
-      prev.needs_company_setup === payload.needs_company_setup
+      prev.needs_company_setup === payload.needs_company_setup &&
+      state.waitingForSchema === waitingForSchema
     ) {
       return state;
     }
-    return { payload, schemaStatus: payload.schema_status, loaded: true };
+    return {
+      payload,
+      schemaStatus: payload.schema_status,
+      loaded: true,
+      waitingForSchema,
+    };
   }),
   clear: () => set({ schemaStatus: null, loaded: false, payload: null }),
 }));
@@ -57,6 +100,7 @@ export const useWorkspaceStatus = create<WorkspaceStatusState>((set) => ({
 export function ingestSchemaStatus(status: unknown) {
   if (isSchemaStatus(status)) {
     useWorkspaceStatus.getState().setSchemaStatus(status);
+    if (status === "ready" || status === "failed") clearWaitingForSchema();
   }
 }
 
@@ -68,6 +112,20 @@ export function isWorkspaceNotReadyError(error: unknown): boolean {
 
 export function useWorkspaceReady() {
   return useWorkspaceStatus((s) => s.loaded && s.schemaStatus === "ready");
+}
+
+/** True from company save until schema_status is ready — including across subdomain handoff. */
+export function useWaitingForSchema() {
+  const waiting = useWorkspaceStatus((s) => s.waitingForSchema);
+  const schemaStatus = useWorkspaceStatus((s) => s.schemaStatus);
+  const needsSetup = useWorkspaceStatus((s) => s.payload?.needs_company_setup);
+  const [stored] = useState(() => readWaitingFlag());
+
+  useEffect(() => {
+    if (stored) useWorkspaceStatus.setState({ waitingForSchema: true });
+  }, [stored]);
+
+  return waiting || stored || (schemaStatus === "pending" && needsSetup === false);
 }
 
 /** Poll GET /api/v1/auth/workspace-status/ while schema_status is pending. */

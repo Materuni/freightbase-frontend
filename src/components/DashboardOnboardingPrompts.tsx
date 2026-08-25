@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import { BASE_DOMAIN, workspaceHandoffUrl } from "@/lib/tenant";
 import { usePermissions } from "@/lib/permissions";
 import { useAuth } from "@/lib/auth";
-import { useWorkspaceStatus, type WorkspaceStatusPayload } from "@/lib/workspaceStatus";
+import { useWorkspaceStatus, type WorkspaceStatusPayload, markWaitingForSchema } from "@/lib/workspaceStatus";
 import { Button, Field, Select } from "@/components/primitives";
 import { Modal, ModalActions } from "@/components/Modal";
 import { IconCheck } from "@/components/icons";
@@ -128,9 +128,10 @@ export function DashboardOnboardingPrompts() {
         company_size: companySize || undefined,
         subdomain: workspaceSubdomain.trim() || undefined,
       });
+      markWaitingForSchema();
       if (data.subdomain_changed && data.handoff_code && data.subdomain) {
         const path = `${window.location.pathname}${window.location.search}`;
-        window.location.href = workspaceHandoffUrl(data.subdomain, data.handoff_code, path || "/dashboard");
+        window.location.href = workspaceHandoffUrl(data.subdomain, data.handoff_code, path || "/dashboard", { setup: true });
         return;
       }
       setPayload(data as WorkspaceStatusPayload);

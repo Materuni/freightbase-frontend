@@ -6,6 +6,8 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
+import { PageLoader } from "@/components/primitives";
+import { markWaitingForSchema, SETUP_LOADER_LABEL } from "@/lib/workspaceStatus";
 
 /**
  * Lands on a tenant's own subdomain after an apex sign-in. Exchanges the
@@ -15,7 +17,7 @@ import { AuthSplitShell } from "@/components/AuthSplitShell";
  */
 export default function HandoffPage() {
   return (
-    <Suspense fallback={<HandoffStatus state="loading" />}>
+    <Suspense fallback={<PageLoader label="Please wait…" />}>
       <HandoffExchange />
     </Suspense>
   );
@@ -28,8 +30,11 @@ function HandoffExchange() {
   const setPermissions = usePermissions((s) => s.setPermissions);
   const [state, setState] = useState<"loading" | "error">("loading");
   const [message, setMessage] = useState("");
+  const setup = params.get("setup") === "1";
 
   useEffect(() => {
+    if (setup) markWaitingForSchema();
+
     const code = params.get("code");
     if (!code) { setState("error"); setMessage("Missing sign-in code."); return; }
 
@@ -49,6 +54,10 @@ function HandoffExchange() {
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  if (setup && state === "loading") {
+    return <PageLoader label={SETUP_LOADER_LABEL} />;
+  }
 
   return <HandoffStatus state={state} message={message} />;
 }

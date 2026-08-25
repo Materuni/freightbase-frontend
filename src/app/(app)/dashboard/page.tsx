@@ -4,7 +4,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
-import { isWorkspaceNotReadyError, useWorkspaceReady, useWorkspaceStatus } from "@/lib/workspaceStatus";
+import { isWorkspaceNotReadyError, useWorkspaceReady, SETUP_LOADER_LABEL, useWaitingForSchema } from "@/lib/workspaceStatus";
 import { Card, Badge, PageLoader } from "@/components/primitives";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
 import { DashboardOnboardingPrompts } from "@/components/DashboardOnboardingPrompts";
@@ -26,8 +26,7 @@ export default function Home() {
   const displayName = useAuth((s) => s.displayName);
   const canSeeBalances = usePermissions((s) => s.isOwnerOrAdmin || s.isHOD || s.isFinance);
   const workspaceReady = useWorkspaceReady();
-  const schemaStatus = useWorkspaceStatus((s) => s.schemaStatus);
-  const needsCompanySetup = useWorkspaceStatus((s) => s.payload?.needs_company_setup);
+  const waitingForSchema = useWaitingForSchema();
   const [a, setA] = useState<any>(null);
   const [ar, setAr] = useState<any>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -41,10 +40,10 @@ export default function Home() {
   }, [workspaceReady]);
 
   const k = a?.kpis;
-  const showSetupLoader = schemaStatus === "pending" && needsCompanySetup === false;
+  const showSetupLoader = waitingForSchema;
 
   if (showSetupLoader) {
-    return <PageLoader label="Setting up your workspace…" />;
+    return <PageLoader label={SETUP_LOADER_LABEL} />;
   }
 
   return (
