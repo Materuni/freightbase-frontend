@@ -6,6 +6,7 @@ import { BASE_DOMAIN, workspaceHandoffUrl } from "@/lib/tenant";
 import { usePermissions } from "@/lib/permissions";
 import { useAuth } from "@/lib/auth";
 import { Button, Field, Select } from "@/components/primitives";
+import { Modal, ModalActions } from "@/components/Modal";
 import { IconCheck } from "@/components/icons";
 
 type WorkspaceStatus = {
@@ -184,7 +185,7 @@ export function DashboardOnboardingPrompts() {
   if (!showProvisioning && !showFailed && !showCompanySetup) return null;
 
   return (
-    <div className="space-y-4">
+    <>
       {showProvisioning && (
         <div className="flex items-start gap-3 rounded-2xl border border-brand-200 bg-brand-50/80 px-5 py-4">
           <span className="mt-0.5 h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
@@ -204,87 +205,88 @@ export function DashboardOnboardingPrompts() {
         </div>
       )}
 
-      {showCompanySetup && (
-        <div className="rounded-2xl border border-ink-100 bg-white p-5 shadow-sm">
-          <p className="text-sm font-semibold text-ink-900">Finish setting up your company</p>
-          <p className="mt-1 text-sm text-ink-500">
-            Add your company name and workspace address now, or skip and fill this in later when you add your first client.
-          </p>
-          <div className="mt-4 space-y-4">
-            <Field label="Company name" name="company_name" value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)} placeholder="Acme Logistics Ltd" />
-            <Select label="Company size" name="company_size" value={companySize}
-              onChange={(e) => setCompanySize(e.target.value)} hint="Helps us tailor your workspace experience.">
-              {COMPANY_SIZE_OPTIONS.map((opt) => (
-                <option key={opt.value || "unset"} value={opt.value}>{opt.label}</option>
-              ))}
-            </Select>
-            <div>
-              <span className="mb-1.5 block text-sm font-medium text-ink-700">Workspace address</span>
-              <div className="flex items-stretch overflow-hidden rounded-lg border border-ink-200 bg-white shadow-sm focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/10">
-                <input
-                  value={workspaceSubdomain}
-                  onChange={(e) => { setSubEdited(true); setWorkspaceSubdomain(slugifyLive(e.target.value)); }}
-                  className="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-sm text-ink-800 outline-none"
-                />
-                <span className="flex items-center border-l border-ink-100 bg-ink-50 px-3 text-sm text-ink-400 whitespace-nowrap">.{BASE_DOMAIN}</span>
-              </div>
-              <div className="mt-1.5 text-xs">
-                {subStatus === "checking" && <span className="text-ink-400">Checking availability…</span>}
-                {subStatus === "available" && workspaceSubdomain && (
-                  <span className="flex items-center gap-1 text-emerald-600"><IconCheck className="h-3.5 w-3.5" /> Available</span>
-                )}
-                {subStatus === "taken" && <span className="text-red-600">{subReason || "That name is taken."}</span>}
-              </div>
-              <div className="mt-3">
-                <p className="mb-2 text-xs font-medium text-ink-500">Suggested addresses</p>
-                {suggestionsLoading && (
-                  <p className="text-xs text-ink-400">Finding available names…</p>
-                )}
-                {!suggestionsLoading && companyName.trim().length < 2 && (
-                  <p className="text-xs text-ink-400">Type a company name for suggestions.</p>
-                )}
-                {!suggestionsLoading && companyName.trim().length >= 2 && suggestions.length === 0 && (
-                  <p className="text-xs text-ink-400">No available suggestions — try a custom address above.</p>
-                )}
-                {!suggestionsLoading && suggestions.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {suggestions.map((s) => {
-                      const active = workspaceSubdomain === s.subdomain;
-                      return (
-                        <button
-                          key={s.subdomain}
-                          type="button"
-                          onClick={() => pickSuggestion(s)}
-                          title={suggestionLabel(s.label)}
-                          className={`rounded-lg border px-3 py-1.5 text-left text-xs transition ${
-                            active
-                              ? "border-brand-500 bg-brand-50 text-brand-800"
-                              : "border-ink-200 bg-ink-50 text-ink-700 hover:border-brand-300 hover:bg-brand-50/50"
-                          }`}
-                        >
-                          <span className="block font-semibold">{s.subdomain}</span>
-                          <span className="block text-[10px] uppercase tracking-wide opacity-70">{suggestionLabel(s.label)}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+      <Modal
+        open={showCompanySetup}
+        onClose={() => { if (!busy) setDismissedSetup(true); }}
+        title="Set up your company"
+        subtitle="Name your company and pick a workspace address. You can skip and finish this later."
+        size="lg"
+      >
+        <form onSubmit={(e) => { e.preventDefault(); saveCompanySetup(); }} className="space-y-4">
+          <Field label="Company name" name="company_name" value={companyName}
+            onChange={(e) => setCompanyName(e.target.value)} placeholder="Acme Logistics Ltd" autoFocus />
+          <Select label="Company size" name="company_size" value={companySize}
+            onChange={(e) => setCompanySize(e.target.value)} hint="Helps us tailor your workspace experience.">
+            {COMPANY_SIZE_OPTIONS.map((opt) => (
+              <option key={opt.value || "unset"} value={opt.value}>{opt.label}</option>
+            ))}
+          </Select>
+          <div>
+            <span className="mb-1.5 block text-sm font-medium text-ink-700">Workspace address</span>
+            <div className="flex items-stretch overflow-hidden rounded-lg border border-ink-200 bg-white shadow-sm focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/10">
+              <input
+                value={workspaceSubdomain}
+                onChange={(e) => { setSubEdited(true); setWorkspaceSubdomain(slugifyLive(e.target.value)); }}
+                className="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-sm text-ink-800 outline-none"
+                autoComplete="off"
+              />
+              <span className="flex items-center border-l border-ink-100 bg-ink-50 px-3 text-sm text-ink-400 whitespace-nowrap">.{BASE_DOMAIN}</span>
             </div>
-            {err && <p className="text-xs font-medium text-error-700">{err}</p>}
-            <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={() => setDismissedSetup(true)} className="rounded-lg px-3 py-2 text-sm font-semibold text-ink-500 hover:text-ink-800">
-                Skip for now
-              </button>
-              <Button type="button" onClick={saveCompanySetup} loading={busy} loadingLabel="Saving…"
-                disabled={Boolean(workspaceSubdomain) && subStatus === "taken"} className="flex-1">
-                Save company details
-              </Button>
+            <div className="mt-1.5 text-xs">
+              {subStatus === "checking" && <span className="text-ink-400">Checking availability…</span>}
+              {subStatus === "available" && workspaceSubdomain && (
+                <span className="flex items-center gap-1 text-emerald-600"><IconCheck className="h-3.5 w-3.5" /> Available</span>
+              )}
+              {subStatus === "taken" && <span className="text-red-600">{subReason || "That name is taken."}</span>}
+            </div>
+            <div className="mt-3">
+              <p className="mb-2 text-xs font-medium text-ink-500">Suggested addresses</p>
+              {suggestionsLoading && (
+                <p className="text-xs text-ink-400">Finding available names…</p>
+              )}
+              {!suggestionsLoading && companyName.trim().length < 2 && (
+                <p className="text-xs text-ink-400">Type a company name for suggestions.</p>
+              )}
+              {!suggestionsLoading && companyName.trim().length >= 2 && suggestions.length === 0 && (
+                <p className="text-xs text-ink-400">No available suggestions — try a custom address above.</p>
+              )}
+              {!suggestionsLoading && suggestions.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {suggestions.map((s) => {
+                    const active = workspaceSubdomain === s.subdomain;
+                    return (
+                      <button
+                        key={s.subdomain}
+                        type="button"
+                        onClick={() => pickSuggestion(s)}
+                        title={suggestionLabel(s.label)}
+                        className={`rounded-lg border px-3 py-1.5 text-left text-xs transition ${
+                          active
+                            ? "border-brand-500 bg-brand-50 text-brand-800"
+                            : "border-ink-200 bg-ink-50 text-ink-700 hover:border-brand-300 hover:bg-brand-50/50"
+                        }`}
+                      >
+                        <span className="block font-semibold">{s.subdomain}</span>
+                        <span className="block text-[10px] uppercase tracking-wide opacity-70">{suggestionLabel(s.label)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
-        </div>
-      )}
-    </div>
+          {err && <p className="text-sm font-medium text-error-700">{err}</p>}
+          <ModalActions>
+            <Button type="button" variant="ghost" onClick={() => setDismissedSetup(true)} disabled={busy}>
+              Skip for now
+            </Button>
+            <Button type="submit" loading={busy} loadingLabel="Saving…"
+              disabled={Boolean(workspaceSubdomain) && subStatus === "taken"}>
+              Save company details
+            </Button>
+          </ModalActions>
+        </form>
+      </Modal>
+    </>
   );
 }

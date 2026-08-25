@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -18,24 +17,27 @@ export default function LoginPage() {
   const router = useRouter();
   const setSession = useAuth((s) => s.setSession);
   const setPermissions = usePermissions((s) => s.setPermissions);
-  const hostSub = subdomain();
 
   const [f, setF] = useState({ email: "", password: "" });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null);
+  const [hostSub, setHostSub] = useState<string | null>(null);
   const [hostInfo, setHostInfo] = useState<WorkspaceHostInfo | null>(null);
-  const [hostLoading, setHostLoading] = useState(Boolean(hostSub));
+  const [hostLoading, setHostLoading] = useState(false);
 
   useEffect(() => {
-    if (!hostSub) return;
+    const sub = subdomain();
+    setHostSub(sub);
+    if (!sub) return;
     let cancelled = false;
-    fetchWorkspaceHost(hostSub)
+    setHostLoading(true);
+    fetchWorkspaceHost(sub)
       .then((data) => { if (!cancelled && data) setHostInfo(data); })
-      .catch(() => { if (!cancelled) setHostInfo({ found: false, subdomain: hostSub }); })
+      .catch(() => { if (!cancelled) setHostInfo({ found: false, subdomain: sub }); })
       .finally(() => { if (!cancelled) setHostLoading(false); });
     return () => { cancelled = true; };
-  }, [hostSub]);
+  }, []);
 
   function goToWorkspace(w: Workspace) {
     window.location.href = `${workspaceUrlFromDomain(w.domain)}/handoff?code=${encodeURIComponent(w.code)}`;
@@ -147,7 +149,7 @@ export default function LoginPage() {
       ) : (
         <p className="text-center text-sm text-ink-500">
           New to {PLATFORM_NAME}?{" "}
-          <Link href="/register" className="font-semibold text-brand-600 hover:underline">Create a workspace</Link>
+          <a href={`${apexUrl()}/register`} className="font-semibold text-brand-600 hover:underline">Create a workspace</a>
         </p>
       )}
     >

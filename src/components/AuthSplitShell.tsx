@@ -1,8 +1,7 @@
 "use client";
-import Link from "next/link";
 import { PhotoCard } from "@/components/PhotoCard";
 import { PLATFORM_NAME } from "@/lib/brand";
-import { apexUrl, subdomain } from "@/lib/tenant";
+import { apexUrl } from "@/lib/tenant";
 
 const TESTIMONIAL = {
   quote: "We used to find out a truck was idle when the driver called in. Now it's on the dashboard before he leaves the yard.",
@@ -15,29 +14,13 @@ const TESTIMONIAL = {
   ],
 };
 
-function landingHref(): string {
-  return subdomain() ? apexUrl() : "/";
-}
-
-function LandingLink({
-  href,
-  className,
-  children,
-}: {
-  href: string;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  if (subdomain()) {
-    return <a href={href} className={className}>{children}</a>;
-  }
-  return <Link href={href} className={className}>{children}</Link>;
-}
-
 /**
  * Split-screen auth layout: a clean white form panel on the left, and a
  * branded, photographic panel with social proof on the right (hidden on
  * small screens). Both /login and /register use this shell.
+ *
+ * Landing links always use the apex URL from env (identical on server and
+ * client) so tenant subdomains don't hydration-mismatch against "/".
  */
 export function AuthSplitShell({
   eyebrow, title, subtitle, children, footer,
@@ -45,23 +28,22 @@ export function AuthSplitShell({
   eyebrow?: string; title: string; subtitle: string;
   children: React.ReactNode; footer?: React.ReactNode;
 }) {
-  const homeHref = landingHref();
-  const backLabel = subdomain() ? `Back to ${PLATFORM_NAME}` : "Back";
+  const homeHref = apexUrl();
 
   return (
     <div className="grid min-h-screen bg-white lg:grid-cols-2">
       {/* ── Form panel ── */}
       <div className="flex flex-col px-6 py-8 sm:px-12 lg:px-16">
-        <LandingLink href={homeHref} className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-ink-800">
+        <a href={homeHref} className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-ink-800">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
-          {backLabel}
-        </LandingLink>
+          Back to {PLATFORM_NAME}
+        </a>
 
         <div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center py-10">
-          <LandingLink href={homeHref} className="mb-8 flex w-fit items-center gap-2.5">
+          <a href={homeHref} className="mb-8 flex w-fit items-center gap-2.5">
             <div className="grid h-10 w-10 place-items-center rounded-xl brand-gradient text-lg font-extrabold text-white">S</div>
             <span className="font-display text-lg font-extrabold tracking-tight text-ink-900">Shehe<span className="text-brand-500">na</span></span>
-          </LandingLink>
+          </a>
 
           {eyebrow && <span className="mb-2 text-xs font-bold uppercase tracking-wide text-accent-500">{eyebrow}</span>}
           <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">{title}</h1>
