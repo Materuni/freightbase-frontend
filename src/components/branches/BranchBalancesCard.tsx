@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
+import { isWorkspaceNotReadyError, useWorkspaceReady } from "@/lib/workspaceStatus";
 import { Card } from "@/components/primitives";
 import { type BranchBalanceRow } from "@/components/branches/types";
 
@@ -25,17 +26,18 @@ function formatAmount(v: string | number | undefined, code: string) {
 export function BranchBalancesCard() {
   const canViewAll = usePermissions((s) => s.isOwnerOrAdmin || s.isHOD || s.isFinance);
   const loaded = usePermissions((s) => s.loaded);
+  const workspaceReady = useWorkspaceReady();
   const [rows, setRows] = useState<BranchBalanceRow[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!loaded || !canViewAll) return;
+    if (!loaded || !canViewAll || !workspaceReady) return;
     setLoading(true);
     api.get<BranchBalanceRow[]>("/api/v1/branches/balances-summary/")
       .then((r) => setRows(r.data))
-      .catch(() => setRows([]))
+      .catch((e) => { if (!isWorkspaceNotReadyError(e)) setRows([]); })
       .finally(() => setLoading(false));
-  }, [loaded, canViewAll]);
+  }, [loaded, canViewAll, workspaceReady]);
 
   if (!loaded || !canViewAll) return null;
 

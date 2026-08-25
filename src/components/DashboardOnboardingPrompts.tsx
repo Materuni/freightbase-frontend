@@ -5,18 +5,10 @@ import { api } from "@/lib/api";
 import { BASE_DOMAIN, workspaceHandoffUrl } from "@/lib/tenant";
 import { usePermissions } from "@/lib/permissions";
 import { useAuth } from "@/lib/auth";
+import { useWorkspaceStatus, type WorkspaceStatusPayload } from "@/lib/workspaceStatus";
 import { Button, Field, Select } from "@/components/primitives";
 import { Modal, ModalActions } from "@/components/Modal";
 import { IconCheck } from "@/components/icons";
-
-type WorkspaceStatus = {
-  schema_status: "pending" | "ready" | "failed";
-  subdomain: string;
-  workspace_domain: string;
-  company_name: string;
-  company_size: string;
-  needs_company_setup: boolean;
-};
 
 const COMPANY_SIZE_OPTIONS = [
   { value: "", label: "Select team size (optional)" },
@@ -56,8 +48,9 @@ export function DashboardOnboardingPrompts() {
   const canSetup = usePermissions((s) => s.isOwnerOrAdmin);
   const setSession = useAuth((s) => s.setSession);
   const tenantName = useAuth((s) => s.tenantName);
+  const status = useWorkspaceStatus((s) => s.payload);
+  const setPayload = useWorkspaceStatus((s) => s.setPayload);
 
-  const [status, setStatus] = useState<WorkspaceStatus | null>(null);
   const [companyName, setCompanyName] = useState("");
   const [companySize, setCompanySize] = useState("");
   const [workspaceSubdomain, setWorkspaceSubdomain] = useState("");
@@ -73,33 +66,11 @@ export function DashboardOnboardingPrompts() {
   const suggestTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout>;
-
-    async function poll() {
-      try {
-        const { data } = await api.get("/api/v1/auth/workspace-status/");
-        if (cancelled) return;
-        setStatus(data);
-        if (!subEdited) {
-          setCompanyName(data.company_name || "");
-          setCompanySize(data.company_size || "");
-          setWorkspaceSubdomain(data.subdomain || "");
-        }
-        if (data.schema_status === "pending") {
-          timer = setTimeout(poll, 3000);
-        }
-      } catch {
-        if (!cancelled) timer = setTimeout(poll, 4000);
-      }
-    }
-
-    poll();
-    return () => {
-      cancelled = true;
-      if (timer) clearTimeout(timer);
-    };
-  }, [subEdited]);
+    if (!status || subEdited) return;
+    setCompanyName(status.company_name || "");
+    setCompanySize(status.company_size || "");
+    setWorkspaceSubdomain(status.subdomain || "");
+  }, [status, subEdited]);
 
   useEffect(() => {
     if (!status?.needs_company_setup || dismissedSetup) return;
@@ -158,7 +129,7 @@ export function DashboardOnboardingPrompts() {
         window.location.href = workspaceHandoffUrl(data.subdomain, data.handoff_code, path || "/dashboard");
         return;
       }
-      setStatus(data);
+      setPayload(data as WorkspaceStatusPayload);
       setDismissedSetup(true);
       if (data.company_name && data.company_name !== tenantName) {
         setSession({ tenantName: data.company_name });
@@ -178,26 +149,13 @@ export function DashboardOnboardingPrompts() {
 
   if (!status) return null;
 
-  const showProvisioning = status.schema_status === "pending";
   const showFailed = status.schema_status === "failed";
   const showCompanySetup = canSetup && status.needs_company_setup && !dismissedSetup && status.schema_status !== "failed";
 
-  if (!showProvisioning && !showFailed && !showCompanySetup) return null;
+  if (!showFailed && !showCompanySetup) return null;
 
   return (
     <>
-      {showProvisioning && (
-        <div className="flex items-start gap-3 rounded-2xl border border-brand-200 bg-brand-50/80 px-5 py-4">
-          <span className="mt-0.5 h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
-          <div>
-            <p className="text-sm font-semibold text-ink-900">Setting up your workspace…</p>
-            <p className="mt-1 text-sm text-ink-500">
-              Modules and data tables are still being prepared. Some pages may load slowly until this finishes — usually under a minute.
-            </p>
-          </div>
-        </div>
-      )}
-
       {showFailed && (
         <div className="rounded-2xl border border-error-200 bg-error-50 px-5 py-4">
           <p className="text-sm font-semibold text-error-800">Workspace setup failed</p>

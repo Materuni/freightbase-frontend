@@ -4,6 +4,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
+import { isWorkspaceNotReadyError, useWorkspaceReady, useWorkspaceStatus } from "@/lib/workspaceStatus";
 import { Card, Badge, PageLoader } from "@/components/primitives";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
 import { DashboardOnboardingPrompts } from "@/components/DashboardOnboardingPrompts";
@@ -24,18 +25,27 @@ function greeting(name: string | null) {
 export default function Home() {
   const displayName = useAuth((s) => s.displayName);
   const canSeeBalances = usePermissions((s) => s.isOwnerOrAdmin || s.isHOD || s.isFinance);
+  const workspaceReady = useWorkspaceReady();
+  const schemaStatus = useWorkspaceStatus((s) => s.schemaStatus);
+  const needsCompanySetup = useWorkspaceStatus((s) => s.payload?.needs_company_setup);
   const [a, setA] = useState<any>(null);
   const [ar, setAr] = useState<any>(null);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    api.get("/api/v1/analytics/").then((r) => setA(r.data)).catch(() => setErr("Failed to load analytics"));
+    if (!workspaceReady) return;
+    api.get("/api/v1/analytics/")
+      .then((r) => { setA(r.data); setErr(null); })
+      .catch((e) => { if (!isWorkspaceNotReadyError(e)) setErr("Failed to load analytics"); });
     api.get("/api/v1/invoices/receivables/").then((r) => setAr(r.data)).catch(() => {});
-  }, []);
-
-  if (err) return <p className="text-red-500">{err}</p>;
+  }, [workspaceReady]);
 
   const k = a?.kpis;
+  const showSetupLoader = schemaStatus === "pending" && needsCompanySetup === false;
+
+  if (showSetupLoader) {
+    return <PageLoader label="Setting up your workspace…" />;
+  }
 
   return (
     <div className="space-y-8">
@@ -45,9 +55,11 @@ export default function Home() {
 
       <DashboardOnboardingPrompts />
 
+      {err && <p className="text-red-500">{err}</p>}
+
       {canSeeBalances && <BranchBalancesCard />}
 
-      {!a && <PageLoader />}
+      {workspaceReady && !a && !err && <PageLoader />}
 
       {k && (
         <Card className="p-0">

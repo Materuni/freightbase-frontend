@@ -7,6 +7,7 @@ import { usePermissions } from "@/lib/permissions";
 import { api } from "@/lib/api";
 import { toggleTheme } from "@/lib/theme";
 import { PLATFORM_NAME } from "@/lib/brand";
+import { ingestSchemaStatus, useWorkspaceReady, useWorkspaceStatus, useWorkspaceStatusPoll } from "@/lib/workspaceStatus";
 import { RouteProgress } from "@/components/RouteProgress";
 import {
   IconGrid, IconUsers, IconTruck, IconFile, IconInvoice, IconFuel,
@@ -261,6 +262,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const notifRef = useRef<HTMLDivElement>(null);
 
   const hydrated = useAuthHydrated();
+  const workspaceReady = useWorkspaceReady();
+  useWorkspaceStatusPoll();
 
   useEffect(() => {
     if (!hydrated) return;
@@ -271,7 +274,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!access) return;
     api.get("/api/v1/auth/me/")
-      .then((r) => setSession({ displayName: r.data.display_name ?? r.data.email }))
+      .then((r) => {
+        setSession({ displayName: r.data.display_name ?? r.data.email });
+        ingestSchemaStatus(r.data.schema_status);
+      })
       .catch(() => {});
   }, [access, setSession]);
 
@@ -309,11 +315,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !workspaceReady) return;
     loadNotifs();
     const t = setInterval(loadNotifs, 60000);
     return () => clearInterval(t);
-  }, [ready]);
+  }, [ready, workspaceReady]);
 
   useEffect(() => {
     if (!ready) return;
@@ -471,7 +477,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     )}
                   </div>
                   <div className="my-1 h-px bg-ink-100" />
-                  <button onClick={() => { logout(); usePermissions.getState().clear(); router.replace("/login"); }}
+                  <button onClick={() => { logout(); usePermissions.getState().clear(); useWorkspaceStatus.getState().clear(); router.replace("/login"); }}
                     className="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50">
                     Sign out
                   </button>
