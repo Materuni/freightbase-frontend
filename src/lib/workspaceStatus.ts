@@ -35,7 +35,21 @@ export const useWorkspaceStatus = create<WorkspaceStatusState>((set) => ({
   loaded: false,
   payload: null,
   setSchemaStatus: (schemaStatus) => set({ schemaStatus, loaded: schemaStatus != null }),
-  setPayload: (payload) => set({ payload, schemaStatus: payload.schema_status, loaded: true }),
+  setPayload: (payload) => set((state) => {
+    const prev = state.payload;
+    if (
+      prev &&
+      prev.schema_status === payload.schema_status &&
+      prev.subdomain === payload.subdomain &&
+      prev.workspace_domain === payload.workspace_domain &&
+      prev.company_name === payload.company_name &&
+      prev.company_size === payload.company_size &&
+      prev.needs_company_setup === payload.needs_company_setup
+    ) {
+      return state;
+    }
+    return { payload, schemaStatus: payload.schema_status, loaded: true };
+  }),
   clear: () => set({ schemaStatus: null, loaded: false, payload: null }),
 }));
 

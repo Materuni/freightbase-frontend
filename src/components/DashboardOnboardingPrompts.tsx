@@ -64,20 +64,24 @@ export function DashboardOnboardingPrompts() {
   const [dismissedSetup, setDismissedSetup] = useState(false);
   const checkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const suggestTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const seeded = useRef(false);
+  const needsCompanySetup = status?.needs_company_setup;
+  const currentSubdomain = status?.subdomain;
 
   useEffect(() => {
-    if (!status || subEdited) return;
+    if (!status || seeded.current) return;
+    seeded.current = true;
     setCompanyName(status.company_name || "");
     setCompanySize(status.company_size || "");
     setWorkspaceSubdomain(status.subdomain || "");
-  }, [status, subEdited]);
+  }, [status]);
 
   useEffect(() => {
-    if (!status?.needs_company_setup || dismissedSetup) return;
+    if (!needsCompanySetup || dismissedSetup) return;
     if (checkTimer.current) clearTimeout(checkTimer.current);
     const sub = workspaceSubdomain;
     if (!sub || sub.length < 3) { setSubStatus("idle"); return; }
-    if (sub === status.subdomain) { setSubStatus("available"); return; }
+    if (sub === currentSubdomain) { setSubStatus("available"); return; }
     setSubStatus("checking");
     checkTimer.current = setTimeout(() => {
       api.get("/api/v1/auth/check-subdomain/", { params: { value: sub } })
@@ -88,10 +92,10 @@ export function DashboardOnboardingPrompts() {
         .catch(() => setSubStatus("idle"));
     }, 400);
     return () => { if (checkTimer.current) clearTimeout(checkTimer.current); };
-  }, [workspaceSubdomain, status, dismissedSetup]);
+  }, [workspaceSubdomain, needsCompanySetup, currentSubdomain, dismissedSetup]);
 
   useEffect(() => {
-    if (!status?.needs_company_setup || dismissedSetup) return;
+    if (!needsCompanySetup || dismissedSetup) return;
     if (suggestTimer.current) clearTimeout(suggestTimer.current);
     const name = companyName.trim();
     if (name.length < 2) {
@@ -113,7 +117,7 @@ export function DashboardOnboardingPrompts() {
         .finally(() => setSuggestionsLoading(false));
     }, 400);
     return () => { if (suggestTimer.current) clearTimeout(suggestTimer.current); };
-  }, [companyName, status, dismissedSetup, subEdited]);
+  }, [companyName, needsCompanySetup, dismissedSetup, subEdited]);
 
   async function saveCompanySetup() {
     if (workspaceSubdomain && subStatus === "taken") return;
