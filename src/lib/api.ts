@@ -2,13 +2,40 @@ import axios from "axios";
 import { apiBase } from "./tenant";
 import { useAuth, isAuthHydrated } from "./auth";
 import { usePermissions } from "./permissions";
+import { getOnboardingToken } from "./onboarding";
 
 export const api = axios.create();
 
-const AUTH_PATHS = ["/auth/login/", "/auth/resolve/", "/auth/handoff/", "/auth/refresh/", "/auth/register/", "/auth/invite/"];
+/** Flatten DRF/axios error payloads into a single user-facing string. */
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  const data = (error as { response?: { data?: unknown } })?.response?.data;
+  if (!data) return fallback;
+  if (typeof data === "string") return data;
+  if (typeof data !== "object" || data === null) return fallback;
+
+  const obj = data as Record<string, unknown>;
+  if (typeof obj.detail === "string") return obj.detail;
+  if (Array.isArray(obj.detail)) return obj.detail.map(String).join(" ");
+
+  const parts = Object.values(obj)
+    .flatMap((value) => (Array.isArray(value) ? value : [value]))
+    .filter(Boolean)
+    .map(String);
+  return parts.length ? parts.join(" ") : fallback;
+}
+
+const AUTH_PATHS = [
+  "/auth/login/", "/auth/resolve/", "/auth/handoff/", "/auth/refresh/",
+  "/auth/register/", "/auth/invite/", "/auth/check-subdomain/",
+];
+const ONBOARDING_PATHS = ["/auth/otp/", "/auth/onboarding/complete/"];
 
 function isAuthRequest(url?: string) {
   return AUTH_PATHS.some((p) => url?.includes(p));
+}
+
+function isOnboardingRequest(url?: string) {
+  return ONBOARDING_PATHS.some((p) => url?.includes(p));
 }
 
 let isRefreshing = false;
@@ -31,9 +58,10 @@ function forceLogout() {
 
 api.interceptors.request.use((config) => {
   config.baseURL = apiBase();
-  // Login/resolve/handoff/register must not send a leftover (often expired)
-  // Bearer token — JWTAuthentication treats a bad token as 401 even on AllowAny.
-  if (!isAuthRequest(config.url)) {
+  if (isOnboardingRequest(config.url)) {
+    const token = getOnboardingToken();
+    if (token) config.headers.Authorization = `Bearer ${token}`;
+  } else if (!isAuthRequest(config.url)) {
     const token = useAuth.getState().access;
     if (token) config.headers.Authorization = `Bearer ${token}`;
   }

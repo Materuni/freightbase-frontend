@@ -33,12 +33,15 @@ function HandoffExchange() {
     const code = params.get("code");
     if (!code) { setState("error"); setMessage("Missing sign-in code."); return; }
 
+    const next = params.get("next");
+    const destination = next && next.startsWith("/") ? next : "/dashboard";
+
     api.post("/api/v1/auth/handoff/", { code })
       .then(({ data }) => {
         setSession({ access: data.access, refresh: data.refresh, email: data.email,
           tenantName: data.tenant?.name, role: data.role });
         setPermissions({ role: data.role ?? null, archetype: data.archetype ?? null });
-        router.replace("/dashboard");
+        router.replace(destination);
       })
       .catch((e) => {
         setState("error");

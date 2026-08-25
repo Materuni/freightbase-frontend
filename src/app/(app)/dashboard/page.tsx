@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
 import { Card, Badge, PageLoader } from "@/components/primitives";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
+import { DashboardOnboardingPrompts } from "@/components/DashboardOnboardingPrompts";
 import { MultiAreaChart } from "@/components/charts";
 import { IconArrowRight, IconGrid } from "@/components/icons";
 
@@ -41,6 +42,8 @@ export default function Home() {
       <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">
         <span className="text-brand-500"><IconGrid /></span> {greeting(displayName)}
       </h1>
+
+      <DashboardOnboardingPrompts />
 
       {canSeeBalances && <BranchBalancesCard />}
 

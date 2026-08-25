@@ -39,11 +39,22 @@ export function workspaceUrl(sub: string): string {
   return `${SCHEME}://${sub}.${BASE}${APP_SUFFIX}`;
 }
 
+/** Cross-origin handoff URL — minted after apex login or a subdomain rename. */
+export function workspaceHandoffUrl(sub: string, code: string, next = "/dashboard"): string {
+  const params = new URLSearchParams({ code, next });
+  return `${workspaceUrl(sub)}/handoff?${params.toString()}`;
+}
+
 /** Full URL of a tenant's workspace app, given the domain the backend stores.
  * The backend's Domain rows are API hosts (e.g. "acme.api.shehena.kezmak.co.tz",
  * or "acme.localhost" in dev) — only the first label carries the tenant. */
 export function workspaceUrlFromDomain(domain: string): string {
   return workspaceUrl(domain.split(".")[0]);
+}
+
+/** API base for the apex (public schema) — registration, resolve, workspace-host. */
+export function apexApiBase(): string {
+  return `${SCHEME}://${API_BASE}${API_SUFFIX}`;
 }
 
 /** The apex marketing/sign-up site, linkable from any tenant subdomain. */
