@@ -42,6 +42,16 @@ export interface LoanApproveAt {
   management: boolean;
 }
 
+export interface LoanPayment {
+  id: string;
+  loan: string;
+  amount: string;
+  payment_date: string;
+  description: string;
+  status: string;
+  created_at: string;
+}
+
 export interface Loan {
   id: string;
   employee: string;

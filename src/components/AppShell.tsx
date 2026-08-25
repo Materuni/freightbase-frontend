@@ -5,14 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth, useAuthHydrated } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
 import { api } from "@/lib/api";
-import { workspaceUrlFromDomain, apexUrl } from "@/lib/tenant";
 import { toggleTheme } from "@/lib/theme";
 import { PLATFORM_NAME } from "@/lib/brand";
-import { Avatar } from "@/components/primitives";
 import { RouteProgress } from "@/components/RouteProgress";
 import {
   IconGrid, IconUsers, IconTruck, IconFile, IconInvoice, IconFuel,
-  IconSearch, IconBell, IconSun, IconMoon, IconChevronDown, IconCheck, IconCard, IconShield, IconCash, IconMail, IconReport, IconBuilding, IconLayers,
+  IconSearch, IconBell, IconSun, IconMoon, IconChevronDown, IconCard, IconShield, IconCash, IconMail, IconReport, IconBuilding, IconLayers,
 } from "@/components/icons";
 
 type Perm = ReturnType<typeof usePermissions.getState>;
@@ -97,6 +95,13 @@ const NAV: NavEntry[] = [
   ] },
   { href: "/reports", label: "Reports", Icon: IconReport },
 ];
+const NAV_ACCOUNT: NavEntry[] = [
+  { label: "My Account", Icon: IconUsers, subItems: [
+    { href: "/account", label: "Profile" },
+    { href: "/account/salaries", label: "Salaries" },
+    { href: "/account/loans", label: "Loans" },
+  ] },
+];
 const NAV_TEAM: NavEntry[] = [
   { label: "User Management", Icon: IconUsers, require: (p) => p.isOwnerOrHOD, subItems: [
     { href: "/team", label: "Users" },
@@ -132,9 +137,12 @@ const ROUTE_KEYWORDS: Record<string, string> = {
   billing: "/billing", plan: "/billing", subscription: "/billing", upgrade: "/billing",
   settings: "/settings", "cash settings": "/settings",
   category: "/settings", categories: "/settings",
+  account: "/account", profile: "/account", "my account": "/account",
+  "my salaries": "/account/salaries", "my loans": "/account/loans",
+  "guarantor loans": "/account/loans?tab=guarantor", "request a loan": "/account/loans/new",
+  "my advances": "/account/salaries?tab=advances",
 };
 
-interface Workspace { tenant_id: string; tenant_name: string; domain: string; role: string; code: string; is_current: boolean; }
 interface Notif { id: string; title: string; body: string; level: string; link: string; read_at: string | null; created_at: string; }
 
 function timeAgo(iso: string) {
@@ -247,8 +255,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null);
-  const [wsLoading, setWsLoading] = useState(false);
   const [notifs, setNotifs] = useState<Notif[] | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -296,15 +302,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     document.title = tenantName ? `${tenantName} · ${PLATFORM_NAME}` : PLATFORM_NAME;
   }, [tenantName]);
 
-  useEffect(() => {
-    if (!userMenuOpen || workspaces !== null) return;
-    setWsLoading(true);
-    api.get("/api/v1/auth/workspaces/")
-      .then((r) => setWorkspaces(r.data.workspaces))
-      .catch(() => setWorkspaces([]))
-      .finally(() => setWsLoading(false));
-  }, [userMenuOpen, workspaces]);
-
   const loadNotifs = () => {
     api.get("/api/v1/notifications/")
       .then((r) => { setNotifs(r.data.results); setUnreadCount(r.data.unread_count); })
@@ -347,11 +344,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (hit) { router.push(hit[1]); setQuery(""); }
   }
 
-  function switchTo(w: Workspace) {
-    if (w.is_current) { setUserMenuOpen(false); return; }
-    window.location.href = `${workspaceUrlFromDomain(w.domain)}/handoff?code=${encodeURIComponent(w.code)}`;
-  }
-
   return (
     <div className="flex h-screen bg-ink-50">
       {sidebarOpen && <div className="fixed inset-0 z-30 bg-ink-950/40 lg:hidden" onClick={() => setSidebarOpen(false)} />}
@@ -379,27 +371,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <div>
+            <div className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-ink-400">Personal</div>
+            <div className="space-y-1">
+              <NavList items={NAV_ACCOUNT} perm={perm} path={path} />
+            </div>
+          </div>
+          <div>
             <div className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-ink-400">Organization</div>
             <div className="space-y-1">
               <NavList items={NAV_TEAM} perm={perm} path={path} />
             </div>
           </div>
         </nav>
-
-        <Link
-          href="/account"
-          className="m-4 mt-auto rounded-2xl border border-ink-100 bg-ink-50/70 p-3 transition hover:border-brand-200 hover:bg-brand-50/50"
-        >
-          <div className="flex items-center gap-3">
-            <Avatar name={displayName || email || "?"} size="md" />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold text-ink-900">{displayName || email || "Account"}</div>
-              {email && displayName && displayName !== email && (
-                <div className="truncate text-[11px] text-ink-400">{email}</div>
-              )}
-            </div>
-          </div>
-        </Link>
       </aside>
 
       <div className="flex flex-1 flex-col overflow-hidden">
@@ -477,59 +460,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <IconChevronDown className="hidden h-4 w-4 text-ink-400 sm:block" />
               </button>
               {userMenuOpen && (
-                <div className="absolute right-0 z-20 mt-2 w-72 rounded-2xl border border-ink-100 bg-white p-1.5 shadow-xl">
-                  <div className="px-3 py-2 text-xs text-ink-400">
-                    Signed in as <span className="font-semibold text-ink-700">{displayName ?? email}</span>
-                    {displayName && displayName !== email && (
-                      <span className="block truncate text-[11px] font-normal text-ink-400">{email}</span>
+                <div className="absolute right-0 z-20 mt-2 w-56 rounded-2xl border border-ink-100 bg-white p-1.5 shadow-xl">
+                  <div className="px-3 py-2">
+                    <div className="truncate text-sm font-semibold text-ink-900">{displayName ?? email}</div>
+                    {email && displayName && displayName !== email && (
+                      <div className="truncate text-xs text-ink-400">{email}</div>
+                    )}
+                    {tenantName && (
+                      <div className="mt-1 truncate text-xs text-ink-500">{tenantName}</div>
                     )}
                   </div>
-
-                  <Link href="/account" onClick={() => setUserMenuOpen(false)}
-                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
-                    My account
-                  </Link>
-                  <Link href="/account/salaries" onClick={() => setUserMenuOpen(false)}
-                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
-                    My salaries
-                  </Link>
-                  <Link href="/account/loans" onClick={() => setUserMenuOpen(false)}
-                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
-                    My loans
-                  </Link>
-                  <Link href="/account/guarantor-loans" onClick={() => setUserMenuOpen(false)}
-                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
-                    Guarantor loans
-                  </Link>
-                  <Link href="/account/advances" onClick={() => setUserMenuOpen(false)}
-                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
-                    My advances
-                  </Link>
-                  <div className="my-1 h-px bg-ink-100" />
-
-                  <div className="px-3 pb-1.5 pt-2 text-[11px] font-bold uppercase tracking-wider text-ink-400">Your workspaces</div>
-                  {wsLoading && <div className="px-3 py-2 text-sm text-ink-400">Loading…</div>}
-                  {workspaces?.map((w) => (
-                    <button key={w.tenant_id} onClick={() => switchTo(w)}
-                      className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition ${
-                        w.is_current ? "bg-brand-50 text-brand-700" : "text-ink-700 hover:bg-ink-50"}`}>
-                      <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-ink-100 text-[10px] font-bold text-ink-600">
-                        {w.tenant_name.slice(0, 2).toUpperCase()}
-                      </div>
-                      <span className="flex-1 truncate">
-                        <span className="block truncate font-medium">{w.tenant_name}</span>
-                        <span className="block text-[11px] capitalize text-ink-400">{w.role}</span>
-                      </span>
-                      {w.is_current && <IconCheck className="h-4 w-4 shrink-0 text-brand-600" />}
-                    </button>
-                  ))}
-                  {workspaces && workspaces.length === 0 && !wsLoading && (
-                    <div className="px-3 py-2 text-sm text-ink-400">No other workspaces.</div>
-                  )}
-
-                  <a href={`${apexUrl()}/register`} className="mt-1 block rounded-xl px-3 py-2 text-sm font-medium text-brand-600 hover:bg-brand-50">
-                    + Create new workspace
-                  </a>
                   <div className="my-1 h-px bg-ink-100" />
                   <button onClick={() => { logout(); usePermissions.getState().clear(); router.replace("/login"); }}
                     className="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50">

@@ -13,19 +13,6 @@ function TripSnapshotCard({ title, children }: { title: string; children: ReactN
   );
 }
 
-function signedMoney(n: number | string, currency: string) {
-  const val = Number(n || 0);
-  if (val > 0) return `+ ${money(val, currency)}`;
-  if (val < 0) return `- ${money(Math.abs(val), currency)}`;
-  return money(0, currency);
-}
-
-function profitHint(profit: number) {
-  if (profit > 0) return "Under budget";
-  if (profit < 0) return "Over budget";
-  return "On budget";
-}
-
 function marginHint(margin: number) {
   if (margin >= 20) return "Healthy margin";
   if (margin > 0) return "Positive margin";
@@ -34,7 +21,17 @@ function marginHint(margin: number) {
 }
 
 function actualSpend(summary: TripFinancialSummary) {
+  if (summary.actual_spend != null && summary.actual_spend !== "") {
+    return Number(summary.actual_spend);
+  }
   return Number(summary.expenses_paid) + Number(summary.fuel_cost);
+}
+
+function varianceValue(summary: TripFinancialSummary) {
+  if (summary.variance != null && summary.variance !== "") {
+    return Number(summary.variance);
+  }
+  return Number(summary.total_billable) - actualSpend(summary);
 }
 
 export function TripProfitSnapshot({
@@ -47,15 +44,16 @@ export function TripProfitSnapshot({
   if (!loading && !summary) return null;
 
   const currency = summary?.currency ?? "TZS";
-  const profit = summary ? Number(summary.estimated_profit) : 0;
   const margin = summary?.margin_percent ?? 0;
   const spend = summary ? actualSpend(summary) : 0;
+  const variance = summary ? varianceValue(summary) : 0;
+  const missingFx = summary?.missing_fx_currencies ?? [];
 
   return (
     <TripSnapshotCard title="Trip profit snapshot">
-      {summary?.multi_currency_note && (
+      {missingFx.length > 0 && (
         <div className="mb-4 rounded-lg border border-warning-200 bg-warning-50 px-4 py-3 text-xs text-warning-700">
-          {summary.multi_currency_note}
+          Add exchange rates for {missingFx.join(", ")} to include those expenses in spend totals.
         </div>
       )}
 
@@ -67,16 +65,16 @@ export function TripProfitSnapshot({
           loading={loading}
         />
         <TripMetricTile
-          label={`Actual spend (${currency})`}
+          label="Actual spend"
           value={summary ? money(spend, currency) : "—"}
           hint="Paid transportation expenses"
           loading={loading}
         />
         <TripMetricTile
-          label="Profit"
-          value={summary ? signedMoney(profit, currency) : "—"}
-          hint={summary ? profitHint(profit) : undefined}
-          tone={profit >= 0 ? "success" : "error"}
+          label="Variance"
+          value={summary ? money(variance, currency) : "—"}
+          hint="Quotation minus paid spend"
+          tone={variance >= 0 ? "success" : "error"}
           loading={loading}
         />
         <TripMetricTile
@@ -87,11 +85,6 @@ export function TripProfitSnapshot({
           loading={loading}
         />
       </TripMetricGrid>
-
-      <p className="mt-4 text-xs text-ink-500">
-        Actual spend includes paid cash requests and issued fuel orders, converted to trip currency using the trip&apos;s FX rates.
-        Add exchange rates (e.g. TZS per 1 USD) so fuel and other expenses in other currencies are converted correctly.
-      </p>
     </TripSnapshotCard>
   );
 }

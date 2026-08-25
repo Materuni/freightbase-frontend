@@ -138,7 +138,17 @@ function OtherCurrencyBlock({
 }
 
 function actualSpend(summary: TripFinancialSummary) {
+  if (summary.actual_spend != null && summary.actual_spend !== "") {
+    return Number(summary.actual_spend);
+  }
   return Number(summary.expenses_paid) + Number(summary.fuel_cost);
+}
+
+function varianceValue(summary: TripFinancialSummary) {
+  if (summary.variance != null && summary.variance !== "") {
+    return Number(summary.variance);
+  }
+  return Number(summary.total_billable) - actualSpend(summary);
 }
 
 export function TripProfitSnapshot({
@@ -155,7 +165,7 @@ export function TripProfitSnapshot({
 
   const spend = summary ? actualSpend(summary) : 0;
   const quoted = summary ? parseNumericValue(summary.total_billable) : NaN;
-  const variance = summary ? quoted - spend : NaN;
+  const variance = summary ? varianceValue(summary) : NaN;
   const margin = summary?.margin_percent ?? 0;
 
   const quotedConverted = summary
@@ -168,15 +178,17 @@ export function TripProfitSnapshot({
     ? convertAmountToView(variance, tripCurrency, viewCurrency, tripCurrency, effectiveFxRates)
     : NaN;
 
+  const missingFx = summary?.missing_fx_currencies ?? [];
+
   return (
     <TripDetailSection
       title="Trip profit snapshot"
       subtitle="Quoted amount vs paid transportation spend"
       icon={<IconTrend className="h-5 w-5" />}
     >
-      {summary?.multi_currency_note && (
+      {missingFx.length > 0 && (
         <div className="mb-4 rounded-lg border border-warning-200 bg-warning-50 px-4 py-3 text-xs text-warning-700">
-          {summary.multi_currency_note}
+          Add exchange rates for {missingFx.join(", ")} to include those expenses in spend totals.
         </div>
       )}
       <TripMetricGrid>
