@@ -7,7 +7,8 @@ import { usePermissions } from "@/lib/permissions";
 import { api } from "@/lib/api";
 import { toggleTheme } from "@/lib/theme";
 import { PLATFORM_NAME } from "@/lib/brand";
-import { ingestSchemaStatus, useWorkspaceReady, useWorkspaceStatus, useWorkspaceStatusPoll, clearWaitingForSchema } from "@/lib/workspaceStatus";
+import { ingestSchemaStatus, useWorkspaceReady, useWorkspaceStatus, useWorkspaceStatusPoll, clearWaitingForSchema, takePendingHandoff } from "@/lib/workspaceStatus";
+import { workspaceHandoffUrl } from "@/lib/tenant";
 import { RouteProgress } from "@/components/RouteProgress";
 import {
   IconGrid, IconUsers, IconTruck, IconFile, IconInvoice, IconFuel,
@@ -251,7 +252,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { access, email, displayName, tenantName, logout, setSession } = useAuth();
   const perm = usePermissions();
-  const [ready, setReady] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -263,13 +263,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const hydrated = useAuthHydrated();
   const workspaceReady = useWorkspaceReady();
+  const schemaStatus = useWorkspaceStatus((s) => s.schemaStatus);
+  const ready = hydrated && Boolean(access);
   useWorkspaceStatusPoll();
 
   useEffect(() => {
     if (!hydrated) return;
-    if (!access) { router.replace("/login"); return; }
-    setReady(true);
+    if (!access) router.replace("/login");
   }, [hydrated, access, router]);
+
+  useEffect(() => {
+    if (schemaStatus !== "ready") return;
+    const pending = takePendingHandoff();
+    if (!pending) return;
+    window.location.href = workspaceHandoffUrl(pending.subdomain, pending.code, pending.next, { setup: true });
+  }, [schemaStatus]);
 
   useEffect(() => {
     if (!access) return;
@@ -342,7 +350,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     loadNotifs();
   }
 
-  if (!hydrated || !ready) return <div className="grid h-screen place-items-center text-ink-400">Loading…</div>;
+  if (!hydrated || !access) return <div className="grid h-screen place-items-center text-ink-400">Loading…</div>;
 
   function quickSearch(e: React.FormEvent) {
     e.preventDefault();

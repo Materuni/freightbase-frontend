@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import { BASE_DOMAIN, workspaceHandoffUrl } from "@/lib/tenant";
 import { usePermissions } from "@/lib/permissions";
 import { useAuth } from "@/lib/auth";
-import { useWorkspaceStatus, type WorkspaceStatusPayload, markWaitingForSchema } from "@/lib/workspaceStatus";
+import { useWorkspaceStatus, type WorkspaceStatusPayload, markWaitingForSchema, stashPendingHandoff } from "@/lib/workspaceStatus";
 import { Button, Field, Select } from "@/components/primitives";
 import { Modal, ModalActions } from "@/components/Modal";
 import { IconCheck } from "@/components/icons";
@@ -131,8 +131,12 @@ export function DashboardOnboardingPrompts() {
       markWaitingForSchema();
       if (data.subdomain_changed && data.handoff_code && data.subdomain) {
         const path = `${window.location.pathname}${window.location.search}`;
-        window.location.href = workspaceHandoffUrl(data.subdomain, data.handoff_code, path || "/dashboard", { setup: true });
-        return;
+        const next = path || "/dashboard";
+        if (data.schema_status === "ready") {
+          window.location.href = workspaceHandoffUrl(data.subdomain, data.handoff_code, next, { setup: true });
+          return;
+        }
+        stashPendingHandoff({ subdomain: data.subdomain, code: data.handoff_code, next });
       }
       setPayload(data as WorkspaceStatusPayload);
       setDismissedSetup(true);

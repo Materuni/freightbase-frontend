@@ -9,6 +9,7 @@ export type SchemaStatus = "pending" | "ready" | "failed";
 
 export const SETUP_LOADER_LABEL = "Setting up your workspace…";
 const WAITING_KEY = "shehena.waiting-schema";
+const HANDOFF_KEY = "shehena.pending-handoff";
 
 export type WorkspaceStatusPayload = {
   schema_status: SchemaStatus;
@@ -52,9 +53,40 @@ export function markWaitingForSchema() {
 
 export function clearWaitingForSchema() {
   if (typeof window !== "undefined") {
-    try { sessionStorage.removeItem(WAITING_KEY); } catch { /* ignore */ }
+    try {
+      sessionStorage.removeItem(WAITING_KEY);
+      sessionStorage.removeItem(HANDOFF_KEY);
+    } catch { /* ignore */ }
   }
   useWorkspaceStatus.setState({ waitingForSchema: false });
+}
+
+export type PendingHandoff = { subdomain: string; code: string; next: string };
+
+export function stashPendingHandoff(handoff: PendingHandoff) {
+  if (typeof window === "undefined") return;
+  try { sessionStorage.setItem(HANDOFF_KEY, JSON.stringify(handoff)); } catch { /* ignore */ }
+}
+
+export function peekPendingHandoff(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return Boolean(sessionStorage.getItem(HANDOFF_KEY));
+  } catch {
+    return false;
+  }
+}
+
+export function takePendingHandoff(): PendingHandoff | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(HANDOFF_KEY);
+    if (!raw) return null;
+    sessionStorage.removeItem(HANDOFF_KEY);
+    return JSON.parse(raw) as PendingHandoff;
+  } catch {
+    return null;
+  }
 }
 
 export const useWorkspaceStatus = create<WorkspaceStatusState>((set) => ({
@@ -67,9 +99,9 @@ export const useWorkspaceStatus = create<WorkspaceStatusState>((set) => ({
     const waitingForSchema =
       payload.schema_status === "pending"
         ? (state.waitingForSchema || readWaitingFlag())
-        : false;
+        : peekPendingHandoff();
     if (payload.schema_status === "ready" || payload.schema_status === "failed") {
-      if (typeof window !== "undefined") {
+      if (!peekPendingHandoff() && typeof window !== "undefined") {
         try { sessionStorage.removeItem(WAITING_KEY); } catch { /* ignore */ }
       }
     }
@@ -100,7 +132,9 @@ export const useWorkspaceStatus = create<WorkspaceStatusState>((set) => ({
 export function ingestSchemaStatus(status: unknown) {
   if (isSchemaStatus(status)) {
     useWorkspaceStatus.getState().setSchemaStatus(status);
-    if (status === "ready" || status === "failed") clearWaitingForSchema();
+    if (status === "ready" || status === "failed") {
+      if (!peekPendingHandoff()) clearWaitingForSchema();
+    }
   }
 }
 
