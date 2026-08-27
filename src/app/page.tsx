@@ -73,7 +73,7 @@ export default function Home() {
   if (redirecting) return null;
 
   return (
-    <div className="bg-white text-ink-800">
+    <div className="min-h-screen bg-white text-ink-800">
       {/* ── Nav ─────────────────────────────────────────── */}
       <header className="sticky top-0 z-40 border-b border-ink-100 bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center gap-8 px-6 py-4">
