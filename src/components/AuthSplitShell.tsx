@@ -55,12 +55,12 @@ export function AuthSplitShell({
       {/* ── Branded panel ── */}
       <div className="relative hidden isolate overflow-hidden bg-ink-950 lg:block">
         <Image
-          src="/img/hero-port.webp"
+          src="/img/cta-ship.webp"
           alt=""
           aria-hidden
           fill
           sizes="50vw"
-          className="absolute inset-0 -z-20 object-cover"
+          className="absolute inset-0 -z-20 object-cover object-[32%_center]"
         />
         <div className="photo-scrim-even absolute inset-0 -z-10" aria-hidden />
         <div className="grain absolute inset-0 -z-10" aria-hidden />

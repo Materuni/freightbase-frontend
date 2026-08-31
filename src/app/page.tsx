@@ -544,22 +544,55 @@ export default function Home() {
       </section>
 
       {/* ══ 14 · Security ════════════════════════════════════ */}
-      <section className="relative overflow-hidden bg-deep-800 py-24">
-        <div className="dot-grid-dark absolute inset-0 opacity-40" aria-hidden />
-        <div className="relative mx-auto max-w-6xl px-6">
-          <SectionHead
-            onDark
-            title="Your business stays your business."
-            sub="Your operational and financial records are yours, and they stay inside your own environment."
+      <section className="bg-white px-5 py-24 sm:px-6">
+        <div className="relative isolate mx-auto min-h-[650px] max-w-7xl overflow-hidden rounded-[2.5rem] bg-ink-950 shadow-[var(--shadow-lift)] lg:min-h-[540px] lg:rounded-[4rem]">
+          <Image
+            src="/img/cta-ship.webp"
+            alt="Container ship at sea"
+            fill
+            sizes="(min-width: 1280px) 1280px, 96vw"
+            className="absolute inset-0 -z-30 object-cover object-[38%_center] grayscale"
           />
-          <div className="mt-14 grid gap-5 sm:grid-cols-2">
-            {SECURITY.map((s) => (
-              <div key={s.title} className="rounded-2xl border border-white/10 bg-white/5 p-7">
-                <IconBadge tone="onDark"><s.Icon className="h-5 w-5" /></IconBadge>
-                <h3 className="mt-6 font-display text-lg font-extrabold text-white">{s.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-ondark/70">{s.desc}</p>
+          <div className="absolute inset-0 -z-20 bg-gradient-to-r from-black/80 via-black/55 to-black/35" aria-hidden />
+          <div className="grain absolute inset-0 -z-10 opacity-30" aria-hidden />
+
+          <div className="grid min-h-[650px] items-center gap-10 px-7 py-10 sm:px-12 lg:min-h-[540px] lg:grid-cols-[1fr_390px] lg:px-16 lg:py-8 xl:px-20">
+            <div className="max-w-2xl text-white">
+              <p className="caps text-[10px] text-accent-400">Security by design</p>
+              <h2 className="mt-5 font-display text-4xl font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
+                Your business stays<br className="hidden sm:block" /> your business.
+              </h2>
+              <p className="mt-6 max-w-xl text-base leading-relaxed text-white/75">
+                Your operational and financial records stay inside your own private company environment.
+              </p>
+
+              <div className="mt-9 inline-flex flex-wrap items-center gap-4 rounded-full bg-black/35 px-5 py-3 text-xs font-semibold backdrop-blur-sm sm:text-sm">
+                <span>Private workspace</span>
+                <span className="relative h-8 w-16 rounded-full bg-white/15" aria-hidden>
+                  <span className="absolute right-1 top-1 h-6 w-6 rounded-full bg-accent-500 shadow-[var(--shadow-cta)]" />
+                </span>
+                <span>Role-based access</span>
               </div>
-            ))}
+            </div>
+
+            <div className="rounded-[2rem] bg-white p-6 text-ink-800 shadow-2xl sm:p-8">
+              <h3 className="text-center font-display text-2xl font-extrabold leading-tight text-ink-900">
+                Protection built into your workspace
+              </h3>
+              <div className="mt-7 space-y-3">
+                {SECURITY.map((s) => (
+                  <div key={s.title} className="flex items-center gap-3 rounded-xl bg-[#f8f3f0] px-4 py-3">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700">
+                      <s.Icon className="h-4 w-4" />
+                    </span>
+                    <span className="text-sm font-semibold text-ink-800">{s.title}</span>
+                  </div>
+                ))}
+              </div>
+              <Link href="/register" className="btn-cta mt-6 inline-flex w-full items-center justify-center rounded-xl px-6 py-3.5 text-sm font-bold">
+                Create your private workspace
+              </Link>
+            </div>
           </div>
         </div>
       </section>
@@ -649,59 +682,102 @@ export default function Home() {
       </section>
 
       {/* ══ 19 · Final CTA ═══════════════════════════════════ */}
-      <section className="relative isolate overflow-hidden bg-ink-950 py-32 text-center">
-        <Image
-          src="/img/cta-ship.webp"
-          alt="Loaded container vessel standing off the coast"
-          fill
-          sizes="100vw"
-          className="absolute inset-0 -z-20 object-cover"
-        />
-        <div className="photo-scrim-even absolute inset-0 -z-10" aria-hidden />
-        <div className="grain absolute inset-0 -z-10" aria-hidden />
-        <div className="relative mx-auto max-w-2xl px-6">
-          <h2 className="display-poster text-4xl text-white sm:text-6xl">
+      <section className="relative isolate overflow-hidden bg-[#f8f3f0] px-6 pb-24 pt-28 text-center sm:pb-28 sm:pt-36">
+        <svg
+          viewBox="0 0 1440 520"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 -z-10 h-full w-full"
+          aria-hidden
+        >
+          <path d="M160 390 C 390 470, 575 390, 680 250 S 920 15, 1265 74" fill="none" stroke="#d5d8d8" strokeWidth="3" />
+          <circle cx="160" cy="390" r="14" fill="#f8f3f0" stroke="#d5d8d8" strokeWidth="3" />
+          <circle cx="1265" cy="74" r="14" fill="#f8f3f0" stroke="#d5d8d8" strokeWidth="3" />
+          <path d="M1040 38 L1070 36 L1087 51 L1070 67 L1040 64 Z" fill="#f8f3f0" stroke="#d5d8d8" strokeWidth="3" strokeLinejoin="round" />
+        </svg>
+
+        <div className="relative mx-auto max-w-4xl">
+          <h2 className="display-poster text-4xl text-[#12272d] sm:text-6xl lg:text-7xl">
             Tomorrow&rsquo;s operation can run differently.
           </h2>
-          <p className="mt-5 text-lg text-ondark/80">
+          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-[#5f7075] sm:text-lg">
             Give your team one place to see what&rsquo;s moving, what&rsquo;s waiting and what&rsquo;s owed.
           </p>
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link href="/register" className="btn-cta inline-flex w-full items-center justify-center rounded-xl px-8 py-3.5 text-base font-bold sm:w-auto">
               Start free
             </Link>
-            <Link href="/login" className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-8 py-3.5 text-base font-semibold text-white hover:bg-white/10 sm:w-auto">
+            <Link href="/login" className="inline-flex w-full items-center justify-center rounded-xl border border-[#84969b] bg-transparent px-8 py-3.5 text-base font-semibold text-[#12272d] hover:bg-white/70 sm:w-auto">
               Sign in
             </Link>
           </div>
-          <p className="mt-5 text-sm text-ondark/70">No credit card required</p>
+          <p className="mt-5 text-sm text-[#65767b]">No credit card required</p>
         </div>
       </section>
 
       {/* ══ Footer ═══════════════════════════════════════════ */}
-      <footer className="border-t border-ink-200 bg-white py-14">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
-            <div className="max-w-xs">
-              <Logo className="h-7" />
-              <p className="mt-4 text-sm leading-relaxed text-ink-500">
-                Everything behind every shipment. The operating system for logistics companies.
+      <div className="bg-[#f8f3f0] px-4 sm:px-6">
+        <footer id="footer" className="relative mx-auto min-h-[620px] max-w-[1400px] overflow-hidden rounded-t-[2.75rem] bg-[#0a1a1f] px-7 pb-72 pt-16 text-white sm:rounded-t-[4.5rem] sm:px-14 sm:pb-80 sm:pt-20 lg:px-20">
+          <div className="relative z-20 grid gap-12 sm:grid-cols-2 lg:grid-cols-[1.35fr_0.8fr_0.8fr_1fr] lg:gap-14">
+            <div className="max-w-sm">
+              <Logo reverse className="h-8" />
+              <p className="mt-5 text-sm leading-relaxed text-ondark/70">
+                Everything behind every shipment. One operating system for clearing, forwarding and transport companies.
+              </p>
+              <p className="mt-10 text-xs text-ondark/50">
+                &copy; {new Date().getFullYear()} {PLATFORM_NAME}. All rights reserved.
               </p>
             </div>
-            <nav className="flex flex-wrap gap-x-10 gap-y-3 text-sm font-medium text-ink-600">
-              <a href="#product" className="hover:text-brand-600">Product</a>
-              <a href="#workflow" className="hover:text-brand-600">How it works</a>
-              <a href="#solutions" className="hover:text-brand-600">Solutions</a>
-              <a href="#pricing" className="hover:text-brand-600">Pricing</a>
-              <a href="#faq" className="hover:text-brand-600">FAQ</a>
-              <Link href="/login" className="hover:text-brand-600">Sign in</Link>
+
+            <nav aria-label="Platform" className="text-sm">
+              <h3 className="font-display text-lg font-bold text-white">Platform</h3>
+              <div className="mt-5 flex flex-col gap-3.5 text-ondark/65">
+                <a href="#product" className="hover:text-accent-400">Product</a>
+                <a href="#workflow" className="hover:text-accent-400">How it works</a>
+                <a href="#pricing" className="hover:text-accent-400">Pricing</a>
+                <a href="#faq" className="hover:text-accent-400">FAQ</a>
+              </div>
             </nav>
+
+            <nav aria-label="Solutions" className="text-sm">
+              <h3 className="font-display text-lg font-bold text-white">Solutions</h3>
+              <div className="mt-5 flex flex-col gap-3.5 text-ondark/65">
+                <a href="#solutions" className="hover:text-accent-400">Clearing</a>
+                <a href="#solutions" className="hover:text-accent-400">Transport</a>
+                <a href="#solutions" className="hover:text-accent-400">Freight forwarding</a>
+                <a href="#solutions" className="hover:text-accent-400">Transit cargo</a>
+              </div>
+            </nav>
+
+            <div>
+              <h3 className="font-display text-lg font-bold text-white">Your workspace</h3>
+              <p className="mt-5 text-sm leading-relaxed text-ondark/65">
+                Start a private workspace for your logistics operation or return to your team.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link href="/register" className="rounded-xl bg-accent-500 px-5 py-3 text-sm font-bold text-[#12272d] hover:bg-accent-600">
+                  Start free
+                </Link>
+                <Link href="/login" className="rounded-xl border border-white/20 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10">
+                  Sign in
+                </Link>
+              </div>
+            </div>
           </div>
-          <p className="mt-10 border-t border-ink-100 pt-6 text-sm text-ink-400">
-            &copy; {new Date().getFullYear()} {PLATFORM_NAME}. Run the operation. See the business.
-          </p>
-        </div>
-      </footer>
+
+          {/* A monochrome container wall anchors the footer, echoing the
+              reference without introducing unsupported newsletter/social UI. */}
+          <div className="absolute inset-x-0 bottom-0 z-0 h-72 sm:h-80" aria-hidden>
+            <Image
+              src="/img/texture-containers.webp"
+              alt=""
+              fill
+              sizes="(min-width: 1400px) 1400px, 100vw"
+              className="object-cover object-top grayscale brightness-[0.22] contrast-125"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#0a1a1f] via-[#0a1a1f]/35 to-transparent" />
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }
