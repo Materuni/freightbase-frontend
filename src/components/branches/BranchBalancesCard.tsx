@@ -6,11 +6,11 @@ import { Card } from "@/components/primitives";
 import { type BranchBalanceRow } from "@/components/branches/types";
 
 const ACCENTS = [
-  { bar: "border-l-emerald-500 bg-emerald-50/50", name: "text-emerald-700" },
-  { bar: "border-l-brand-500 bg-brand-50/50", name: "text-brand-700" },
-  { bar: "border-l-navy-500 bg-indigo-50/50", name: "text-navy-700" },
-  { bar: "border-l-accent-500 bg-accent-50/40", name: "text-accent-700" },
-  { bar: "border-l-amber-500 bg-amber-50/50", name: "text-amber-800" },
+  { bar: "border-l-brand-600 bg-brand-50/60", name: "text-brand-700" },
+  { bar: "border-l-accent-500 bg-accent-50/50", name: "text-accent-700" },
+  { bar: "border-l-brand-400 bg-brand-50/30", name: "text-brand-600" },
+  { bar: "border-l-navy-700 bg-ink-100/70", name: "text-brand-800" },
+  { bar: "border-l-ink-400 bg-ink-100/50", name: "text-ink-700" },
 ];
 
 function formatAmount(v: string | number | undefined, code: string) {

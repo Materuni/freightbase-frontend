@@ -209,7 +209,7 @@ export function DateRangeSelector({
                   onClick={() => handlePreset(item.value)}
                   className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                     preset === item.value
-                      ? "bg-brand-600 text-white"
+                      ? "bg-deep-600 text-white"
                       : "bg-ink-100 text-ink-700 hover:bg-ink-200"
                   }`}
                 >

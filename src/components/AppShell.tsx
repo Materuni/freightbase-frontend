@@ -555,7 +555,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </a>
                   <div className="my-1 h-px bg-ink-100" />
                   <button onClick={signOut}
-                    className="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50">
+                    className="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-error-600 hover:bg-error-50">
                     Sign out
                   </button>
                 </div>

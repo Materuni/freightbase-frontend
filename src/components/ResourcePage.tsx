@@ -384,7 +384,7 @@ export function ResourcePage({
                     {showRowActions && <td className="px-5 py-3.5" />}
                 </tr>
               ))}
-              {error && <tr><td colSpan={colSpan} className="px-5 py-10 text-center text-red-500">{error}</td></tr>}
+              {error && <tr><td colSpan={colSpan} className="px-5 py-10 text-center text-error-500">{error}</td></tr>}
               {!loading && !error && items.length === 0 && (
                 <tr><td colSpan={colSpan} className="px-5 py-10 text-center text-ink-400">
                   {filtersActive ? "Nothing matches your search/filters."
@@ -434,7 +434,7 @@ export function ResourcePage({
           {formFields.map((f) => (
             <FormInput key={f.name} field={f} value={form[f.name] ?? ""} onChange={(v) => setForm((s) => ({ ...s, [f.name]: v }))} />
           ))}
-          {formError && <p className="text-sm text-red-600">{formError}</p>}
+          {formError && <p className="text-sm text-error-600">{formError}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="ghost" onClick={closeForm}>Cancel</Button>
             <Button type="submit" loading={saving}>{editRow ? "Save" : "Create"}</Button>
@@ -449,7 +449,7 @@ export function ResourcePage({
             {rowAction.fields.map((f) => (
               <FormInput key={f.name} field={f} value={actionForm[f.name] ?? ""} onChange={(v) => setActionForm((s) => ({ ...s, [f.name]: v }))} />
             ))}
-            {actionError && <p className="text-sm text-red-600">{actionError}</p>}
+            {actionError && <p className="text-sm text-error-600">{actionError}</p>}
             <div className="flex justify-end gap-3 pt-2">
               <Button type="button" variant="ghost" onClick={() => setActionRow(null)}>Cancel</Button>
               <Button type="submit" loading={actionSaving}>Confirm</Button>

@@ -89,7 +89,7 @@ function ClearanceFileDetailContent({
       </div>
 
       {wf.err && (
-        <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{wf.err}</p>
+        <p className="rounded-xl border border-error-100 bg-error-50 px-4 py-3 text-sm text-error-700">{wf.err}</p>
       )}
 
       <ClearanceFileDetailSections

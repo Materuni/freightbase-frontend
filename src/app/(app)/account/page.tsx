@@ -116,8 +116,8 @@ export default function MyAccountPage() {
               hint="Email is your sign-in identifier and can't be changed here." />
             <Field label="Phone" type="tel" value={profileForm.phone}
               onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })} />
-            {profileErr && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{profileErr}</p>}
-            {profileMsg && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{profileMsg}</p>}
+            {profileErr && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{profileErr}</p>}
+            {profileMsg && <p className="rounded-lg bg-success-50 px-3 py-2 text-sm text-success-700">{profileMsg}</p>}
             <div className="flex justify-end">
               <Button type="submit" loading={profileBusy} loadingLabel="Saving…">Save profile</Button>
             </div>
@@ -178,8 +178,8 @@ export default function MyAccountPage() {
               <Field label="Confirm new password" type="password" value={passwordForm.new_password_confirm}
                 onChange={(e) => setPasswordForm({ ...passwordForm, new_password_confirm: e.target.value })} required minLength={8} autoComplete="new-password" />
             </div>
-            {passwordErr && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{passwordErr}</p>}
-            {passwordMsg && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{passwordMsg}</p>}
+            {passwordErr && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{passwordErr}</p>}
+            {passwordMsg && <p className="rounded-lg bg-success-50 px-3 py-2 text-sm text-success-700">{passwordMsg}</p>}
             <div className="flex justify-end">
               <Button type="submit" loading={passwordBusy} loadingLabel="Updating…">Change password</Button>
             </div>

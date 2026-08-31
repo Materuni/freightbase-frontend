@@ -34,7 +34,7 @@ export default function CreateLoanPage() {
         <h1 className="text-2xl font-bold">Request a loan</h1>
         <p className="text-sm text-ink-500">Name a guarantor from the team. They must approve before HOD, accountant, and management.</p>
       </div>
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
       <Card className="space-y-3 p-6">
         <EmployeeSelect label="Guarantor" value={form.guarantor} onChange={(guarantor) => setForm({ ...form, guarantor })} />
         <Field label="Amount" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />

@@ -1,24 +1,26 @@
 "use client";
 import Link from "next/link";
-import { PhotoCard } from "@/components/PhotoCard";
+import Image from "next/image";
 import { PLATFORM_NAME } from "@/lib/brand";
-
-const TESTIMONIAL = {
-  quote: "We used to find out a truck was idle when the driver called in. Now it's on the dashboard before he leaves the yard.",
-  name: "Baraka John",
-  role: "Ops Manager, Kilimanjaro Traders",
-  stats: [
-    { v: "6 hrs", l: "saved daily" },
-    { v: "31%", l: "faster collection" },
-    { v: "Same day", l: "onboarding" },
-  ],
-};
+import { IconCheck } from "@/components/icons";
 
 /**
  * Split-screen auth layout: a clean white form panel on the left, and a
- * branded, photographic panel with social proof on the right (hidden on
- * small screens). Both /login and /register use this shell.
+ * branded deep-teal panel on the right (hidden on small screens). Both
+ * /login and /register use this shell.
+ *
+ * The right panel previously carried a stock photo and an unverified customer
+ * testimonial with performance figures. Both were removed per doc §6 and
+ * §31.4. The photograph is back — but as atmosphere behind copy that states
+ * what the product does, not as a frame for a claim nobody can check.
  */
+
+const PROOF_POINTS = [
+  "Clients, clearance files, fleet, trips, fuel, invoices and payments in one workspace",
+  "Your own private environment on your own subdomain",
+  "Roles and departments so operations, clearing, fleet and finance share one system",
+];
+
 export function AuthSplitShell({
   eyebrow, title, subtitle, children, footer,
 }: {
@@ -26,21 +28,21 @@ export function AuthSplitShell({
   children: React.ReactNode; footer?: React.ReactNode;
 }) {
   return (
-    <div className="grid min-h-screen bg-white lg:grid-cols-2">
+    <div className="marketing grid min-h-screen bg-white lg:grid-cols-2">
       {/* ── Form panel ── */}
       <div className="flex flex-col px-6 py-8 sm:px-12 lg:px-16">
-        <Link href="/" className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-ink-800">
+        <Link href="/" className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-brand-600">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
           Back
         </Link>
 
         <div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center py-10">
           <div className="mb-8 flex items-center gap-2.5">
-            <div className="grid h-10 w-10 place-items-center rounded-xl brand-gradient text-lg font-extrabold text-white">S</div>
-            <span className="font-display text-lg font-extrabold tracking-tight text-ink-900">Shehe<span className="text-brand-500">na</span></span>
+            <div className="grid h-10 w-10 place-items-center rounded-xl bg-accent-500 text-lg font-extrabold text-[var(--color-cta-fg)]">S</div>
+            <span className="font-display text-lg font-extrabold tracking-tight text-ink-900">Shehe<span className="text-accent-500">na</span></span>
           </div>
 
-          {eyebrow && <span className="mb-2 text-xs font-bold uppercase tracking-wide text-accent-500">{eyebrow}</span>}
+          {eyebrow && <span className="mb-3 w-fit"><span className="eyebrow">{eyebrow}</span></span>}
           <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">{title}</h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-500">{subtitle}</p>
 
@@ -52,40 +54,42 @@ export function AuthSplitShell({
       </div>
 
       {/* ── Branded panel ── */}
-      <div className="relative hidden lg:block">
-        <PhotoCard seed="freightbase-auth-panel" width={1200} height={1600} overlay="navy" className="h-full w-full" priority>
-          <div className="relative z-10 flex h-full flex-col items-start justify-center gap-8 px-12 py-16">
-            <div className="w-full max-w-lg">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wide text-brand-200 backdrop-blur-sm">
-                Your own subdomain, your own workspace
-              </span>
-              <h2 className="font-display mt-5 text-3xl font-extrabold leading-tight tracking-tight text-white xl:text-4xl">
-                Every clearing file, truck and invoice — tracked the moment it happens.
-              </h2>
-            </div>
-
-            <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-white/10 p-6 backdrop-blur-xl">
-              <p className="text-base leading-relaxed text-white">&ldquo;{TESTIMONIAL.quote}&rdquo;</p>
-              <div className="mt-4 flex items-center gap-3 border-t border-white/10 pt-4">
-                <div className="grid h-10 w-10 place-items-center rounded-full brand-gradient text-sm font-bold text-white">
-                  {TESTIMONIAL.name.split(" ").map((n) => n[0]).join("")}
-                </div>
-                <div>
-                  <div className="text-sm font-bold text-white">{TESTIMONIAL.name}</div>
-                  <div className="text-xs text-ink-300">{TESTIMONIAL.role}</div>
-                </div>
-              </div>
-              <div className="mt-4 flex gap-3">
-                {TESTIMONIAL.stats.map((s) => (
-                  <div key={s.l} className="flex-1 rounded-xl bg-white/10 px-3 py-2.5 text-center">
-                    <div className="font-display text-sm font-extrabold text-white">{s.v}</div>
-                    <div className="text-[10px] text-ink-300">{s.l}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
+      <div className="relative hidden isolate overflow-hidden bg-ink-950 lg:block">
+        <Image
+          src="/img/hero-port.webp"
+          alt=""
+          aria-hidden
+          fill
+          sizes="50vw"
+          className="absolute inset-0 -z-20 object-cover"
+        />
+        <div className="photo-scrim-even absolute inset-0 -z-10" aria-hidden />
+        <div className="grain absolute inset-0 -z-10" aria-hidden />
+        <div className="relative z-10 flex h-full flex-col justify-center gap-10 px-12 py-16">
+          <div className="max-w-lg">
+            <span className="eyebrow eyebrow-on-dark">The operating system for logistics companies</span>
+            <h2 className="mt-6 font-display text-3xl font-extrabold leading-[1.12] tracking-tight text-white xl:text-4xl">
+              Run your logistics company from one system.
+            </h2>
+            <p className="mt-5 text-base leading-relaxed text-ondark/80">
+              Manage clients, clearing files, fleet, trips, fuel, invoices and payments in one
+              connected system built for logistics businesses.
+            </p>
           </div>
-        </PhotoCard>
+
+          <ul className="max-w-lg space-y-4">
+            {PROOF_POINTS.map((p) => (
+              <li key={p} className="flex items-start gap-3 text-sm leading-relaxed text-ondark/80">
+                <IconCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-400" />
+                {p}
+              </li>
+            ))}
+          </ul>
+
+          <p className="max-w-lg font-display text-lg font-extrabold text-accent-400">
+            What&rsquo;s moving. What&rsquo;s waiting. What&rsquo;s owed.
+          </p>
+        </div>
       </div>
     </div>
   );

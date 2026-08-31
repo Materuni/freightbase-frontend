@@ -108,7 +108,7 @@ export default function TeamUsersPage() {
         <Button onClick={() => setInviteOpen(true)}>+ Invite member</Button>
       </div>
 
-      {actionErr && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{actionErr}</p>}
+      {actionErr && <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{actionErr}</p>}
 
       <Card className="overflow-hidden">
       <ListFilterBar
@@ -441,7 +441,7 @@ function InviteModal({ open, onClose, roles, seats, departments, jobCategories, 
           roles={roles} seats={seats} departments={departments} jobCategories={jobCategories}
           onChange={(patch) => setF({ ...f, ...patch })}
         />
-        {err && <p className="text-sm text-red-600">{err}</p>}
+        {err && <p className="text-sm text-error-600">{err}</p>}
         <div className="flex justify-end gap-3 pt-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
           <Button type="submit" loading={busy} loadingLabel="Sending…">Send invite</Button>
@@ -515,7 +515,7 @@ function EditModal({ member, myEmail, activeOwners, roles, seats, departments, j
         {isSoleActiveOwner && (
           <p className="text-xs text-ink-400">This is the only active owner. Promote someone else before changing their role or suspending them.</p>
         )}
-        {err && <p className="text-sm text-red-600">{err}</p>}
+        {err && <p className="text-sm text-error-600">{err}</p>}
         <div className="flex items-center justify-between gap-3 pt-2">
           <Button type="button" variant="ghost" disabled={busy || suspendLocked} onClick={toggleStatus}
             title={isSelf ? "You can't suspend your own account." : isSoleActiveOwner ? "This workspace needs at least one active owner." : undefined}>

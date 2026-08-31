@@ -92,7 +92,7 @@ export function DocumentsPanel({
         <Button type="submit" loading={uploading} loadingLabel="Uploading…">Upload</Button>
       </form>
       )}
-      {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
+      {err && <p className="mt-2 text-sm text-error-600">{err}</p>}
     </Card>
   );
 }

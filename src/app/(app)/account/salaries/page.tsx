@@ -35,7 +35,7 @@ export default function MySalariesPage() {
         <h1 className="mt-2 text-2xl font-bold">My salaries</h1>
         <p className="text-sm text-ink-500">Your payroll history and a live deduction estimate for this month.</p>
       </div>
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
       <Card className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-3">
         <div>
           <div className="text-xs text-ink-400">Estimated deductions</div>

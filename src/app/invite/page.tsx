@@ -131,7 +131,7 @@ function InviteAcceptForm() {
               onChange={(e) => setConfirm(e.target.value)} minLength={8} required />
           </>
         )}
-        {err && <p className="text-sm text-red-600">{err}</p>}
+        {err && <p className="text-sm text-error-600">{err}</p>}
         <Button type="submit" loading={busy} loadingLabel="Joining…" className="w-full">
           {preview.needs_account ? "Create account and join" : "Join workspace"}
         </Button>

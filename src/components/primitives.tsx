@@ -16,14 +16,20 @@ export function Spinner({ className = "" }: { className?: string }) {
 export function Button({
   variant = "primary", className = "", loading = false, loadingLabel, disabled, children, type, ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "ghost" | "subtle" | "danger";
+  variant?: "primary" | "cta" | "secondary" | "ghost" | "subtle" | "danger";
   loading?: boolean;
   /** Shown with the spinner while `loading`. Defaults to Submitting… / Processing…. */
   loadingLabel?: string;
 }) {
-  const base = "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
+  const base = "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25 disabled:cursor-not-allowed disabled:opacity-50";
+  // CTA hierarchy (doc §25A): `cta` is the orange conversion action,
+  // `primary` the deep-teal workhorse, `secondary` the teal outline.
+  // Note `cta` uses dark ink on orange — white on #FF7C46 is 2.55:1 and
+  // fails WCAG AA, while ink-900 on it is 6.1:1.
   const variants = {
-    primary: "bg-brand-600 text-white shadow-sm hover:bg-brand-700",
+    primary: "bg-deep-600 text-white shadow-sm hover:bg-deep-700",
+    cta: "btn-cta font-bold hover:brightness-100",
+    secondary: "border border-brand-600 bg-transparent text-brand-700 hover:bg-brand-50",
     ghost: "border border-ink-200 bg-white text-ink-700 hover:bg-ink-50",
     subtle: "bg-brand-50 text-brand-700 hover:bg-brand-100",
     danger: "bg-error-600 text-white shadow-sm hover:bg-error-700",
@@ -107,8 +113,8 @@ export function RowActionButton({ tone = "brand", className = "", children, ...p
 
 const fieldBase =
   "w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm font-medium text-ink-800 shadow-sm outline-none transition placeholder:font-normal placeholder:text-ink-400 focus:ring-4";
-const fieldOk = "border-ink-200 focus:border-brand-500 focus:ring-brand-500/10";
-const fieldErr = "border-error-400 focus:border-error-500 focus:ring-error-500/10";
+const fieldOk = "border-[var(--color-field-border)] focus:border-brand-600 focus:ring-brand-600/15";
+const fieldErr = "border-error-500 focus:border-error-600 focus:ring-error-500/15";
 
 export function Field({ label, hint, error, className = "", type, id, value, onChange, disabled, required, min, max, placeholder, ...props }:
   InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: string; error?: string }) {

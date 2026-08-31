@@ -102,7 +102,7 @@ export default function ProjectedEomPage() {
           <input className="w-full rounded-lg border border-ink-200 px-3.5 py-2.5 text-sm shadow-sm" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or email" />
         </label>
       </div>
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
       <Card className="grid grid-cols-2 gap-4 p-4 sm:grid-cols-4">
         <div><div className="text-xs text-ink-400">Employees</div><div className="text-lg font-semibold">{selectedRows.length || data?.summary.total_employees || 0}</div></div>
         <div><div className="text-xs text-ink-400">Net ({selectedRows.length ? "selected" : "all"})</div><div className="text-lg font-semibold">{money(selectedNet || data?.summary.total_net_salary, currency)}</div></div>

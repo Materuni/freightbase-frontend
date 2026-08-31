@@ -301,7 +301,7 @@ export function ApiWorkbench({ title, subtitle, resources, icon, insights }: { t
       <div className="mb-6"><h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">{icon && <span className="text-brand-500">{icon}</span>}{title}</h1><p className="mt-1 text-sm text-ink-500">{subtitle}</p></div>
       {insights?.length ? <ApiInsightCards insights={insights} /> : null}
       <div className="mb-6 overflow-x-auto"><div className="inline-flex min-w-full gap-1 rounded-2xl border border-ink-200 bg-white p-1.5 shadow-sm sm:min-w-0">
-        {resources.map((item) => <button key={item.key} type="button" onClick={() => setActive(item.key)} className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition ${active === item.key ? "bg-brand-600 text-white shadow-sm" : "text-ink-500 hover:bg-ink-50 hover:text-ink-800"}`}>{item.label}</button>)}
+        {resources.map((item) => <button key={item.key} type="button" onClick={() => setActive(item.key)} className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition ${active === item.key ? "bg-deep-600 text-white shadow-sm" : "text-ink-500 hover:bg-ink-50 hover:text-ink-800"}`}>{item.label}</button>)}
       </div></div>
       <ResourcePane key={resource.key} resource={resource} />
     </div>

@@ -136,7 +136,7 @@ export default function Letters() {
         />
       </div>
 
-      {actionErr && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{actionErr}</p>}
+      {actionErr && <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{actionErr}</p>}
 
       <Card className="overflow-hidden">
       <ListFilterBar
@@ -215,7 +215,7 @@ export default function Letters() {
                     {l.approval_status === "pending" && (
                       <div className="flex justify-end gap-2">
                         <button onClick={() => act(l, "approve")} className="rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-100">Approve</button>
-                        <button onClick={() => { setRejectRow(l); setRejectReason(""); setActionErr(null); }} className="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100">Reject</button>
+                        <button onClick={() => { setRejectRow(l); setRejectReason(""); setActionErr(null); }} className="rounded-lg bg-error-50 px-3 py-1.5 text-xs font-semibold text-error-600 hover:bg-error-100">Reject</button>
                       </div>
                     )}
                     {l.approval_status === "approved" && (
@@ -255,7 +255,7 @@ export default function Letters() {
             <textarea required rows={5} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })}
               className="w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 shadow-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10" />
           </label>
-          {err && <p className="text-sm text-red-600">{err}</p>}
+          {err && <p className="text-sm text-error-600">{err}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit" loading={saving} loadingLabel="Saving…">Create draft</Button>
@@ -270,7 +270,7 @@ export default function Letters() {
             This returns the letter to draft. The sender can revise and resubmit.
           </p>
           <Field label="Reason" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} required autoFocus />
-          {actionErr && <p className="text-sm text-red-600">{actionErr}</p>}
+          {actionErr && <p className="text-sm text-error-600">{actionErr}</p>}
           <ModalQuestion tone="danger">Reject this letter?</ModalQuestion>
           <ModalActions>
             <Button type="button" variant="ghost" onClick={() => setRejectRow(null)}>Cancel</Button>

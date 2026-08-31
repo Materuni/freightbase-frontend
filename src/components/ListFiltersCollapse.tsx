@@ -57,9 +57,9 @@ export type ListTabItem = {
 
 const BADGE_TONE: Record<NonNullable<ListTabItem["tone"]>, string> = {
   brand: "bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-600",
-  green: "bg-green-50 px-2 py-0.5 text-xs font-medium text-green-600",
-  orange: "bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-600",
-  blue: "bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-600",
+  green: "bg-success-50 px-2 py-0.5 text-xs font-medium text-success-600",
+  orange: "bg-warning-50 px-2 py-0.5 text-xs font-medium text-warning-600",
+  blue: "bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-700",
   ink: "bg-ink-100 px-2 py-0.5 text-xs font-medium text-ink-600",
 };
 

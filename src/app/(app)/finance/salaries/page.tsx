@@ -139,7 +139,7 @@ export default function SalariesPage() {
         )}
       </div>
 
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
 
       <Card className="overflow-x-auto p-0">
       <ListFilterBar searchValue={searchInput} onSearchChange={setSearchInput} searchPlaceholder="Search employee…"

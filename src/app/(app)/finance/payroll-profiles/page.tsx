@@ -243,8 +243,8 @@ export default function PayrollProfilesPage() {
         )}
       </div>
 
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
-      {ok && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{ok}</p>}
+      {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
+      {ok && <p className="rounded-lg bg-success-50 px-3 py-2 text-sm text-success-700">{ok}</p>}
 
       <Card className="overflow-x-auto p-0">
         <table className="w-full text-left text-sm">

@@ -94,8 +94,8 @@ export default function BulkUpdatesPage() {
             {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </Select>
         </div>
-        {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{err}</p>}
-        {ok && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{ok}</p>}
+        {err && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{err}</p>}
+        {ok && <p className="rounded-lg bg-success-50 px-3 py-2 text-sm text-success-700">{ok}</p>}
         <div className="flex items-center justify-between">
           <p className="text-sm text-ink-500">{selected.size} selected</p>
           <Button onClick={apply} loading={busy} loadingLabel="Applying…">Apply bulk update</Button>

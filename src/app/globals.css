@@ -2,47 +2,70 @@
 @import "flatpickr/dist/flatpickr.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ── Shehena design system v2 ────────────────────────────────────────────
-   Inspired by modern East-African fintech/SaaS: confident sky blue + deep
-   navy-ink, a warm orange accent for emphasis, Outfit throughout (same
-   family as Thosmamis). Same token names as v1 — components using
-   bg-brand-*, text-ink-*, brand-gradient etc. pick this up automatically. */
+/* ── Shehena design system v3 ────────────────────────────────────────────
+   Official brand palette (docs/shehena-homepage-upgrade-prompt.md §25A):
+   deep teal #104B59 primary, warm orange #FF7C46 accent, teal-tinted
+   neutrals. Typography is Plus Jakarta Sans for UI/body and Bricolage
+   Grotesque for marketing display headings.
+
+   Token NAMES are unchanged from v2 — every component using bg-brand-*,
+   text-ink-*, brand-gradient etc. picks this up with no edit. Only the
+   values moved (sky blue -> deep teal, slate neutrals -> teal-grey).
+
+   Colour balance target: 65-75% neutral/white, 20-25% deep teal,
+   5-10% orange. Orange is for action and emphasis only — never a
+   substitute for a semantic success/warning/error state. */
 @theme {
-  --color-brand-50: #eaf7ff;
-  --color-brand-100: #d3edff;
-  --color-brand-200: #a8dbfb;
-  --color-brand-400: #2fb6f5;
-  --color-brand-500: #009cd8;
-  --color-brand-600: #0086ba;
-  --color-brand-700: #0079b8;
+  /* Deep teal. brand-600 is the official #104B59 — Button primary,
+     nav emphasis, dark sections, primary chart series. */
+  --color-brand-50: #eef5f6;
+  --color-brand-100: #d8e7ea;
+  --color-brand-200: #b4cfd5;
+  --color-brand-300: #86b0b9;
+  --color-brand-400: #3f8496;
+  --color-brand-500: #1a6377;
+  --color-brand-600: #104b59;
+  --color-brand-700: #0c3a45;
+  --color-brand-800: #082a32;
+  --color-brand-900: #061f26;
 
+  /* Warm orange. accent-500 is the official #FF7C46.
+     WCAG: white on accent-500 is only 2.55:1 and FAILS AA. Pair
+     accent-500 with text-ink-900 (6.1:1), or use accent-700 when white
+     text is required (4.8:1). The .btn-cta helper below encodes this. */
   --color-accent-50: #fff1eb;
-  --color-accent-100: #ffe1d1;
-  --color-accent-400: #ff9466;
-  --color-accent-500: #ff6c37;
-  --color-accent-600: #e2551f;
+  --color-accent-100: #ffe0d2;
+  --color-accent-200: #ffc4ab;
+  --color-accent-400: #ff9a70;
+  --color-accent-500: #ff7c46;
+  --color-accent-600: #e85f27;
+  --color-accent-700: #ad3f12;
 
-  --color-navy-500: #4a3ccb;
-  --color-navy-600: #302478;
-  --color-navy-700: #241a5e;
+  /* Was an off-brand purple in v2. Remapped onto the deep-teal darks so
+     the ~14 existing navy-* call sites stay valid while the page reads as
+     one brand. Prefer brand-700/800 in new code. */
+  --color-navy-500: #1a6377;
+  --color-navy-600: #104b59;
+  --color-navy-700: #0a2e37;
 
-  --color-ink-50: #f7f9fc;
-  --color-ink-100: #eef2f9;
-  --color-ink-200: #e2e8f0;
-  --color-ink-300: #c9d2e8;
-  --color-ink-400: #94a3b8;
-  --color-ink-500: #64748b;
-  --color-ink-600: #4b5680;
-  --color-ink-700: #2a3450;
-  --color-ink-800: #182448;
-  --color-ink-900: #161b2c;
-  --color-ink-950: #0b0f19;
+  /* Teal-tinted neutrals. ink-50 / ink-200 / ink-500 / ink-900 are the
+     doc's background / border / secondary-text / dark-text anchors. */
+  --color-ink-50: #f8fafa;
+  --color-ink-100: #eff3f3;
+  --color-ink-200: #dce5e7;
+  --color-ink-300: #c2cfd2;
+  --color-ink-400: #65767b;
+  --color-ink-500: #5f7075;
+  --color-ink-600: #47585d;
+  --color-ink-700: #2e4147;
+  --color-ink-800: #1d3138;
+  --color-ink-900: #12272d;
+  --color-ink-950: #0a1a1f;
 
-  /* Semantic status scale - same shape as Thosmamis's success/error/warning
-     tokens (used there for badges, alerts, form errors), tuned to sit next
-     to this app's own brand/accent/navy hues rather than copying its exact
-     values. Badge/Field/Select pick these up by name (bg-success-50 etc.)
-     the same way they already pick up brand and ink tokens. */
+  /* Semantic status scale — deliberately kept OUTSIDE the brand/accent
+     families (doc §25A: "Do not replace semantic states with the orange
+     accent where doing so could create ambiguity"). Badge/Field/Select
+     pick these up by name the same way they pick up brand and ink. */
   --color-success-50: #ecfdf3;
   --color-success-100: #d1fadf;
   --color-success-500: #12b76a;
@@ -61,9 +84,36 @@
   --color-error-600: #d92d20;
   --color-error-700: #b42318;
 
+  /* Fixed tokens: these are NEVER remapped by html.dark. brand-600/700 flip
+     to light teals in dark mode so the ~226 `text-brand-600/700` call sites
+     stay legible on dark chips — but that would turn a deep-teal SURFACE
+     light. Anything that must stay a dark teal ground uses deep-*, and
+     anything that must stay a light foreground on one uses ondark. */
+  --color-deep-500: #1a6377;
+  --color-deep-600: #104b59;
+  --color-deep-700: #0c3a45;
+  --color-deep-800: #082a32;
+  --color-ondark: #d8e7ea;
+  /* CTA label. Must not flip: ink-900 becomes near-white in dark mode, which
+     would put 2.39:1 white-on-orange on the primary conversion button. */
+  --color-cta-fg: #12272d;
+
+  /* Input/select borders need 3:1 against the surrounding surface
+     (WCAG 1.4.11) — ink-200 is a card border and only reaches 1.28:1. */
+  --color-field-border: #84969b;
+
   --radius-xl: 1rem;
-  --font-sans: var(--font-outfit), Outfit, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: var(--font-outfit), Outfit, ui-sans-serif, system-ui, sans-serif;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
+
+  /* Teal-tinted elevation — a slate shadow over teal surfaces reads grey
+     and muddy, so the shadow carries the brand hue. */
+  --shadow-card: 0 1px 2px rgba(16, 75, 89, 0.05), 0 8px 24px -12px rgba(16, 75, 89, 0.16);
+  --shadow-lift: 0 2px 4px rgba(16, 75, 89, 0.06), 0 18px 40px -18px rgba(16, 75, 89, 0.28);
+  --shadow-cta: 0 10px 30px -10px rgba(255, 124, 70, 0.55);
+
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-archivo), "Archivo", var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
 html, body, #root { height: 100%; }
@@ -76,20 +126,72 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Plus Jakarta Sans ships proportional digits by default, which makes
+   money columns in the app's tables jitter. Force tabular figures wherever
+   numbers are meant to line up vertically. */
+table, .tabular, [data-numeric] { font-variant-numeric: tabular-nums; }
+
+/* Archivo is a display face — deliberately scoped to marketing surfaces
+   (homepage, auth shell) rather than applied to every h1/h2 in the product
+   app, where dozens of 14px section headings would turn noisy.
+   Opt in per-element with .font-display, or per-subtree with .marketing.
+
+   The `wdth` axis is doing the work here: at 90 the face narrows just enough
+   to feel like transport signage without tipping into a condensed novelty
+   face, and it lets long headlines hold a single line at large sizes. */
+.font-display,
+.marketing h1, .marketing h2, .marketing h3 {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 90;
+  letter-spacing: -0.022em;
+  font-weight: 700;
+}
+.marketing h2 { font-weight: 800; }
+.marketing h1 {
+  font-weight: 800;
+  font-variation-settings: "wdth" 86;
+  letter-spacing: -0.038em;
+}
+/* Poster-scale setting for the few headlines that carry a whole screen. */
+.display-poster {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variation-settings: "wdth" 84;
+  letter-spacing: -0.04em;
+  line-height: 0.94;
+}
+/* Tracked caps used for labels, nav and stat captions. */
+.caps {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variation-settings: "wdth" 96;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+
 html.dark {
   color-scheme: dark;
-  --color-ink-50: #101625;
-  --color-ink-100: #1a2236;
-  --color-ink-200: #2a3650;
-  --color-ink-300: #3d4d6b;
-  --color-ink-600: #c3cce0;
-  --color-ink-700: #d7deee;
-  --color-ink-800: #e8edf7;
-  --color-ink-900: #f4f7fc;
-  --color-brand-50: #0d2838;
-  --color-brand-100: #123548;
-  --color-accent-50: #2a140e;
-  --color-accent-100: #3a1c12;
+  --color-ink-50: #0e1b1f;
+  --color-ink-100: #15262b;
+  --color-ink-200: #21373e;
+  --color-ink-300: #33525b;
+  --color-ink-400: #93a5aa;
+  --color-ink-600: #b9c9cd;
+  --color-ink-700: #d2dee1;
+  --color-ink-800: #e6eef0;
+  --color-ink-900: #f4f8f9;
+  --color-field-border: #5c7d84;
+  --color-brand-50: #0d2c33;
+  --color-brand-100: #113a44;
+  /* 600/700 are overwhelmingly used as text and icon colours (226 sites vs
+     16 backgrounds). Deep teal on a dark chip is invisible, so they lighten
+     here; the few dark-teal backgrounds use the fixed deep-* tokens. */
+  --color-brand-600: #5aa7bb;
+  --color-brand-700: #86c4d5;
+  --color-accent-50: #2e150c;
+  --color-accent-100: #3f1d11;
+  --color-accent-600: #ff9a70;
+  --color-accent-700: #ffb08d;
   --color-success-50: #0c2418;
   --color-success-100: #11301f;
   --color-warning-50: #2a1f08;
@@ -120,20 +222,162 @@ button:disabled,
   cursor: not-allowed;
 }
 
-/* Auth / marketing screens use a deep navy-ink canvas with brand glow */
+/* Auth / marketing dark canvas: deep teal ground with a restrained warm
+   glow. Orange stays under ~10% of the surface (doc §25A). */
 .auth-canvas {
   background:
-    radial-gradient(1100px 600px at 8% -10%, rgba(0, 156, 216, 0.30), transparent 55%),
-    radial-gradient(900px 550px at 108% 6%, rgba(255, 108, 55, 0.16), transparent 55%),
-    radial-gradient(700px 500px at 60% 110%, rgba(74, 60, 203, 0.25), transparent 55%),
+    radial-gradient(1100px 620px at 6% -12%, rgba(26, 99, 119, 0.55), transparent 58%),
+    radial-gradient(900px 560px at 106% 4%, rgba(255, 124, 70, 0.16), transparent 55%),
+    radial-gradient(760px 520px at 62% 112%, rgba(16, 75, 89, 0.62), transparent 60%),
     var(--color-ink-950);
 }
 
+/* Short full-bleed deep-teal band used to break up white sections
+   (doc §25A "Dark Sections"). */
+.teal-band {
+  background:
+    radial-gradient(720px 320px at 12% 0%, rgba(63, 132, 150, 0.35), transparent 60%),
+    radial-gradient(620px 300px at 92% 100%, rgba(255, 124, 70, 0.12), transparent 60%),
+    var(--color-deep-600);
+}
+
+/* Faint dotted grid for section grounds — replaces the v2 habit of
+   reaching for a stock photo behind every band. */
+.dot-grid {
+  background-image: radial-gradient(var(--color-ink-200) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.dot-grid-dark {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
 .card { background: #fff; border: 1px solid var(--color-ink-200); border-radius: var(--radius-xl); }
-.card-elevated { box-shadow: 0 1px 2px rgba(11, 15, 25, 0.04), 0 8px 24px -12px rgba(11, 15, 25, 0.12); }
-.brand-gradient { background: linear-gradient(135deg, var(--color-brand-400), var(--color-brand-600)); }
-.navy-gradient { background: linear-gradient(135deg, var(--color-navy-500), var(--color-navy-700)); }
+.card-elevated { box-shadow: var(--shadow-card); }
+.brand-gradient { background: linear-gradient(135deg, var(--color-deep-500), var(--color-deep-700)); }
+.navy-gradient { background: linear-gradient(135deg, var(--color-deep-600), var(--color-navy-700)); }
 .accent-gradient { background: linear-gradient(135deg, var(--color-accent-400), var(--color-accent-600)); }
+
+/* Primary conversion CTA. Dark ink on orange is 6.1:1 (AA); white on
+   orange is 2.55:1 and must not be used. */
+.btn-cta {
+  background: var(--color-accent-500);
+  color: var(--color-cta-fg);
+  box-shadow: var(--shadow-cta);
+}
+.btn-cta:hover { background: var(--color-accent-600); }
+
+/* The marketing header. `bg-white/85` is a distinct class from `bg-white`,
+   so the html.dark .bg-white override does not reach it and the bar stayed
+   near-white in dark mode with light nav text on it. */
+.marketing-header { background: rgba(255, 255, 255, 0.85); }
+html.dark .marketing-header { background: rgba(14, 27, 31, 0.85); }
+
+/* Section label. Every heading carrying a filled pill above it made the page
+   read like a template — the label is now set as a rule plus tracked caps,
+   which is quieter and lets the headline do the work. */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variation-settings: "wdth" 96;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-accent-700);
+}
+.eyebrow::before {
+  content: "";
+  flex: none;
+  width: 1.75rem;
+  height: 2px;
+  background: var(--color-accent-500);
+}
+/* accent-700 is remapped light by html.dark, so the label needs no dark-mode
+   override — but sections that are dark in *both* themes still do. */
+.eyebrow-on-dark { color: var(--color-accent-400); }
+
+/* Dotted connector used by the end-to-end workflow section. */
+.route-line {
+  background-image: linear-gradient(90deg, var(--color-brand-200) 55%, transparent 55%);
+  background-size: 12px 2px;
+  background-repeat: repeat-x;
+}
+.route-line-dark {
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.28) 55%, transparent 55%);
+  background-size: 12px 2px;
+  background-repeat: repeat-x;
+}
+
+/* ── Photography ──────────────────────────────────────────────────────────
+   The source photographs come from mixed light and colour temperature. Every
+   one is laid under a teal/ink scrim so that (a) they resolve to the brand
+   palette instead of fighting it, and (b) any text placed over them clears
+   AA regardless of what is in the frame underneath. Requires position:
+   relative on the wrapper. */
+.photo-scrim::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    /* Top band: the header floats over this photograph with no ground of
+       its own, so the nav needs guaranteed contrast at any scroll position. */
+    linear-gradient(to bottom, rgba(6, 31, 38, 0.8) 0%, rgba(6, 31, 38, 0.25) 16%, transparent 30%),
+    linear-gradient(to top, rgba(6, 31, 38, 0.95) 0%, rgba(6, 31, 38, 0.6) 42%, rgba(6, 31, 38, 0.22) 78%),
+    linear-gradient(115deg, rgba(16, 75, 89, 0.72), rgba(10, 26, 31, 0.3));
+}
+/* Lighter scrim for cards where the photo is the subject and the only text
+   is a title sitting in the bottom eighth. */
+.photo-scrim-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(6, 31, 38, 0.96) 10%, rgba(6, 31, 38, 0.72) 40%, rgba(16, 75, 89, 0.3) 100%);
+}
+/* Even scrim for photographs carrying centred text across the whole frame,
+   where a bottom-up gradient leaves the headline sitting on bare sky. */
+.photo-scrim-even::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 50% 50%, rgba(6, 31, 38, 0.55), rgba(6, 31, 38, 0.86)),
+    linear-gradient(115deg, rgba(16, 75, 89, 0.75), rgba(10, 26, 31, 0.6));
+}
+
+/* Film grain. Flat gradients over a compressed photo band together visibly;
+   a little noise breaks that up and adds the texture the flat-vector look
+   was missing. */
+.grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.4;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.42'/%3E%3C/svg%3E");
+}
+
+/* Continuously scrolling strip. Used for the corridor ticker under the hero,
+   where a static centred row of five labels looked like placeholder text. */
+@keyframes marquee-x {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-x 38s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation: none; }
+}
+
 
 .page-loader-mark {
   display: block;
@@ -145,7 +389,7 @@ button:disabled,
   fill: var(--color-brand-600);
 }
 .page-loader-rib {
-  stroke: var(--color-brand-400);
+  stroke: var(--color-accent-500);
   stroke-width: 1.6;
   stroke-linecap: round;
 }
@@ -182,7 +426,7 @@ button:disabled,
 }
 
 .text-gradient {
-  background: linear-gradient(120deg, var(--color-brand-400), var(--color-accent-400));
+  background: linear-gradient(120deg, var(--color-accent-400), var(--color-accent-600));
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
 
@@ -196,7 +440,7 @@ button:disabled,
   background: #fff;
   border: 1px solid var(--color-ink-200);
   border-radius: 0.5rem;
-  box-shadow: 0 8px 24px -12px rgba(11, 15, 25, 0.18);
+  box-shadow: 0 8px 24px -12px rgba(16, 75, 89, 0.18);
   z-index: 100 !important;
 }
 .flatpickr-calendar.arrowTop:before,

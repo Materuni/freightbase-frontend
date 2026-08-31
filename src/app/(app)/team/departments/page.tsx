@@ -54,7 +54,7 @@ function DepartmentsTab() {
       <div className="mb-4 flex justify-end">
         <Button onClick={() => { setEdit(null); setOpen(true); }}>+ New department</Button>
       </div>
-      {err && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{err}</p>}
+      {err && <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{err}</p>}
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -138,7 +138,7 @@ function DepartmentModal({ open, initial, onClose, onSaved }: {
           {DEPARTMENT_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
         </Select>
         <Field label="Description" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
-        {err && <p className="text-sm text-red-600">{err}</p>}
+        {err && <p className="text-sm text-error-600">{err}</p>}
         <div className="flex justify-end gap-3 pt-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
           <Button type="submit" loading={busy} loadingLabel="Saving…">Save</Button>
@@ -174,7 +174,7 @@ function JobCategoriesTab() {
       {departments.length === 0 && (
         <p className="mb-4 text-sm text-ink-500">Create a department first, then add job categories under it.</p>
       )}
-      {err && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{err}</p>}
+      {err && <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{err}</p>}
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -272,7 +272,7 @@ function JobCategoryModal({ open, initial, departments, onClose, onSaved }: {
             </span>
           </span>
         </label>
-        {err && <p className="text-sm text-red-600">{err}</p>}
+        {err && <p className="text-sm text-error-600">{err}</p>}
         <div className="flex justify-end gap-3 pt-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
           <Button type="submit" loading={busy} loadingLabel="Saving…">Save</Button>

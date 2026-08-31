@@ -601,7 +601,7 @@ export function CreateTripForm() {
           {STEPS.map((s, i) => (
             <div key={s.key} className="flex items-center gap-2">
               <span className={`grid h-7 w-7 place-items-center rounded-full text-xs font-bold ${
-                step === s.key ? "bg-brand-600 text-white" : step > s.key ? "bg-brand-100 text-brand-700" : "bg-ink-100 text-ink-500"
+                step === s.key ? "bg-deep-600 text-white" : step > s.key ? "bg-brand-100 text-brand-700" : "bg-ink-100 text-ink-500"
               }`}>{s.key}</span>
               <span className={`text-sm font-medium ${step === s.key ? "text-ink-900" : "text-ink-500"}`}>{s.label}</span>
               {i < STEPS.length - 1 && <span className="mx-1 text-ink-300">→</span>}

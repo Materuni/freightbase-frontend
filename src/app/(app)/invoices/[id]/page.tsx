@@ -70,7 +70,7 @@ export default function InvoiceDetail() {
         </div>
         <div className="mt-4 grid grid-cols-3 gap-4 border-t border-ink-100 pt-4">
           <div><div className="text-xs text-ink-400">Total</div><div className="text-lg font-bold text-ink-900">{money(invoice.total_amount, invoice.currency)}</div></div>
-          <div><div className="text-xs text-ink-400">Paid</div><div className="text-lg font-bold text-emerald-600">{money(invoice.paid_amount, invoice.currency)}</div></div>
+          <div><div className="text-xs text-ink-400">Paid</div><div className="text-lg font-bold text-success-600">{money(invoice.paid_amount, invoice.currency)}</div></div>
           <div><div className="text-xs text-ink-400">Outstanding</div><div className="text-lg font-bold text-accent-600">{money(invoice.outstanding_amount, invoice.currency)}</div></div>
         </div>
       </Card>
@@ -106,7 +106,7 @@ export default function InvoiceDetail() {
           </Select>
           <Field label="Reference" value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} />
           <Field label="Payment date" type="date" value={form.payment_date} onChange={(e) => setForm({ ...form, payment_date: e.target.value })} />
-          {err && <p className="text-sm text-red-600">{err}</p>}
+          {err && <p className="text-sm text-error-600">{err}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="ghost" onClick={() => setPayOpen(false)}>Cancel</Button>
             <Button type="submit" loading={busy} loadingLabel="Saving…">Record payment</Button>

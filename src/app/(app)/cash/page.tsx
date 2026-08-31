@@ -323,7 +323,7 @@ export default function CashRequests() {
                           {categoryLabel}
                         </Link>
                         {r.is_iou_request && (
-                          <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800" title="IOU request">IOU</span>
+                          <span className="shrink-0 rounded bg-warning-100 px-1.5 py-0.5 text-[10px] font-semibold text-warning-700" title="IOU request">IOU</span>
                         )}
                       </div>
                     </td>
@@ -331,7 +331,7 @@ export default function CashRequests() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Badge value={r.approval_status} />
                         {r.approval_status === "pending" && r.urgency === "urgent" && (
-                          <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-800">Urgent</span>
+                          <span className="rounded bg-error-100 px-1.5 py-0.5 text-[10px] font-semibold text-error-700">Urgent</span>
                         )}
                       </div>
                     </td>
@@ -372,7 +372,7 @@ function Checkbox({ checked, onChange, disabled }: { checked: boolean; onChange:
   return (
     <button type="button" onClick={onChange} disabled={disabled}
       className={`flex h-4 w-4 items-center justify-center rounded border-[1.5px] transition disabled:cursor-not-allowed disabled:opacity-30 ${
-        checked ? "border-brand-600 bg-brand-600" : "border-ink-300 bg-white hover:border-brand-400"}`}>
+        checked ? "border-brand-600 bg-deep-600" : "border-ink-300 bg-white hover:border-brand-400"}`}>
       {checked && <IconCheck className="h-3 w-3 text-white" />}
     </button>
   );

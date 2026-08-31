@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
 import { Card, Badge, PageLoader } from "@/components/primitives";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
-import { MultiAreaChart } from "@/components/charts";
+import { MultiAreaChart, CHART_PRIMARY, CHART_HIGHLIGHT } from "@/components/charts";
 import { IconArrowRight, IconGrid } from "@/components/icons";
 
 const money = (n: number) =>
@@ -32,7 +32,7 @@ export default function Home() {
     api.get("/api/v1/invoices/receivables/").then((r) => setAr(r.data)).catch(() => {});
   }, []);
 
-  if (err) return <p className="text-red-500">{err}</p>;
+  if (err) return <p className="text-error-500">{err}</p>;
 
   const k = a?.kpis;
 
@@ -70,7 +70,7 @@ export default function Home() {
             </div>
           </div>
           {a.monthly_revenue.length
-            ? <MultiAreaChart data={a.monthly_revenue} series={[{ key: "billed", label: "Billed", color: "#009cd8" }, { key: "paid", label: "Paid", color: "#ff6c37" }]} />
+            ? <MultiAreaChart data={a.monthly_revenue} series={[{ key: "billed", label: "Billed", color: CHART_PRIMARY }, { key: "paid", label: "Paid", color: CHART_HIGHLIGHT }]} />
             : <p className="py-12 text-center text-sm text-ink-400">No billing data yet.</p>}
 
           {ar && (

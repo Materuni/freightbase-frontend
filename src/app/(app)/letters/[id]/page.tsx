@@ -70,11 +70,11 @@ export default function LetterDetail() {
           </div>
         )}
         {letter.rejection_reason && (
-          <div className="mt-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="mt-4 rounded-xl border border-error-100 bg-error-50 px-4 py-3 text-sm text-error-700">
             <span className="font-semibold">Rejection reason:</span> {letter.rejection_reason}
           </div>
         )}
-        {err && <p className="mt-3 text-sm text-red-600">{err}</p>}
+        {err && <p className="mt-3 text-sm text-error-600">{err}</p>}
         <div className="mt-4 flex flex-wrap gap-2 border-t border-ink-100 pt-4">
           {letter.approval_status === "pending" && (
             <>
@@ -105,7 +105,7 @@ export default function LetterDetail() {
             This returns the letter to draft. The sender can revise and resubmit.
           </p>
           <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} required autoFocus />
-          {err && <p className="text-sm text-red-600">{err}</p>}
+          {err && <p className="text-sm text-error-600">{err}</p>}
           <ModalQuestion tone="danger">Reject this letter?</ModalQuestion>
           <ModalActions>
             <Button type="button" variant="ghost" onClick={() => setRejectOpen(false)}>Cancel</Button>
