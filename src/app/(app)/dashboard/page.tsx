@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type ComponentType, type SVGProps } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -15,6 +15,7 @@ import {
   IconInvoice,
   IconTruck,
 } from "@/components/icons";
+import { MetricCard } from "@/components/application";
 
 const money = (n: number) =>
   "TZS " + Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
@@ -66,7 +67,7 @@ export default function Home() {
             <span className="text-xs text-ink-400">Live operational totals</span>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Metric
+            <MetricCard
               href="/invoices"
               label="Outstanding"
               value={money(k.outstanding)}
@@ -75,7 +76,7 @@ export default function Home() {
               tone="brand"
               icon={IconInvoice}
             />
-            <Metric
+            <MetricCard
               href="/cash"
               label="Approved, unpaid"
               value={String(k.cash_requests_unpaid ?? 0)}
@@ -84,7 +85,7 @@ export default function Home() {
               tone="success"
               icon={IconCash}
             />
-            <Metric
+            <MetricCard
               href="/cash"
               label="Awaiting approval"
               value={String(k.cash_requests_pending ?? 0)}
@@ -93,7 +94,7 @@ export default function Home() {
               tone="warning"
               icon={IconClock}
             />
-            <Metric
+            <MetricCard
               href="/trips"
               label="Trips in transit"
               value={String(k.active_trips ?? 0)}
@@ -161,73 +162,5 @@ export default function Home() {
         </Card>
       )}
     </div>
-  );
-}
-
-type MetricTone = "brand" | "accent" | "success" | "warning";
-
-const metricTones: Record<MetricTone, { surface: string; icon: string; signal: string }> = {
-  brand: {
-    surface: "bg-brand-50/70",
-    icon: "bg-brand-100 text-brand-700",
-    signal: "bg-brand-100 text-brand-700",
-  },
-  accent: {
-    surface: "bg-accent-50/65",
-    icon: "bg-accent-100 text-accent-700",
-    signal: "bg-accent-100 text-accent-700",
-  },
-  success: {
-    surface: "bg-success-50/65",
-    icon: "bg-success-100 text-success-700",
-    signal: "bg-success-100 text-success-700",
-  },
-  warning: {
-    surface: "bg-warning-50/65",
-    icon: "bg-warning-100 text-warning-700",
-    signal: "bg-warning-100 text-warning-700",
-  },
-};
-
-function Metric({
-  href,
-  label,
-  value,
-  context,
-  signal,
-  tone,
-  icon: Icon,
-}: {
-  href: string;
-  label: string;
-  value: string;
-  context: string;
-  signal: string;
-  tone: MetricTone;
-  icon: ComponentType<SVGProps<SVGSVGElement>>;
-}) {
-  const colors = metricTones[tone];
-
-  return (
-    <Link
-      href={href}
-      className={`group relative isolate min-h-40 overflow-hidden rounded-2xl border border-ink-100 p-4 shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-ink-200 hover:shadow-lift focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${colors.surface}`}
-    >
-      <div className="absolute inset-0 -z-10 bg-white/70 dark:bg-ink-50/70" />
-      <div className="flex items-start justify-between gap-3">
-        <span className={`grid h-10 w-10 place-items-center rounded-xl ${colors.icon}`}>
-          <Icon className="h-5 w-5" />
-        </span>
-        <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${colors.signal}`}>
-          {signal}
-        </span>
-      </div>
-      <div className="mt-3 text-xs font-semibold text-ink-500">{label}</div>
-      <div className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-ink-900">{value}</div>
-      <div className="mt-2.5 flex items-end justify-between gap-3">
-        <p className="text-xs leading-5 text-ink-500">{context}</p>
-        <IconArrowRight className="h-4 w-4 shrink-0 text-ink-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600" />
-      </div>
-    </Link>
   );
 }

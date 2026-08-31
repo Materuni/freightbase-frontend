@@ -28,6 +28,7 @@ import { fetchAllListItems } from "@/lib/fetchAllListItems";
 import { DestinationSelect } from "@/components/DestinationSelect";
 import { IconTruck, IconUsers } from "@/components/icons";
 import { WorkflowStepper } from "@/components/WorkflowStepper";
+import { FormSection, StickyActionBar } from "@/components/application";
 import type { DraftAssignment } from "./types";
 import { formatClientName } from "@/lib/textFormatting";
 import { cargoTypeLabel, containerTypeLabel, directionLabel, formatDate, quotationModeLabel, truckUnitLabel } from "./formatters";
@@ -703,11 +704,7 @@ export function CreateTripForm() {
               <p className="text-sm text-ink-500">Enter the basic information about the trip. The trip reference is assigned automatically when you submit.</p>
             </div>
 
-            <Card className="space-y-5 border border-ink-100 p-5">
-              <div>
-                <h3 className="ui-section-title text-ink-900">Route details</h3>
-                <p className="ui-supporting mt-0.5 text-ink-400">Choose the client, route and direction of travel.</p>
-              </div>
+            <FormSection title="Route details" description="Choose the client, route and direction of travel.">
               <SearchableSelect
                 label="Client *"
                 placeholder={clientsLoading ? "Loading clients…" : "Select a client…"}
@@ -746,13 +743,9 @@ export function CreateTripForm() {
                 </div>
                 <p className="mt-1 text-xs text-ink-400">Outbound (Go) or return leg (Return) for organization.</p>
               </div>
-            </Card>
+            </FormSection>
 
-            <Card className="space-y-5 border border-ink-100 p-5">
-              <div>
-                <h3 className="ui-section-title text-ink-900">Schedule and instructions</h3>
-                <p className="ui-supporting mt-0.5 text-ink-400">Set the dates and add information shared by every assigned truck.</p>
-              </div>
+            <FormSection title="Schedule and instructions" description="Set the dates and add information shared by every assigned truck.">
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 <Field label="Departure date *" type="date" value={departureDate} onChange={(e) => setDepartureDate(e.target.value)} error={errors.departure_date} />
                 <Field label="Expected return date" type="date" value={expectedReturnDate} onChange={(e) => setExpectedReturnDate(e.target.value)} />
@@ -761,7 +754,7 @@ export function CreateTripForm() {
                 placeholder="Enter a general description of the trip (optional)" />
               <TextArea label="Special instructions" value={specialInstructions} onChange={(e) => setSpecialInstructions(e.target.value)} rows={3}
                 placeholder="Enter any special instructions for all trucks on this trip (optional)" />
-            </Card>
+            </FormSection>
           </>
         )}
 
@@ -1281,24 +1274,21 @@ export function CreateTripForm() {
           </>
         )}
 
-        <div className="sticky bottom-0 z-20 -mx-6 -mb-6 flex justify-between gap-3 border-t border-ink-100 bg-white/95 px-6 py-4 shadow-[0_-10px_24px_-18px_rgba(16,75,89,0.45)] backdrop-blur-sm dark:bg-ink-100/95">
-          <div>
-            {step > 1 ? (
+        <StickyActionBar leading={
+            step > 1 ? (
               <Button type="button" variant="ghost" onClick={() => setStep((s) => s - 1)}>Back</Button>
+            ) : (
+              <Link href="/trips"><Button type="button" variant="ghost">Cancel</Button></Link>
+            )
+          }>
+            {step < 3 ? (
+              <Button type="button" onClick={nextStep}>Continue</Button>
             ) : partialTrip ? (
               <Link href={`/trips/${partialTrip.id}`}><Button type="button">Open trip</Button></Link>
             ) : (
-              <Link href="/trips"><Button type="button" variant="ghost">Cancel</Button></Link>
-            )}
-          </div>
-          <div className="flex gap-3">
-            {step < 3 ? (
-              <Button type="button" onClick={nextStep}>Continue</Button>
-            ) : (
               <Button type="button" loading={saving} onClick={submit}>Create trip</Button>
             )}
-          </div>
-        </div>
+        </StickyActionBar>
       </div>
     </Card>
     </div>

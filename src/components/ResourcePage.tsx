@@ -11,7 +11,8 @@ import { Button, Card, Badge, Field, Select, RowActionButton } from "@/component
 import { Modal } from "@/components/Modal";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { Pagination } from "@/components/Pagination";
-import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterDateRange, FilterField } from "@/components/ListFiltersCollapse";
+import { ListTabRibbon, countActiveFilters, filterFieldClass, FilterDateRange, FilterField } from "@/components/ListFiltersCollapse";
+import { DataTableToolbar, EmptyState, ErrorState, PageHeader, Skeleton } from "@/components/application";
 
 export interface Column {
   key: string;
@@ -260,12 +261,11 @@ export function ResourcePage({
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="ui-page-title flex items-center gap-2 text-ink-900">{icon && <span className="text-brand-500">{icon}</span>} {title}</h1>
-          <p className="ui-body mt-1 text-ink-500">{subtitle}</p>
-        </div>
-        {canCreate && (
+      <PageHeader
+        title={title}
+        subtitle={subtitle}
+        icon={icon}
+        actions={canCreate ? (
           createHref ? (
             <Link href={createHref}><Button>{createLabel}</Button></Link>
           ) : onNewClick ? (
@@ -273,14 +273,14 @@ export function ResourcePage({
           ) : (
             <Button onClick={openCreate}>{createLabel}</Button>
           )
-        )}
-      </div>
+        ) : undefined}
+      />
 
       {analytics && <div className="mb-6">{analytics}</div>}
 
       <Card className="overflow-visible">
       {(search || hasStrip || tabs?.length) && (
-        <ListFilterBar
+        <DataTableToolbar
           embedded
           searchValue={searchInput}
           onSearchChange={setSearchInput}
@@ -364,7 +364,7 @@ export function ResourcePage({
               );
             })
             : null}
-        </ListFilterBar>
+        </DataTableToolbar>
       )}
 
         <div className="overflow-x-auto">
@@ -380,19 +380,20 @@ export function ResourcePage({
                 <tr key={`skeleton-${i}`} className="border-b border-ink-100 last:border-0">
                   {columns.map((c) => (
                     <td key={c.key} className="px-5 py-3.5">
-                      <div className="h-4 w-full max-w-32 animate-pulse rounded bg-ink-100" />
+                      <Skeleton className="h-4 w-full max-w-32" />
                     </td>
                   ))}
                     {showRowActions && <td className="px-5 py-3.5" />}
                 </tr>
               ))}
-              {error && <tr><td colSpan={colSpan} className="px-5 py-10 text-center text-error-500">{error}</td></tr>}
+              {error && <tr><td colSpan={colSpan}><ErrorState title="Could not load this list" message={error} /></td></tr>}
               {!loading && !error && items.length === 0 && (
-                <tr><td colSpan={colSpan} className="px-5 py-10 text-center text-ink-400">
-                  {filtersActive ? "Nothing matches your search/filters."
-                    : canCreate ? `Nothing here yet — create your first ${title.toLowerCase().replace(/s$/, "")}.`
-                    : "Nothing here yet."}
-                </td></tr>
+                <tr><td colSpan={colSpan}><EmptyState
+                  title={filtersActive ? "No matching results" : "Nothing here yet"}
+                  description={filtersActive ? "Try changing your search or filters."
+                    : canCreate ? `Create your first ${title.toLowerCase().replace(/s$/, "")}.`
+                    : "New records will appear here."}
+                /></td></tr>
               )}
               {items.map((row: any) => (
                 <tr key={row.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
