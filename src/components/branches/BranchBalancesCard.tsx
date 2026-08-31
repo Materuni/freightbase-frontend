@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
-import { isWorkspaceNotReadyError, useWorkspaceReady } from "@/lib/workspaceStatus";
 import { Card } from "@/components/primitives";
 import { IconBuilding, IconChevronDown, IconSearch } from "@/components/icons";
 import { type BranchBalanceRow } from "@/components/branches/types";
@@ -29,20 +28,19 @@ function formatCompact(value: number) {
 export function BranchBalancesCard() {
   const canViewAll = usePermissions((s) => s.isOwnerOrAdmin || s.isHOD || s.isFinance);
   const loaded = usePermissions((s) => s.loaded);
-  const workspaceReady = useWorkspaceReady();
   const [rows, setRows] = useState<BranchBalanceRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
-    if (!loaded || !canViewAll || !workspaceReady) return;
+    if (!loaded || !canViewAll) return;
     setLoading(true);
     api.get<BranchBalanceRow[]>("/api/v1/branches/balances-summary/")
       .then((r) => setRows(r.data))
-      .catch((e) => { if (!isWorkspaceNotReadyError(e)) setRows([]); })
+      .catch(() => setRows([]))
       .finally(() => setLoading(false));
-  }, [loaded, canViewAll, workspaceReady]);
+  }, [loaded, canViewAll]);
 
   const totals = useMemo(() => rows.reduce((sum, branch) => ({
     tzs: sum.tzs + Number(branch.balance_tzs ?? 0),
