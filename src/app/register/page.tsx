@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
-import { IconArrowRight, IconCheck, IconShield } from "@/components/icons";
+import { IconArrowRight, IconShield } from "@/components/icons";
 import { Button, Field } from "@/components/primitives";
 import { api } from "@/lib/api";
 import { PLATFORM_NAME } from "@/lib/brand";
@@ -26,12 +26,6 @@ type CompleteResponse = {
 };
 
 const SESSION_KEY = "shehena_onboarding";
-const STEPS: Array<{ id: Stage; label: string }> = [
-  { id: "account", label: "Account" },
-  { id: "phone", label: "Phone" },
-  { id: "code", label: "Verify" },
-  { id: "provisioning", label: "Workspace" },
-];
 const READY_STATUSES = new Set(["ready", "active", "complete", "completed", "provisioned", "succeeded"]);
 const FAILED_STATUSES = new Set(["failed", "error"]);
 
@@ -67,7 +61,6 @@ export default function RegisterPage() {
     admin_full_name: "",
     admin_email: "",
     admin_password: "",
-    confirm_password: "",
     phone: "",
     code: "",
   });
@@ -150,7 +143,6 @@ export default function RegisterPage() {
     if (!form.admin_full_name.trim()) return setError("Enter your full name.");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.admin_email)) return setError("Enter a valid email address.");
     if (form.admin_password.length < 8) return setError("Password must be at least 8 characters.");
-    if (form.admin_password !== form.confirm_password) return setError("Passwords don't match.");
 
     setBusy(true);
     setError(null);
@@ -235,12 +227,10 @@ export default function RegisterPage() {
     }
   }
 
-  const activeIndex = STEPS.findIndex((item) => item.id === stage);
   const score = passwordScore(form.admin_password);
 
   return (
     <AuthSplitShell
-      eyebrow="Start free"
       title={stage === "provisioning" ? "Preparing your workspace" : "Create your workspace"}
       subtitle={stage === "provisioning" ? "We're setting up a secure space for your team." : "No card required. Secure setup takes just a few minutes."}
       footer={stage !== "provisioning" ? (
@@ -250,22 +240,6 @@ export default function RegisterPage() {
         </p>
       ) : undefined}
     >
-      <ol className="mb-8 flex items-center gap-2" aria-label="Registration progress">
-        {STEPS.map((item, index) => {
-          const done = index < activeIndex;
-          const active = index === activeIndex;
-          return (
-            <li key={item.id} className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <span className={`h-1 rounded-full transition-colors ${done || active ? "bg-brand-500" : "bg-ink-200"}`} />
-              <span className={`flex items-center gap-1 truncate text-[11px] font-medium ${active ? "text-ink-800" : "text-ink-400"}`}>
-                {done && <IconCheck className="h-3 w-3 shrink-0 text-brand-600" />}
-                {item.label}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-
       {stage === "account" && (
         <form onSubmit={createAccount} className="space-y-5">
           <div>
@@ -296,11 +270,6 @@ export default function RegisterPage() {
             </div>
             <p className="mt-1.5 text-xs text-ink-400">At least 8 characters. Mix letters, numbers and symbols for a stronger password.</p>
           </div>
-          <Field
-            label="Confirm password" type="password" name="confirm-password" autoComplete="new-password" required minLength={8}
-            value={form.confirm_password}
-            onChange={(event) => setForm({ ...form, confirm_password: event.target.value })}
-          />
           {error && <ErrorBanner message={error} />}
           <Button type="submit" loading={busy} loadingLabel="Creating account…" className="w-full">
             Continue to verification <IconArrowRight className="h-4 w-4" />

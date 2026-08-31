@@ -9,22 +9,16 @@ import type { ReactNode } from "react";
  * site and the actual dashboard read as one system — doc §25A.
  */
 
-/** Rule + tracked caps that marks the start of each section. */
-export function Eyebrow({ children, onDark = false }: { children: ReactNode; onDark?: boolean }) {
-  return <span className={`eyebrow ${onDark ? "eyebrow-on-dark" : ""}`}>{children}</span>;
-}
-
 export function SectionHead({
-  eyebrow, title, sub, onDark = false, align = "center", className = "",
+  title, sub, onDark = false, align = "center", className = "",
 }: {
-  eyebrow?: string; title: ReactNode; sub?: ReactNode;
+  title: ReactNode; sub?: ReactNode;
   onDark?: boolean; align?: "center" | "left"; className?: string;
 }) {
   const centered = align === "center";
   return (
     <div className={`${centered ? "mx-auto max-w-3xl text-center" : "max-w-2xl"} ${className}`}>
-      {eyebrow && <Eyebrow onDark={onDark}>{eyebrow}</Eyebrow>}
-      <h2 className={`mt-5 text-3xl leading-[1.12] sm:text-4xl lg:text-[2.75rem] ${onDark ? "text-white" : "text-ink-900"}`}>
+      <h2 className={`text-3xl leading-[1.12] sm:text-4xl lg:text-[2.75rem] ${onDark ? "text-white" : "text-ink-900"}`}>
         {title}
       </h2>
       {sub && (

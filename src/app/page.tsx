@@ -11,7 +11,8 @@ import {
   IconCash, IconCard, IconClock, IconGrid, IconTrend, IconGlobe,
 } from "@/components/icons";
 import { PLATFORM_NAME } from "@/lib/brand";
-import { Eyebrow, SectionHead, AppFrame, StatTile, StatusChip, MockTable, IconBadge, PhotoCard } from "@/components/marketing/ui";
+import { FloatingContainer } from "@/components/marketing/FloatingContainer";
+import { SectionHead, IconBadge, PhotoCard } from "@/components/marketing/ui";
 import { LiveOperations } from "@/components/marketing/ProductViews";
 
 /* ── Section 03: business categories, not unverified customer logos (doc §6) ── */
@@ -36,17 +37,6 @@ const BEFORE_AFTER = [
   { q: "“Did we invoice this trip?”", before: "Check Excel.", after: "Trip billing", afterDetail: "Connected to the operation." },
   { q: "“How much fuel did that truck use?”", before: "Look through fuel slips.", after: "Fuel usage", afterDetail: "Recorded against the vehicle or trip." },
   { q: "“Which customers haven’t paid?”", before: "Ask finance or open another spreadsheet.", after: "Outstanding invoices", afterDetail: "Available from the finance view." },
-];
-
-/* ── Section 06: the job lifecycle (doc §9) ── */
-const WORKFLOW = [
-  { n: "01", title: "Create the customer job", Icon: IconUsers, items: ["Client", "Cargo", "Route", "Service", "Charges"] },
-  { n: "02", title: "Handle clearance", Icon: IconFile, items: ["Clearance file", "Documents", "Customs progress", "Responsible member"] },
-  { n: "03", title: "Assign transport", Icon: IconTruck, items: ["Vehicle", "Driver", "Route", "Dispatch details"] },
-  { n: "04", title: "Run the trip", Icon: IconFuel, items: ["Trip progress", "Fuel", "Expenses", "Operational updates"] },
-  { n: "05", title: "Complete the job", Icon: IconCheck, items: ["Completion record", "Supporting information"] },
-  { n: "06", title: "Invoice the customer", Icon: IconInvoice, items: ["Completed work", "Charges", "Billing"] },
-  { n: "07", title: "Track payment", Icon: IconCash, items: ["Paid", "Partially paid", "Overdue", "Receivables ageing"] },
 ];
 
 /* ── Section 07: departments (doc §10) ── */
@@ -160,7 +150,7 @@ export default function Home() {
   if (redirecting) return null;
 
   return (
-    <div className="marketing bg-white text-ink-700">
+    <div className="marketing overflow-x-hidden bg-white text-ink-700">
       {/* ══ 01 · Navigation ══════════════════════════════════ */}
       <header
         className={`fixed inset-x-0 top-0 z-40 transition-colors duration-300 ${
@@ -210,9 +200,6 @@ export default function Home() {
         <div className="grain absolute inset-0 -z-10" aria-hidden />
 
         <div className="relative mx-auto max-w-5xl px-6 pb-20 pt-36 text-center sm:pt-44">
-          <div className="flex justify-center">
-            <Eyebrow onDark>The operating system for logistics companies</Eyebrow>
-          </div>
           <h1 className="display-poster mx-auto mt-7 max-w-4xl text-[2.75rem] text-white sm:text-6xl lg:text-[4.5rem]">
             Run your logistics company
             <br className="hidden sm:block" /> from <span className="text-accent-500">one system.</span>
@@ -259,59 +246,99 @@ export default function Home() {
         <div className="h-24 sm:h-32" aria-hidden />
       </section>
 
-      {/* ══ 02b · Product proof, overlapping the hero ════════ */}
-      <section className="relative flow-root bg-white pb-24">
-        <div className="relative z-10 mx-auto -mt-28 max-w-6xl px-6">
-          <div className="relative min-w-0">
-            <AppFrame label="acme.shehena.co.tz/dashboard">
-              <div className="grid grid-cols-2 gap-3 border-b border-ink-100 bg-ink-50/50 p-4 lg:grid-cols-4">
-                <StatTile value="18" label="Active trips" />
-                <StatTile value="7" label="Available" />
-                <StatTile value="12" label="Open files" />
-                <StatTile value="TZS 8.6M" label="Overdue" tone="accent" />
+      {/* ══ 02b · The job, and what it carries ═══════════════
+          Layout follows the reference: an object floating out of a light
+          band and breaking into a dark panel below it, which then carries a
+          sector strip and a split photo/copy block. The container stands in
+          for a job file — the leaders point at two of the records it holds. */}
+      <section id="workflow" className="relative flow-root bg-white pt-16">
+        <div className="mx-auto max-w-6xl px-6">
+          {/* The wrapper is sized to the drawing, not to the page column, so
+              the percentage-positioned callouts land on the leader ends the
+              SVG actually draws (viewBox 1040x700). */}
+          <div className="relative z-10 mx-auto -mt-6 w-full max-w-3xl sm:-mt-10">
+            <FloatingContainer className="w-full" />
+
+            <div className="pointer-events-none absolute inset-0 hidden sm:block">
+              {/* Leader ends at (732,104) → 70.4% / 14.9% of the viewBox. */}
+              <div className="absolute left-[71%] top-[4%] rounded-xl border border-ink-200 bg-white px-3.5 py-2 shadow-[var(--shadow-card)]">
+                <div className="caps text-[9px] text-ink-400">Clearance file</div>
+                <div className="text-[13px] font-bold text-ink-900">SH-0421</div>
               </div>
-              <MockTable
-                head={["Trip", "Route", "Vehicle", "Status"]}
-                rows={[
-                  ["TRP-1042", "Dar es Salaam → Lusaka", "T 843 ABC", <StatusChip key="a">In transit</StatusChip>],
-                  ["TRP-1039", "Dar es Salaam → Dodoma", "T 507 KLM", <StatusChip key="b" tone="warn">Loading</StatusChip>],
-                  ["TRP-1036", "Dar es Salaam → Kampala", "T 118 QRS", <StatusChip key="c" tone="good">Delivered</StatusChip>],
-                ]}
-              />
-            </AppFrame>
-
-            <div className="absolute -right-4 -top-8 hidden w-52 rounded-2xl border border-ink-200 bg-white p-4 shadow-[var(--shadow-lift)] xl:block">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-400">Clearance #SH-0421</div>
-              <div className="mt-1.5 font-bold text-ink-900">Customs review</div>
-              <div className="mt-1 text-[11px] text-ink-400">Updated 4 min ago</div>
+              {/* Leader ends at (68,554) → 6.5% / 79.1%. */}
+              <div className="absolute left-0 top-[81%] rounded-xl border border-ink-200 bg-white px-3.5 py-2 shadow-[var(--shadow-card)]">
+                <div className="caps text-[9px] text-ink-400">Trip</div>
+                <div className="text-[13px] font-bold text-ink-900">TRP-1042</div>
+              </div>
             </div>
-            <div className="absolute -bottom-10 -left-5 hidden w-52 rounded-2xl border border-ink-200 bg-white p-4 shadow-[var(--shadow-lift)] sm:block">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-400">Outstanding invoices</div>
-              <div className="mt-1.5 text-2xl font-extrabold tabular text-accent-600">TZS 18.3M</div>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      {/* ══ 03 · Business type strip ═════════════════════════ */}
-      <section className="border-y border-ink-200 bg-ink-50 py-16">
-        <div className="mx-auto max-w-6xl px-6 text-center">
-          <h2 className="text-2xl text-ink-900 sm:text-3xl">Built for the businesses moving East Africa.</h2>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
-            {BUSINESS_TYPES.map((b, i) => (
-              <span key={b} className="inline-flex items-center gap-4">
-                <span className="caps text-xs text-ink-600">{b}</span>
-                {i < BUSINESS_TYPES.length - 1 && <span aria-hidden className="h-1 w-1 rounded-full bg-accent-500" />}
+            {/* Circular badge, half over the door corner at (830,482). Kept
+                off the left flank so it does not sit on the wordmark. */}
+            <div className="absolute left-[80%] top-[70%] grid h-20 w-20 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-accent-500 text-center shadow-[var(--shadow-cta)] sm:h-24 sm:w-24">
+              <span className="caps px-2 text-[9px] leading-tight text-[var(--color-cta-fg)] sm:text-[10px]">
+                End to end
               </span>
-            ))}
+            </div>
           </div>
         </div>
+
+        {/* Dark panel the container breaks into. */}
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="relative -mt-[16%] overflow-hidden rounded-[2rem] bg-ink-950 px-6 pb-12 pt-[18%] sm:px-10 sm:pb-16">
+            <div className="dot-grid-dark absolute inset-0 opacity-30" aria-hidden />
+
+            {/* Sector strip. The reference runs client logos here; we have no
+                verified customer to name, so it names the businesses the
+                platform is built for instead (doc §6). */}
+            <div className="relative flex flex-wrap items-center justify-center gap-x-4 gap-y-3 border-b border-white/10 pb-10">
+              {BUSINESS_TYPES.map((b, i) => (
+                <span key={b} className="inline-flex items-center gap-4">
+                  <span className="caps text-[11px] text-ondark/70">{b}</span>
+                  {i < BUSINESS_TYPES.length - 1 && <span aria-hidden className="h-1 w-1 rounded-full bg-accent-500" />}
+                </span>
+              ))}
+            </div>
+
+            <div className="relative mt-12 grid items-center gap-10 lg:grid-cols-[0.85fr_1fr] lg:gap-14">
+              <div className="relative aspect-[4/3] min-w-0 overflow-hidden rounded-2xl">
+                <Image
+                  src="/img/sector-transit.webp"
+                  alt="Cargo yard on a working quayside"
+                  width={1200}
+                  height={900}
+                  sizes="(min-width: 1024px) 40vw, 100vw"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="min-w-0">
+                <h2 className="display-poster text-3xl text-white sm:text-5xl">
+                  <span className="text-accent-500">One job file</span> holds
+                  <br className="hidden sm:block" /> the whole shipment.
+                </h2>
+                <p className="mt-6 max-w-xl leading-relaxed text-ondark/80">
+                  The customer, the cargo, the clearance file and its documents, the vehicle and
+                  driver, the fuel drawn against the trip, the charges and the invoice raised from
+                  them — all recorded against the same job. Nobody re-keys it into a second tool,
+                  and nobody has to phone a colleague to find out where it stands.
+                </p>
+                <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+                  <Link href="/register" className="btn-cta inline-flex items-center justify-center gap-2 rounded-xl px-7 py-3.5 text-base font-bold">
+                    Start free <IconArrowRight className="h-4 w-4" />
+                  </Link>
+                  <a href="#product" className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 px-7 py-3.5 text-base font-semibold text-white hover:bg-white/10">
+                    See the product
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="h-24" aria-hidden />
       </section>
 
       {/* ══ 04 · Problem ═════════════════════════════════════ */}
       <section className="mx-auto max-w-6xl px-6 py-24">
         <SectionHead
-          eyebrow="The problem"
           title="Your logistics company has outgrown spreadsheets."
           sub="Most logistics companies already run a complete operation — it is just spread across five places that never talk to each other."
         />
@@ -349,7 +376,6 @@ export default function Home() {
       <section className="bg-ink-50 py-24">
         <div className="mx-auto max-w-6xl px-6">
           <SectionHead
-            eyebrow="Before and after"
             title="One operation. One source of truth."
             sub="The same five questions get asked in every logistics office every day. The difference is where the answer comes from."
           />
@@ -387,50 +413,10 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ══ 06 · End-to-end workflow ═════════════════════════ */}
-      <section id="workflow" className="relative overflow-hidden py-24">
-        <div className="dot-grid absolute inset-0 opacity-60" aria-hidden />
-        <div className="relative mx-auto max-w-7xl px-6">
-          <SectionHead
-            eyebrow="The connected job"
-            title="From customer request to payment, everything stays connected."
-            sub="A job is not seven separate records in seven separate tools. It is one thread that runs from the customer's call to the money landing in your account."
-          />
-
-          <div className="relative mt-16">
-            {/* The dotted route line linking every stage */}
-            <div className="route-line absolute left-0 right-0 top-[34px] hidden h-0.5 xl:block" aria-hidden />
-            <ol className="relative grid gap-6 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 xl:gap-4">
-              {WORKFLOW.map((s) => (
-                <li key={s.n} className="relative">
-                  <div className="flex justify-center xl:justify-start">
-                    <IconBadge tone="brand" className="bg-white">
-                      <s.Icon className="h-5 w-5" />
-                    </IconBadge>
-                  </div>
-                  <div className="mt-6 rounded-2xl border border-ink-200 bg-white p-5 shadow-[var(--shadow-card)]">
-                    <div className="font-display text-xs font-extrabold tracking-widest text-accent-500">STEP {s.n}</div>
-                    <h3 className="mt-2 text-[15px] font-bold leading-snug text-ink-900">{s.title}</h3>
-                    <ul className="mt-3 space-y-1.5">
-                      {s.items.map((it) => (
-                        <li key={it} className="flex items-center gap-2 text-[13px] text-ink-500">
-                          <span className="h-1 w-1 shrink-0 rounded-full bg-brand-300" />{it}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
-      </section>
-
       {/* ══ 07 · Departments ═════════════════════════════════ */}
       <section className="bg-ink-50 py-24">
         <div className="mx-auto max-w-6xl px-6">
           <SectionHead
-            eyebrow="Company-wide"
             title="One operation. Every department connected."
             sub="Operations, clearing, fleet, finance and management each get the view they need — from the same records, updated once."
           />
@@ -457,7 +443,6 @@ export default function Home() {
         <div className="relative mx-auto max-w-6xl px-6">
           <SectionHead
             onDark
-            eyebrow="Live operations"
             title="Your entire operation. Live."
             sub="Know what is happening right now — across trips, trucks, clearance files and customer balances."
             className="mb-14"
@@ -469,7 +454,6 @@ export default function Home() {
       {/* ══ 09 · Business outcomes ═══════════════════════════ */}
       <section className="mx-auto max-w-6xl px-6 py-24">
         <SectionHead
-          eyebrow="Business outcomes"
           title="Turn operational visibility into better margins."
           sub="When operations move faster, cash follows."
         />
@@ -488,8 +472,7 @@ export default function Home() {
       <section className="teal-band py-24">
         <div className="mx-auto grid max-w-6xl items-center gap-14 px-6 lg:grid-cols-2">
           <div>
-            <Eyebrow onDark>For owners and managers</Eyebrow>
-            <h2 className="mt-5 text-3xl leading-[1.12] text-white sm:text-4xl">
+            <h2 className="text-3xl leading-[1.12] text-white sm:text-4xl">
               See the business without asking for an update.
             </h2>
             <p className="mt-5 text-lg leading-relaxed text-ondark/80">
@@ -522,7 +505,6 @@ export default function Home() {
       {/* ══ 11 · Solutions ═══════════════════════════════════ */}
       <section id="solutions" className="mx-auto max-w-6xl px-6 py-24">
         <SectionHead
-          eyebrow="Solutions"
           title="Built around how logistics companies actually work."
           sub="The same platform, shaped to the operation you run."
         />
@@ -545,7 +527,6 @@ export default function Home() {
       <section className="bg-ink-50 py-24">
         <div className="mx-auto max-w-6xl px-6">
           <SectionHead
-            eyebrow="Capabilities"
             title="Everything connected behind the operation."
             sub="Every record below belongs to one workspace, and they reference each other rather than living in separate tools."
           />
@@ -582,8 +563,7 @@ export default function Home() {
         <div className="grain absolute inset-0 -z-10" aria-hidden />
         <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-6 lg:grid-cols-2">
           <div>
-            <Eyebrow onDark>East Africa</Eyebrow>
-            <h2 className="mt-5 text-3xl leading-[1.12] text-white sm:text-4xl">
+            <h2 className="text-3xl leading-[1.12] text-white sm:text-4xl">
               Logistics software built for how business moves in East Africa.
             </h2>
             <p className="mt-5 text-lg leading-relaxed text-ondark/80">
@@ -622,7 +602,6 @@ export default function Home() {
         <div className="relative mx-auto max-w-6xl px-6">
           <SectionHead
             onDark
-            eyebrow="Security & reliability"
             title="Your business stays your business."
             sub="Your operational and financial records are yours, and they stay inside your own environment."
           />
@@ -641,7 +620,6 @@ export default function Home() {
       {/* ══ 15 · Onboarding ══════════════════════════════════ */}
       <section className="mx-auto max-w-6xl px-6 py-24">
         <SectionHead
-          eyebrow="Getting started"
           title="You don't need a six-month implementation."
           sub="You already have an operation. The point is to start running it here, not to rebuild it first."
         />
@@ -667,7 +645,6 @@ export default function Home() {
       <section id="pricing" className="bg-ink-50 py-24">
         <div className="mx-auto max-w-6xl px-6">
           <SectionHead
-            eyebrow="Pricing"
             title="Start small. Scale when your operation does."
             sub="Every plan runs in your own private workspace on its own subdomain. Move up when your team and volume do."
           />
@@ -718,7 +695,7 @@ export default function Home() {
 
       {/* ══ 18 · FAQ ═════════════════════════════════════════ */}
       <section id="faq" className="mx-auto max-w-3xl px-6 py-24">
-        <SectionHead eyebrow="FAQ" title="Questions logistics companies ask." />
+        <SectionHead title="Questions logistics companies ask." />
         <div className="mt-12 space-y-3">
           {FAQ.map((f) => <FaqItem key={f.q} q={f.q} a={f.a} />)}
         </div>

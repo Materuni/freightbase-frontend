@@ -28,12 +28,12 @@ function ResetPasswordForm() {
     finally { setBusy(false); }
   }
 
-  return <AuthSplitShell eyebrow="Account recovery" title={done ? "Password updated" : "Choose a new password"} subtitle={done ? "You can now sign in using your new password." : "Use a strong password that you do not use elsewhere."} footer={<p className="text-center text-sm text-ink-500"><Link href="/login" className="font-semibold text-brand-600 hover:underline">Back to sign in</Link></p>}>
+  return <AuthSplitShell title={done ? "Password updated" : "Choose a new password"} subtitle={done ? "You can now sign in using your new password." : "Use a strong password that you do not use elsewhere."} footer={<p className="text-center text-sm text-ink-500"><Link href="/login" className="font-semibold text-brand-600 hover:underline">Back to sign in</Link></p>}>
     {done ? <Link href="/login" className="block rounded-xl bg-deep-600 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-deep-700">Continue to sign in</Link> :
       <form onSubmit={submit} className="space-y-4"><Field label="New password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} required autoFocus /><Field label="Confirm password" type="password" autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} required />{error && <p className="rounded-xl bg-error-50 px-4 py-3 text-sm text-error-700">{error}</p>}<Button type="submit" loading={busy} className="w-full">Update password</Button></form>}
   </AuthSplitShell>;
 }
 
 export default function ResetPasswordPage() {
-  return <Suspense fallback={<AuthSplitShell eyebrow="Account recovery" title="Opening reset link…" subtitle="Please wait while we validate your link."><div className="h-1.5 animate-pulse rounded-full bg-brand-200" /></AuthSplitShell>}><ResetPasswordForm /></Suspense>;
+  return <Suspense fallback={<AuthSplitShell title="Opening reset link…" subtitle="Please wait while we validate your link."><div className="h-1.5 animate-pulse rounded-full bg-brand-200" /></AuthSplitShell>}><ResetPasswordForm /></Suspense>;
 }

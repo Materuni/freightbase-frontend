@@ -22,9 +22,9 @@ const PROOF_POINTS = [
 ];
 
 export function AuthSplitShell({
-  eyebrow, title, subtitle, children, footer,
+  title, subtitle, children, footer,
 }: {
-  eyebrow?: string; title: string; subtitle: string;
+  title: string; subtitle: string;
   children: React.ReactNode; footer?: React.ReactNode;
 }) {
   return (
@@ -42,7 +42,6 @@ export function AuthSplitShell({
             <span className="font-display text-lg font-extrabold tracking-tight text-ink-900">Shehe<span className="text-accent-500">na</span></span>
           </div>
 
-          {eyebrow && <span className="mb-3 w-fit"><span className="eyebrow">{eyebrow}</span></span>}
           <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">{title}</h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-500">{subtitle}</p>
 
@@ -67,8 +66,7 @@ export function AuthSplitShell({
         <div className="grain absolute inset-0 -z-10" aria-hidden />
         <div className="relative z-10 flex h-full flex-col justify-center gap-10 px-12 py-16">
           <div className="max-w-lg">
-            <span className="eyebrow eyebrow-on-dark">The operating system for logistics companies</span>
-            <h2 className="mt-6 font-display text-3xl font-extrabold leading-[1.12] tracking-tight text-white xl:text-4xl">
+            <h2 className="font-display text-3xl font-extrabold leading-[1.12] tracking-tight text-white xl:text-4xl">
               Run your logistics company from one system.
             </h2>
             <p className="mt-5 text-base leading-relaxed text-ondark/80">
