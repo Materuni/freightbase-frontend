@@ -166,15 +166,14 @@ export default function ProjectedEomPage() {
         confirmLabel="Generate"
         loading={busy}
       >
-        <label className="mb-3 block text-sm">
-          Attributed approver
-          <select className="mt-1 w-full rounded-lg border border-ink-200 px-3 py-2 shadow-sm" value={approver} onChange={(e) => setApprover(e.target.value)}>
+        <div className="mb-3">
+          <Select label="Attributed approver" value={approver} onChange={(e) => setApprover(e.target.value)}>
             <option value="">Me (the person generating)</option>
             {team.filter((m) => m.user_id).map((m) => (
               <option key={m.user_id} value={m.user_id!}>{m.display_name || m.email}</option>
             ))}
-          </select>
-        </label>
+          </Select>
+        </div>
         <label className="block text-sm">
           Approval notes
           <textarea placeholder="Add a note for the approver (optional)" className="mt-1 w-full rounded-lg border border-ink-200 px-3 py-2 shadow-sm" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { DEFAULT_PAGE_SIZE, usePagedList } from "@/lib/useList";
 import { stripFilterParams, usePersistedFilters } from "@/lib/persistFilters";
 import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
-import { Button, Card, Badge, TableSkeletonRows } from "@/components/primitives";
+import { Button, Card, Badge, TableSkeletonRows, Select } from "@/components/primitives";
 import { ActionsMenu } from "@/components/DetailActions";
 import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterField } from "@/components/ListFiltersCollapse";
 import { Pagination } from "@/components/Pagination";
@@ -121,19 +121,19 @@ export default function Clients() {
           />
         </FilterField>
         <FilterField label="Service">
-          <select value={filters.service_type ?? ""} onChange={(e) => setFilters((s) => ({ ...s, service_type: e.target.value }))} className={filterFieldClass}>
+          <Select value={filters.service_type ?? ""} onChange={(e) => setFilters((s) => ({ ...s, service_type: e.target.value }))}>
             <option value="">All</option>
             <option value="clearance">Clearance</option>
             <option value="transport">Transport</option>
             <option value="both">Both</option>
-          </select>
+          </Select>
         </FilterField>
         <FilterField label="Status">
-          <select value={filters.status ?? ""} disabled={tab === "active" || tab === "inactive"} onChange={(e) => setFilters((s) => ({ ...s, status: e.target.value }))} className={filterFieldClass}>
+          <Select value={filters.status ?? ""} disabled={tab === "active" || tab === "inactive"} onChange={(e) => setFilters((s) => ({ ...s, status: e.target.value }))}>
             <option value="">All</option>
             <option value="active">Active</option>
             <option value="suspended">Inactive</option>
-          </select>
+          </Select>
         </FilterField>
       </ListFilterBar>
 

@@ -11,7 +11,8 @@ import { isPendingApproval, type Branch, type BranchTransaction } from "@/compon
 import { IconBuilding } from "@/components/icons";
 import { fetchAllListItems } from "@/lib/fetchAllListItems";
 import { Pagination } from "@/components/Pagination";
-import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterField } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, ListTabRibbon, countActiveFilters, FilterField } from "@/components/ListFiltersCollapse";
+import { Select } from "@/components/primitives";
 
 type TabKey = "all" | "pending" | "deposits" | "transfers";
 
@@ -111,10 +112,10 @@ export default function BranchTransactionsPage() {
             }
           >
             <FilterField label="Branch">
-              <select value={branchId} onChange={(e) => setFilters((s) => ({ ...s, branch: e.target.value }))} className={filterFieldClass}>
+              <Select value={branchId} onChange={(e) => setFilters((s) => ({ ...s, branch: e.target.value }))}>
                 <option value="">All</option>
                 {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
+              </Select>
             </FilterField>
           </ListFilterBar>
         }

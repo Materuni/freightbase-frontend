@@ -5,7 +5,7 @@ import { usePermissions } from "@/lib/permissions";
 import { DEFAULT_PAGE_SIZE, useList, usePagedList } from "@/lib/useList";
 import { stripFilterParams, usePersistedFilters } from "@/lib/persistFilters";
 import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
-import { Button, Card, Badge, TableSkeletonRows } from "@/components/primitives";
+import { Button, Card, Badge, TableSkeletonRows, Select } from "@/components/primitives";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
 import { BranchPicker } from "@/components/BranchPicker";
 import { IconCash, IconCheck } from "@/components/icons";
@@ -14,7 +14,7 @@ import { money } from "@/components/cash/money";
 import type { CashRequest } from "@/components/cash/types";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { Pagination } from "@/components/Pagination";
-import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterDateRange, FilterField } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, ListTabRibbon, countActiveFilters, FilterDateRange, FilterField } from "@/components/ListFiltersCollapse";
 import { formatCashCategoryLabel, truncateCashCategoryForTable } from "@/lib/textFormatting";
 
 const PAYMENT_METHOD_CHIP: Record<string, string> = { cash: "Cash", bank: "Bank", cheque: "Chq", mobile: "Mob" };
@@ -225,37 +225,37 @@ export default function CashRequests() {
           initialOption={filters.requested_by ? { value: filters.requested_by, label: filters.requested_by__label || "Selected user" } : null}
         />
         <FilterField label="Approval status">
-          <select value={filters.approval_status ?? ""} disabled={approvalDisabled} onChange={(e) => setFilter("approval_status", e.target.value)} className={filterFieldClass}>
+          <Select value={filters.approval_status ?? ""} disabled={approvalDisabled} onChange={(e) => setFilter("approval_status", e.target.value)}>
             <option value="">All</option>
             <option value="pending">Pending</option>
             <option value="approved">Approved</option>
             <option value="rejected">Rejected</option>
-          </select>
+          </Select>
         </FilterField>
         <FilterField label="Payment status">
-          <select value={filters.payment_status ?? ""} disabled={paymentDisabled} onChange={(e) => setFilter("payment_status", e.target.value)} className={filterFieldClass}>
+          <Select value={filters.payment_status ?? ""} disabled={paymentDisabled} onChange={(e) => setFilter("payment_status", e.target.value)}>
             <option value="">All</option>
             <option value="not_paid">Not paid</option>
             <option value="partially_paid">Partially paid</option>
             <option value="paid">Paid</option>
-          </select>
+          </Select>
         </FilterField>
         <FilterField label="Payment method">
-          <select value={filters.preferred_payment_method ?? ""} onChange={(e) => setFilter("preferred_payment_method", e.target.value)} className={filterFieldClass}>
+          <Select value={filters.preferred_payment_method ?? ""} onChange={(e) => setFilter("preferred_payment_method", e.target.value)}>
             <option value="">All</option>
             <option value="cash">Cash</option>
             <option value="bank">Bank</option>
             <option value="cheque">Cheque</option>
             <option value="mobile">Mobile</option>
-          </select>
+          </Select>
         </FilterField>
         <FilterField label="Currency">
-          <select value={filters.currency ?? ""} onChange={(e) => setFilter("currency", e.target.value)} className={filterFieldClass}>
+          <Select value={filters.currency ?? ""} onChange={(e) => setFilter("currency", e.target.value)}>
             <option value="">All</option>
             <option value="TZS">TZS</option>
             <option value="USD">USD</option>
             <option value="ZMW">ZMW</option>
-          </select>
+          </Select>
         </FilterField>
         {canSeeAll ? (
           <BranchPicker

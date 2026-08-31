@@ -352,15 +352,14 @@ export function ResourcePage({
               }
               return (
                 <FilterField key={f.name} label={f.label}>
-                  <select
+                  <Select
                     value={filterValues[f.name] ?? ""}
                     disabled={disabled}
                     onChange={(e) => setFilter(f.name, e.target.value)}
-                    className={filterFieldClass}
                   >
                     <option value="">All</option>
                     {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </select>
+                  </Select>
                 </FilterField>
               );
             })

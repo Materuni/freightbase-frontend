@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { downloadFile } from "@/lib/download";
 import { fetchAllListItems } from "@/lib/fetchAllListItems";
-import { Button } from "@/components/primitives";
+import { Button, Select } from "@/components/primitives";
 import { DatePicker } from "@/components/form/DatePicker";
 import { DetailActions } from "@/components/DetailActions";
 import type { DetailActionItem } from "@/lib/detailActions";
@@ -383,9 +383,8 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
       <Modal open={wf.transferOpen} onClose={() => wf.setTransferOpen(false)} title="Transfer file" subtitle={transferBlurb} overflow="visible">
         <form onSubmit={(e) => { e.preventDefault(); if (!wf.transferUserId) return; wf.setTransferConfirmOpen(true); }} className="space-y-4">
           {declarationSplit && (
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-ink-700">Route to</span>
-              <select
+            <Select
+                label="Route to"
                 required
                 value={wf.routeMode}
                 onChange={(e) => {
@@ -393,7 +392,6 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
                   wf.setTransferUserId("");
                   wf.setTransferDeptId("");
                 }}
-                className="w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm"
               >
                 <option value="">Select route…</option>
                 <option value="declaration_staff">Declaration staff</option>
@@ -402,13 +400,11 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
                 ) : (
                   <option value="operations_hod">Operations HOD</option>
                 )}
-              </select>
-            </label>
+              </Select>
           )}
           {operationsSplit && (
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-ink-700">Route to</span>
-              <select
+            <Select
+                label="Route to"
                 required
                 value={wf.routeMode}
                 onChange={(e) => {
@@ -416,13 +412,11 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
                   wf.setTransferUserId("");
                   wf.setTransferDeptId("");
                 }}
-                className="w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm"
               >
                 <option value="">Select route…</option>
                 <option value="operations_staff">Operations staff</option>
                 <option value="finance">Finance</option>
-              </select>
-            </label>
+              </Select>
           )}
           <SearchableSelect
             label="Recipient"
@@ -741,15 +735,12 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
               value={wf.editForm.opened_date}
               onValueChange={(v) => wf.setEditForm((p) => ({ ...p, opened_date: v }))}
             />
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-ink-700">Priority</span>
-              <select value={wf.editForm.priority} onChange={(e) => wf.setEditForm((p) => ({ ...p, priority: e.target.value }))}
-                className="w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm">
-                <option value="standard">Standard</option>
-                <option value="high">High</option>
-                <option value="urgent">Urgent</option>
-              </select>
-            </label>
+            <Select label="Priority" value={wf.editForm.priority}
+              onChange={(e) => wf.setEditForm((p) => ({ ...p, priority: e.target.value }))}>
+              <option value="standard">Standard</option>
+              <option value="high">High</option>
+              <option value="urgent">Urgent</option>
+            </Select>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium text-ink-700">Agreed quote</span>
               <input placeholder="0.00" value={wf.editForm.quotation_agreed} onChange={(e) => wf.setEditForm((p) => ({ ...p, quotation_agreed: e.target.value }))}

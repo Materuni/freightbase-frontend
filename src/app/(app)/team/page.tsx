@@ -6,7 +6,7 @@ import { apexUrl } from "@/lib/tenant";
 import { Button, Card, Badge, Field, Select, Avatar, TableSkeletonRows } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { MultiSelect } from "@/components/MultiSelect";
-import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterField } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, ListTabRibbon, countActiveFilters, FilterField } from "@/components/ListFiltersCollapse";
 import { Pagination } from "@/components/Pagination";
 import { IconUsers } from "@/components/icons";
 import { DEFAULT_PAGE_SIZE, paginateLocal, useList } from "@/lib/useList";
@@ -122,16 +122,16 @@ export default function TeamUsersPage() {
         tabs={<ListTabRibbon items={tabs} value={tab} onChange={(k) => setTab(k as ListTab)} />}
       >
         <FilterField label="Access">
-          <select value={filters.role ?? ""} onChange={(e) => setFilters((s) => ({ ...s, role: e.target.value }))} className={filterFieldClass}>
+          <Select value={filters.role ?? ""} onChange={(e) => setFilters((s) => ({ ...s, role: e.target.value }))}>
             <option value="">All</option>
             {options.roles.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-          </select>
+          </Select>
         </FilterField>
         <FilterField label="Department">
-          <select value={filters.department ?? ""} onChange={(e) => setFilters((s) => ({ ...s, department: e.target.value }))} className={filterFieldClass}>
+          <Select value={filters.department ?? ""} onChange={(e) => setFilters((s) => ({ ...s, department: e.target.value }))}>
             <option value="">All</option>
             {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
+          </Select>
         </FilterField>
       </ListFilterBar>
 

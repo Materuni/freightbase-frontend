@@ -370,8 +370,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col border-r border-ink-100 bg-white transition-transform duration-200 lg:static lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : ""}`}>
         <Link href="/dashboard" className="flex items-center gap-2.5 px-5 py-5 hover:bg-ink-50/80">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl brand-gradient">
-            <LogoMark reverse className="h-6" />
+          <div className="grid h-9 w-9 shrink-0 place-items-center">
+            <LogoMark className="h-8" />
           </div>
           <div className="min-w-0">
             <div className="font-display truncate text-sm font-extrabold tracking-tight text-ink-900">

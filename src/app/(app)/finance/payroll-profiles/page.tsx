@@ -271,18 +271,18 @@ export default function PayrollProfilesPage() {
                       <td className="px-4 py-2">
                         <div className="flex items-center gap-2">
                           <AmountInput compact currency={row.currency} value={row.base_salary} onValueChange={(base_salary) => patch(row.employee, { base_salary })} />
-                          <select className={`${cellSelect} w-20 shrink-0`} value={row.currency} onChange={(e) => patch(row.employee, { currency: e.target.value as Currency })}>
+                          <Select dense className="w-20 shrink-0" value={row.currency} onChange={(e) => patch(row.employee, { currency: e.target.value as Currency })}>
                             <option>TZS</option><option>USD</option><option>ZMW</option>
-                          </select>
+                          </Select>
                         </div>
                       </td>
                       <td className="px-4 py-2">
-                        <select className={cellSelect} value={row.payment_method} onChange={(e) => patch(row.employee, { payment_method: e.target.value as PaymentMethod })}>
+                        <Select dense value={row.payment_method} onChange={(e) => patch(row.employee, { payment_method: e.target.value as PaymentMethod })}>
                           <option value="bank">Bank</option>
                           <option value="cash">Cash</option>
                           <option value="mobile">Mobile</option>
                           <option value="cheque">Cheque</option>
-                        </select>
+                        </Select>
                       </td>
                       <td className="px-4 py-2">
                         <input className={cellSelect} value={row.account_number} onChange={(e) => patch(row.employee, { account_number: e.target.value })} placeholder="Account number" />

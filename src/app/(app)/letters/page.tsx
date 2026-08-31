@@ -12,7 +12,7 @@ import { FeatureAnalytics } from "@/components/FeatureAnalytics";
 import { useAnalytics } from "@/lib/useAnalytics";
 import { IconFile } from "@/components/icons";
 import { Pagination } from "@/components/Pagination";
-import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterField } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, ListTabRibbon, countActiveFilters, FilterField } from "@/components/ListFiltersCollapse";
 
 interface Letter {
   id: string; reference_number: string; subject: string; sent_to_name: string; category_name: string;
@@ -162,23 +162,23 @@ export default function Letters() {
         }
       >
         <FilterField label="Organization">
-          <select value={filters.sent_to ?? ""} onChange={(e) => setFilters((s) => ({ ...s, sent_to: e.target.value }))} className={filterFieldClass}>
+          <Select value={filters.sent_to ?? ""} onChange={(e) => setFilters((s) => ({ ...s, sent_to: e.target.value }))}>
             <option value="">All</option>
             {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-          </select>
+          </Select>
         </FilterField>
         <FilterField label="Category">
-          <select value={filters.category ?? ""} onChange={(e) => setFilters((s) => ({ ...s, category: e.target.value }))} className={filterFieldClass}>
+          <Select value={filters.category ?? ""} onChange={(e) => setFilters((s) => ({ ...s, category: e.target.value }))}>
             <option value="">All</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          </Select>
         </FilterField>
         <FilterField label="Language">
-          <select value={filters.language ?? ""} onChange={(e) => setFilters((s) => ({ ...s, language: e.target.value }))} className={filterFieldClass}>
+          <Select value={filters.language ?? ""} onChange={(e) => setFilters((s) => ({ ...s, language: e.target.value }))}>
             <option value="">All</option>
             <option value="english">English</option>
             <option value="swahili">Swahili</option>
-          </select>
+          </Select>
         </FilterField>
       </ListFilterBar>
 
