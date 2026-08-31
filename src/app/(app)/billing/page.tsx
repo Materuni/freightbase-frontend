@@ -74,8 +74,8 @@ export default function Billing() {
         <p className="text-sm text-ink-500">New workspaces start on a Starter trial. Upgrade anytime below.</p>
       </div>
 
-      {msg && <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{msg}</p>}
-      {err && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{err}</p>}
+      {msg && <p className="mb-4 rounded-lg bg-success-50 px-3 py-2 text-sm text-success-700">{msg}</p>}
+      {err && <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{err}</p>}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="p-6 lg:col-span-2">
@@ -89,7 +89,7 @@ export default function Billing() {
           </div>
 
           {sub.is_trial && trialDays !== null && (
-            <div className="mt-4 flex items-center gap-2 rounded-xl border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+            <div className="mt-4 flex items-center gap-2 rounded-xl border border-warning-100 bg-warning-50 px-4 py-3 text-sm text-warning-700">
               <IconClock className="h-4 w-4 shrink-0" />
               {trialDays > 0
                 ? <span><strong>{trialDays} day{trialDays === 1 ? "" : "s"}</strong> left in your free trial.</span>
@@ -126,7 +126,7 @@ export default function Billing() {
           <div className="space-y-2.5">
             {sub.entitlements.map((e) => (
               <div key={e.code} className="flex items-start gap-2.5">
-                <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full ${e.enabled ? "bg-emerald-50 text-emerald-600" : "bg-ink-100 text-ink-300"}`}>
+                <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full ${e.enabled ? "bg-success-50 text-success-600" : "bg-ink-100 text-ink-300"}`}>
                   <IconCheck className="h-3 w-3" />
                 </span>
                 <span>

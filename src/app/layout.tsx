@@ -1,27 +1,65 @@
 import "./globals.css";
-import type { Metadata } from "next";
-import { Outfit } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Plus_Jakarta_Sans, Archivo } from "next/font/google";
 import { THEME_BOOTSTRAP } from "@/lib/theme";
 import { PLATFORM_NAME } from "@/lib/brand";
 
-const outfit = Outfit({
+/** UI + body text across the product app and marketing site. */
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-outfit",
+  variable: "--font-jakarta",
+});
+
+/**
+ * Display face for marketing headings only — see .marketing in globals.css.
+ *
+ * Archivo is a variable grotesque carrying a width axis alongside weight, so
+ * headlines can be set heavy and slightly condensed. That is what gives the
+ * marketing pages their industrial, transport-poster voice; a normal-width
+ * grotesque at the same size just reads like body copy scaled up.
+ */
+const archivo = Archivo({
+  subsets: ["latin"],
+  display: "swap",
+  axes: ["wdth"],
+  variable: "--font-archivo",
 });
 
 export const metadata: Metadata = {
-  title: `${PLATFORM_NAME} — Multi-tenant operations platform for clearing & freight`,
-  description: `${PLATFORM_NAME} gives every clearing, forwarding and transport company its own isolated workspace: clients, fleet, trips, clearance files, invoices and fuel, all on one platform.`,
+  title: `${PLATFORM_NAME} — The operating system for logistics companies`,
+  description: `Run your logistics company from one system. ${PLATFORM_NAME} connects clients, clearing files, fleet, drivers, trips, fuel, invoices and payments in one platform built for clearing, forwarding and transport businesses.`,
+  manifest: "/manifest.webmanifest",
+  applicationName: PLATFORM_NAME,
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
+      { url: "/favicon-16x16.png", type: "image/png", sizes: "16x16" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+    other: [{ rel: "mask-icon", url: "/safari-pinned-tab.svg", color: "#104B59" }],
+  },
+};
+
+/* The address bar takes the brand teal on mobile. Split out from `metadata`
+   because Next requires themeColor in its own export. */
+export const viewport: Viewport = {
+  themeColor: "#104B59",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={outfit.variable} suppressHydrationWarning>
+    <html lang="en" className={`${jakarta.variable} ${archivo.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
       </head>
-      <body>{children}</body>
+      {/* Browser extensions can inject attributes (for example
+          `cz-shortcut-listen`) before React hydrates the page. Suppress only
+          this root-level attribute mismatch; application subtree mismatches
+          still surface normally. */}
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

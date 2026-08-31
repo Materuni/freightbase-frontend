@@ -183,7 +183,6 @@ export default function PayrollProfilesPage() {
     finally { setBusy(false); }
   }
 
-  const cellSelect = "w-full rounded-lg border border-ink-200 bg-white px-2 py-1.5 text-sm text-ink-800 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10";
   const singleForm = single;
 
   return (
@@ -221,7 +220,7 @@ export default function PayrollProfilesPage() {
       <div className="flex flex-wrap items-end gap-3">
         <label className="block min-w-[12rem] flex-1">
           <span className="mb-1.5 block text-sm font-medium text-ink-700">Search</span>
-          <input className={cellSelect} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or email" />
+          <Field dense value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or email" />
         </label>
         {editing && (
           <>
@@ -243,8 +242,8 @@ export default function PayrollProfilesPage() {
         )}
       </div>
 
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
-      {ok && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{ok}</p>}
+      {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
+      {ok && <p className="rounded-lg bg-success-50 px-3 py-2 text-sm text-success-700">{ok}</p>}
 
       <Card className="overflow-x-auto p-0">
         <table className="w-full text-left text-sm">
@@ -271,21 +270,21 @@ export default function PayrollProfilesPage() {
                       <td className="px-4 py-2">
                         <div className="flex items-center gap-2">
                           <AmountInput compact currency={row.currency} value={row.base_salary} onValueChange={(base_salary) => patch(row.employee, { base_salary })} />
-                          <select className={`${cellSelect} w-20 shrink-0`} value={row.currency} onChange={(e) => patch(row.employee, { currency: e.target.value as Currency })}>
+                          <Select dense className="w-20 shrink-0" value={row.currency} onChange={(e) => patch(row.employee, { currency: e.target.value as Currency })}>
                             <option>TZS</option><option>USD</option><option>ZMW</option>
-                          </select>
+                          </Select>
                         </div>
                       </td>
                       <td className="px-4 py-2">
-                        <select className={cellSelect} value={row.payment_method} onChange={(e) => patch(row.employee, { payment_method: e.target.value as PaymentMethod })}>
+                        <Select dense value={row.payment_method} onChange={(e) => patch(row.employee, { payment_method: e.target.value as PaymentMethod })}>
                           <option value="bank">Bank</option>
                           <option value="cash">Cash</option>
                           <option value="mobile">Mobile</option>
                           <option value="cheque">Cheque</option>
-                        </select>
+                        </Select>
                       </td>
                       <td className="px-4 py-2">
-                        <input className={cellSelect} value={row.account_number} onChange={(e) => patch(row.employee, { account_number: e.target.value })} placeholder="Account number" />
+                        <Field dense value={row.account_number} onChange={(e) => patch(row.employee, { account_number: e.target.value })} placeholder="Account number" />
                       </td>
                     </>
                   ) : (
@@ -348,7 +347,7 @@ export default function PayrollProfilesPage() {
               <option value="mobile">Mobile</option>
               <option value="cheque">Cheque</option>
             </Select>
-            <Field label="Account number" value={singleForm.account_number || ""} onChange={(e) => setSingle({ ...singleForm, account_number: e.target.value })} />
+            <Field label="Account number" placeholder="e.g. 0123456789" value={singleForm.account_number || ""} onChange={(e) => setSingle({ ...singleForm, account_number: e.target.value })} />
           </div>
         )}
         <div className="mt-5 flex justify-end gap-2">

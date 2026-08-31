@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
-import { Button, Card, Select } from "@/components/primitives";
+import { Button, Card, Checkbox, Select, Field, TextArea } from "@/components/primitives";
 import { ConfirmModal } from "@/components/cash/ConfirmModal";
 import { currentPeriod, errText, money, MONTHS } from "@/components/finance/formatters";
 import type { EomEmployee, EomPayload, TeamMemberOption } from "@/components/finance/types";
@@ -99,10 +99,10 @@ export default function ProjectedEomPage() {
         </Select>
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium text-ink-700">Search</span>
-          <input className="w-full rounded-lg border border-ink-200 px-3.5 py-2.5 text-sm shadow-sm" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or email" />
+          <Field value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or email" />
         </label>
       </div>
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
       <Card className="grid grid-cols-2 gap-4 p-4 sm:grid-cols-4">
         <div><div className="text-xs text-ink-400">Employees</div><div className="text-lg font-semibold">{selectedRows.length || data?.summary.total_employees || 0}</div></div>
         <div><div className="text-xs text-ink-400">Net ({selectedRows.length ? "selected" : "all"})</div><div className="text-lg font-semibold">{money(selectedNet || data?.summary.total_net_salary, currency)}</div></div>
@@ -113,7 +113,12 @@ export default function ProjectedEomPage() {
         <table className="w-full text-left text-sm">
           <thead className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
             <tr>
-              <th className="px-4 py-3"><input type="checkbox" onChange={(e) => setSelected(e.target.checked ? new Set(rows.map((r) => r.employee.id)) : new Set())} /></th>
+              <th className="px-4 py-3"><Checkbox
+                aria-label="Select all employees"
+                checked={rows.length > 0 && rows.every((r) => selected.has(r.employee.id))}
+                indeterminate={selected.size > 0 && !rows.every((r) => selected.has(r.employee.id))}
+                onChange={(e) => setSelected(e.target.checked ? new Set(rows.map((r) => r.employee.id)) : new Set())}
+              /></th>
               <th className="px-4 py-3">Employee</th>
               <th className="px-4 py-3">Payment</th>
               <th className="px-4 py-3">Base</th>
@@ -125,7 +130,7 @@ export default function ProjectedEomPage() {
             {rows.map((row) => (
               <tr key={row.employee.id} className="border-t border-ink-100">
                 <td className="px-4 py-3">
-                  <input type="checkbox" checked={selected.has(row.employee.id)} onChange={() => {
+                  <Checkbox checked={selected.has(row.employee.id)} aria-label={`Select ${row.employee.full_name}`} onChange={() => {
                     setSelected((prev) => { const n = new Set(prev); n.has(row.employee.id) ? n.delete(row.employee.id) : n.add(row.employee.id); return n; });
                   }} />
                 </td>
@@ -166,18 +171,17 @@ export default function ProjectedEomPage() {
         confirmLabel="Generate"
         loading={busy}
       >
-        <label className="mb-3 block text-sm">
-          Attributed approver
-          <select className="mt-1 w-full rounded-lg border border-ink-200 px-3 py-2 shadow-sm" value={approver} onChange={(e) => setApprover(e.target.value)}>
+        <div className="mb-3">
+          <Select label="Attributed approver" value={approver} onChange={(e) => setApprover(e.target.value)}>
             <option value="">Me (the person generating)</option>
             {team.filter((m) => m.user_id).map((m) => (
               <option key={m.user_id} value={m.user_id!}>{m.display_name || m.email}</option>
             ))}
-          </select>
-        </label>
+          </Select>
+        </div>
         <label className="block text-sm">
           Approval notes
-          <textarea className="mt-1 w-full rounded-lg border border-ink-200 px-3 py-2 shadow-sm" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
+          <TextArea placeholder="Add a note for the approver (optional)" className="mt-1" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
         </label>
       </ConfirmModal>
     </div>

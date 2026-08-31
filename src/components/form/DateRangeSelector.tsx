@@ -9,7 +9,7 @@ export type DateRangeValue = { start: string; end: string };
 export type DateRangePreset = "today" | "thisWeek" | "thisMonth" | "lastMonth" | "custom";
 
 const triggerClass =
-  "h-[42px] w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 pr-10 text-left text-sm font-medium text-ink-800 shadow-sm outline-none transition placeholder:text-ink-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-400";
+  "h-[42px] w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 pr-10 text-left text-sm font-medium text-ink-800 shadow-sm outline-none transition placeholder:text-ink-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-400";
 
 function getPresetRange(preset: DateRangePreset): DateRangeValue {
   const today = new Date();
@@ -200,7 +200,7 @@ export function DateRangeSelector({
         </span>
 
         {open && !disabled && (
-          <div className="date-range-panel absolute bottom-full z-[80] mb-1.5 w-full min-w-[17.5rem] rounded-lg border border-ink-200 bg-white p-3 shadow-lg">
+          <div className="date-range-panel absolute left-0 top-full z-[80] mt-1.5 w-full min-w-[17.5rem] rounded-xl border border-ink-200 bg-white p-3 shadow-lift">
             <div className="mb-3 flex flex-wrap gap-1.5">
               {presets.map((item) => (
                 <button
@@ -209,7 +209,7 @@ export function DateRangeSelector({
                   onClick={() => handlePreset(item.value)}
                   className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                     preset === item.value
-                      ? "bg-brand-600 text-white"
+                      ? "bg-deep-600 text-white"
                       : "bg-ink-100 text-ink-700 hover:bg-ink-200"
                   }`}
                 >

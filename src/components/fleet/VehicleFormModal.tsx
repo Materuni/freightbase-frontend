@@ -111,8 +111,8 @@ export function VehicleFormModal({ open, vehicle, onClose, onSaved }: VehicleFor
         <div>
           <h3 className="text-sm font-semibold text-ink-900">Identity</h3>
           <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Field label="Vehicle name *" value={name} onChange={(e) => setName(e.target.value)} />
-            <Field label="Plate number *" value={plateNumber} onChange={(e) => setPlateNumber(e.target.value)} />
+            <Field label="Vehicle name *" placeholder="e.g. Truck 12" value={name} onChange={(e) => setName(e.target.value)} />
+            <Field label="Plate number *" placeholder="e.g. T 123 ABC" value={plateNumber} onChange={(e) => setPlateNumber(e.target.value)} />
             <Select label="Type *" value={vehicleType} onChange={(e) => setVehicleType(e.target.value)}>
               {VEHICLE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </Select>
@@ -122,10 +122,10 @@ export function VehicleFormModal({ open, vehicle, onClose, onSaved }: VehicleFor
         <div>
           <h3 className="text-sm font-semibold text-ink-900">Specs</h3>
           <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Field label="Manufacturer" value={manufacturer} onChange={(e) => setManufacturer(e.target.value)} />
-            <Field label="Model" value={model} onChange={(e) => setModel(e.target.value)} />
-            <Field label="Year" type="number" value={year} onChange={(e) => setYear(e.target.value)} />
-            <Field label="Capacity (tons)" type="number" step="0.001" value={capacityTons} onChange={(e) => setCapacityTons(e.target.value)} />
+            <Field label="Manufacturer" placeholder="e.g. Scania" value={manufacturer} onChange={(e) => setManufacturer(e.target.value)} />
+            <Field label="Model" placeholder="e.g. R500" value={model} onChange={(e) => setModel(e.target.value)} />
+            <Field label="Year" placeholder="e.g. 2019" type="number" value={year} onChange={(e) => setYear(e.target.value)} />
+            <Field label="Capacity (tons)" placeholder="e.g. 30" type="number" step="0.001" value={capacityTons} onChange={(e) => setCapacityTons(e.target.value)} />
           </div>
         </div>
 

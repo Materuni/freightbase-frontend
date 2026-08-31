@@ -6,7 +6,7 @@ import { apexUrl } from "@/lib/tenant";
 import { Button, Card, Badge, Field, Select, Avatar, TableSkeletonRows } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { MultiSelect } from "@/components/MultiSelect";
-import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterField } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, ListTabRibbon, countActiveFilters, FilterField } from "@/components/ListFiltersCollapse";
 import { Pagination } from "@/components/Pagination";
 import { IconUsers } from "@/components/icons";
 import { DEFAULT_PAGE_SIZE, paginateLocal, useList } from "@/lib/useList";
@@ -47,11 +47,11 @@ export default function TeamUsersPage() {
   });
 
   const load = () =>
-    api.get("/api/v1/auth/team/")
-      .then((r) => setMembers(r.data))
+    api.get(filters.department ? `/api/v1/auth/team/by-department/${filters.department}/` : "/api/v1/auth/team/")
+      .then((r) => setMembers(r.data.results ?? r.data))
       .catch(() => setMembers([]))
       .finally(() => setLoading(false));
-  useEffect(() => { load(); }, []);
+  useEffect(() => { setLoading(true); load(); }, [filters.department]);
   useEffect(() => {
     api.get("/api/v1/auth/team/role-options/").then((r) => setOptions({
       roles: r.data.roles || [],
@@ -108,7 +108,7 @@ export default function TeamUsersPage() {
         <Button onClick={() => setInviteOpen(true)}>+ Invite member</Button>
       </div>
 
-      {actionErr && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{actionErr}</p>}
+      {actionErr && <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{actionErr}</p>}
 
       <Card className="overflow-hidden">
       <ListFilterBar
@@ -122,16 +122,16 @@ export default function TeamUsersPage() {
         tabs={<ListTabRibbon items={tabs} value={tab} onChange={(k) => setTab(k as ListTab)} />}
       >
         <FilterField label="Access">
-          <select value={filters.role ?? ""} onChange={(e) => setFilters((s) => ({ ...s, role: e.target.value }))} className={filterFieldClass}>
+          <Select value={filters.role ?? ""} onChange={(e) => setFilters((s) => ({ ...s, role: e.target.value }))}>
             <option value="">All</option>
             {options.roles.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-          </select>
+          </Select>
         </FilterField>
         <FilterField label="Department">
-          <select value={filters.department ?? ""} onChange={(e) => setFilters((s) => ({ ...s, department: e.target.value }))} className={filterFieldClass}>
+          <Select value={filters.department ?? ""} onChange={(e) => setFilters((s) => ({ ...s, department: e.target.value }))}>
             <option value="">All</option>
             {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
+          </Select>
         </FilterField>
       </ListFilterBar>
 
@@ -429,7 +429,7 @@ function InviteModal({ open, onClose, roles, seats, departments, jobCategories, 
     <Modal open={open} onClose={onClose} title="Invite team member" size="lg"
       subtitle="They'll join this workspace with the role, department, and payment branch you pick.">
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Email" type="email" name="email" autoComplete="off" value={f.email}
+        <Field label="Email" placeholder="name@company.com" type="email" name="email" autoComplete="off" value={f.email}
           onChange={(e) => setF({ ...f, email: e.target.value })} required autoFocus />
         <p className="text-xs text-ink-400">
           If they already have a {PLATFORM_NAME} account, they&apos;ll be added immediately with their existing login.
@@ -441,7 +441,7 @@ function InviteModal({ open, onClose, roles, seats, departments, jobCategories, 
           roles={roles} seats={seats} departments={departments} jobCategories={jobCategories}
           onChange={(patch) => setF({ ...f, ...patch })}
         />
-        {err && <p className="text-sm text-red-600">{err}</p>}
+        {err && <p className="text-sm text-error-600">{err}</p>}
         <div className="flex justify-end gap-3 pt-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
           <Button type="submit" loading={busy} loadingLabel="Sending…">Send invite</Button>
@@ -515,7 +515,7 @@ function EditModal({ member, myEmail, activeOwners, roles, seats, departments, j
         {isSoleActiveOwner && (
           <p className="text-xs text-ink-400">This is the only active owner. Promote someone else before changing their role or suspending them.</p>
         )}
-        {err && <p className="text-sm text-red-600">{err}</p>}
+        {err && <p className="text-sm text-error-600">{err}</p>}
         <div className="flex items-center justify-between gap-3 pt-2">
           <Button type="button" variant="ghost" disabled={busy || suspendLocked} onClick={toggleStatus}
             title={isSelf ? "You can't suspend your own account." : isSoleActiveOwner ? "This workspace needs at least one active owner." : undefined}>

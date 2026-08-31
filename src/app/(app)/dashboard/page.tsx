@@ -4,12 +4,18 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
-import { isWorkspaceNotReadyError, useWorkspaceReady, SETUP_LOADER_LABEL, useWaitingForSchema } from "@/lib/workspaceStatus";
 import { Card, Badge, PageLoader } from "@/components/primitives";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
-import { DashboardOnboardingPrompts } from "@/components/DashboardOnboardingPrompts";
-import { MultiAreaChart } from "@/components/charts";
-import { IconArrowRight, IconGrid } from "@/components/icons";
+import { MultiAreaChart, CHART_PRIMARY, CHART_HIGHLIGHT } from "@/components/charts";
+import {
+  IconArrowRight,
+  IconCash,
+  IconClock,
+  IconGrid,
+  IconInvoice,
+  IconTruck,
+} from "@/components/icons";
+import { MetricCard } from "@/components/application";
 
 const money = (n: number) =>
   "TZS " + Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
@@ -25,50 +31,80 @@ function greeting(name: string | null) {
 export default function Home() {
   const displayName = useAuth((s) => s.displayName);
   const canSeeBalances = usePermissions((s) => s.isOwnerOrAdmin || s.isHOD || s.isFinance);
-  const workspaceReady = useWorkspaceReady();
-  const waitingForSchema = useWaitingForSchema();
   const [a, setA] = useState<any>(null);
   const [ar, setAr] = useState<any>(null);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!workspaceReady) return;
-    api.get("/api/v1/analytics/")
-      .then((r) => { setA(r.data); setErr(null); })
-      .catch((e) => { if (!isWorkspaceNotReadyError(e)) setErr("Failed to load analytics"); });
+    api.get("/api/v1/analytics/").then((r) => setA(r.data)).catch(() => setErr("Failed to load analytics"));
     api.get("/api/v1/invoices/receivables/").then((r) => setAr(r.data)).catch(() => {});
-  }, [workspaceReady]);
+  }, []);
+
+  if (err) return <p className="text-error-500">{err}</p>;
 
   const k = a?.kpis;
-  const showSetupLoader = waitingForSchema;
-
-  if (showSetupLoader) {
-    return <PageLoader label={SETUP_LOADER_LABEL} />;
-  }
 
   return (
     <div className="space-y-8">
-      <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">
-        <span className="text-brand-500"><IconGrid /></span> {greeting(displayName)}
-      </h1>
-
-      <DashboardOnboardingPrompts />
-
-      {err && <p className="text-red-500">{err}</p>}
+      <div>
+        <div>
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
+            <IconGrid className="h-3.5 w-3.5" /> Operations overview
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-ink-900">{greeting(displayName)}</h1>
+          <p className="mt-1 text-sm text-ink-500">Here is what needs your attention today.</p>
+        </div>
+      </div>
 
       {canSeeBalances && <BranchBalancesCard />}
 
-      {workspaceReady && !a && !err && <PageLoader />}
+      {!a && <PageLoader />}
 
       {k && (
-        <Card className="p-0">
-          <div className="grid grid-cols-2 lg:grid-cols-4">
-            <Metric href="/invoices" label="Outstanding" value={money(k.outstanding)} />
-            <Metric href="/cash" label="Approved, unpaid" value={String(k.cash_requests_unpaid ?? 0)} />
-            <Metric href="/cash" label="Awaiting approval" value={String(k.cash_requests_pending)} />
-            <Metric href="/trips" label="Trips in transit" value={String(k.active_trips)} last />
+        <section aria-labelledby="dashboard-kpis">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 id="dashboard-kpis" className="text-sm font-semibold text-ink-800">At a glance</h2>
+            <span className="text-xs text-ink-400">Live operational totals</span>
           </div>
-        </Card>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <MetricCard
+              href="/invoices"
+              label="Outstanding"
+              value={money(k.outstanding)}
+              context="Across unpaid invoices"
+              signal="Receivables"
+              tone="brand"
+              icon={IconInvoice}
+            />
+            <MetricCard
+              href="/cash"
+              label="Approved, unpaid"
+              value={String(k.cash_requests_unpaid ?? 0)}
+              context="Ready for disbursement"
+              signal="Ready to pay"
+              tone="success"
+              icon={IconCash}
+            />
+            <MetricCard
+              href="/cash"
+              label="Awaiting approval"
+              value={String(k.cash_requests_pending ?? 0)}
+              context="Requests requiring review"
+              signal="Needs attention"
+              tone="warning"
+              icon={IconClock}
+            />
+            <MetricCard
+              href="/trips"
+              label="Trips in transit"
+              value={String(k.active_trips ?? 0)}
+              context="Currently on the road"
+              signal="Live operations"
+              tone="accent"
+              icon={IconTruck}
+            />
+          </div>
+        </section>
       )}
 
       {a && (
@@ -84,7 +120,7 @@ export default function Home() {
             </div>
           </div>
           {a.monthly_revenue.length
-            ? <MultiAreaChart data={a.monthly_revenue} series={[{ key: "billed", label: "Billed", color: "#009cd8" }, { key: "paid", label: "Paid", color: "#ff6c37" }]} />
+            ? <MultiAreaChart data={a.monthly_revenue} series={[{ key: "billed", label: "Billed", color: CHART_PRIMARY }, { key: "paid", label: "Paid", color: CHART_HIGHLIGHT }]} />
             : <p className="py-12 text-center text-sm text-ink-400">No billing data yet.</p>}
 
           {ar && (
@@ -126,17 +162,5 @@ export default function Home() {
         </Card>
       )}
     </div>
-  );
-}
-
-function Metric({ href, label, value, last }: { href: string; label: string; value: string; last?: boolean }) {
-  return (
-    <Link
-      href={href}
-      className={`px-5 py-5 transition hover:bg-ink-50 ${last ? "" : "border-b border-ink-100 lg:border-b-0 lg:border-r"}`}
-    >
-      <div className="text-xs font-medium text-ink-400">{label}</div>
-      <div className="mt-1.5 text-xl font-semibold tabular-nums text-ink-900">{value}</div>
-    </Link>
   );
 }

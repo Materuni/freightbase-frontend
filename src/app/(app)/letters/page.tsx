@@ -6,13 +6,13 @@ import { api } from "@/lib/api";
 import { DEFAULT_PAGE_SIZE, usePagedList } from "@/lib/useList";
 import { usePersistedFilters } from "@/lib/persistFilters";
 import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
-import { Button, Card, Badge, Field, Select, TableSkeletonRows } from "@/components/primitives";
+import { Button, Card, Badge, Field, Select, TableSkeletonRows, TextArea } from "@/components/primitives";
 import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import { FeatureAnalytics } from "@/components/FeatureAnalytics";
 import { useAnalytics } from "@/lib/useAnalytics";
 import { IconFile } from "@/components/icons";
 import { Pagination } from "@/components/Pagination";
-import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterField } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, ListTabRibbon, countActiveFilters, FilterField } from "@/components/ListFiltersCollapse";
 
 interface Letter {
   id: string; reference_number: string; subject: string; sent_to_name: string; category_name: string;
@@ -136,7 +136,7 @@ export default function Letters() {
         />
       </div>
 
-      {actionErr && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{actionErr}</p>}
+      {actionErr && <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{actionErr}</p>}
 
       <Card className="overflow-hidden">
       <ListFilterBar
@@ -162,23 +162,23 @@ export default function Letters() {
         }
       >
         <FilterField label="Organization">
-          <select value={filters.sent_to ?? ""} onChange={(e) => setFilters((s) => ({ ...s, sent_to: e.target.value }))} className={filterFieldClass}>
+          <Select value={filters.sent_to ?? ""} onChange={(e) => setFilters((s) => ({ ...s, sent_to: e.target.value }))}>
             <option value="">All</option>
             {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-          </select>
+          </Select>
         </FilterField>
         <FilterField label="Category">
-          <select value={filters.category ?? ""} onChange={(e) => setFilters((s) => ({ ...s, category: e.target.value }))} className={filterFieldClass}>
+          <Select value={filters.category ?? ""} onChange={(e) => setFilters((s) => ({ ...s, category: e.target.value }))}>
             <option value="">All</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          </Select>
         </FilterField>
         <FilterField label="Language">
-          <select value={filters.language ?? ""} onChange={(e) => setFilters((s) => ({ ...s, language: e.target.value }))} className={filterFieldClass}>
+          <Select value={filters.language ?? ""} onChange={(e) => setFilters((s) => ({ ...s, language: e.target.value }))}>
             <option value="">All</option>
             <option value="english">English</option>
             <option value="swahili">Swahili</option>
-          </select>
+          </Select>
         </FilterField>
       </ListFilterBar>
 
@@ -215,7 +215,7 @@ export default function Letters() {
                     {l.approval_status === "pending" && (
                       <div className="flex justify-end gap-2">
                         <button onClick={() => act(l, "approve")} className="rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-100">Approve</button>
-                        <button onClick={() => { setRejectRow(l); setRejectReason(""); setActionErr(null); }} className="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100">Reject</button>
+                        <button onClick={() => { setRejectRow(l); setRejectReason(""); setActionErr(null); }} className="rounded-lg bg-error-50 px-3 py-1.5 text-xs font-semibold text-error-600 hover:bg-error-100">Reject</button>
                       </div>
                     )}
                     {l.approval_status === "approved" && (
@@ -236,7 +236,7 @@ export default function Letters() {
       <Modal open={open} onClose={() => setOpen(false)} title="New letter"
         subtitle="Draft a letter for internal approval before it is sent.">
         <form onSubmit={submit} className="space-y-4">
-          <Field label="Subject" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} required autoFocus />
+          <Field label="Subject" placeholder="e.g. Request for clearance extension" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} required autoFocus />
           <div className="grid grid-cols-2 gap-3">
             <Select label="Sent to" required value={form.sent_to} onChange={(e) => setForm({ ...form, sent_to: e.target.value })}>
               <option value="">Select…</option>
@@ -250,12 +250,9 @@ export default function Letters() {
           <Select label="Language" value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
             <option value="english">English</option><option value="swahili">Swahili</option>
           </Select>
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-ink-700">Content</span>
-            <textarea required rows={5} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })}
-              className="w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 shadow-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10" />
-          </label>
-          {err && <p className="text-sm text-red-600">{err}</p>}
+          <TextArea label="Content" placeholder="Write the body of the letter…" required rows={5}
+            value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} />
+          {err && <p className="text-sm text-error-600">{err}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit" loading={saving} loadingLabel="Saving…">Create draft</Button>
@@ -269,8 +266,8 @@ export default function Letters() {
           <p className="text-sm leading-relaxed text-ink-600">
             This returns the letter to draft. The sender can revise and resubmit.
           </p>
-          <Field label="Reason" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} required autoFocus />
-          {actionErr && <p className="text-sm text-red-600">{actionErr}</p>}
+          <Field label="Reason" placeholder="Why is this letter being rejected?" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} required autoFocus />
+          {actionErr && <p className="text-sm text-error-600">{actionErr}</p>}
           <ModalQuestion tone="danger">Reject this letter?</ModalQuestion>
           <ModalActions>
             <Button type="button" variant="ghost" onClick={() => setRejectRow(null)}>Cancel</Button>

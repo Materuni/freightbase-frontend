@@ -293,7 +293,7 @@ export default function CashRequestDetail() {
               <DetailField label="Request number">{req.request_number}</DetailField>
               <DetailField label="Request type">
                 {requestTypeLabel(req)}
-                {req.is_iou_request && <span className="ml-2 text-xs font-semibold text-amber-700">IOU</span>}
+                {req.is_iou_request && <span className="ml-2 text-xs font-semibold text-warning-700">IOU</span>}
               </DetailField>
               <DetailField label="Category">{formatCashCategoryLabel(req.category_name) || "—"}</DetailField>
               <DetailField label="Urgency"><span className="capitalize">{req.urgency}</span></DetailField>

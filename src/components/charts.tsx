@@ -1,7 +1,18 @@
 "use client";
 import { useId } from "react";
 
-const PALETTE = ["#009cd8", "#ff6c37", "#4a3ccb", "#10b981", "#f59e0b", "#2fb6f5", "#ef4444", "#64748b"];
+/* Deep teal is the primary data series, warm orange the highlight/comparison
+   value, then muted teal-neutrals (doc §25A: "Do not create rainbow-coloured
+   charts"). The last three are semantic and only surface when a series count
+   genuinely runs that deep. */
+const PALETTE = ["#104b59", "#ff7c46", "#3f8496", "#86b0b9", "#1a6377", "#c2cfd2", "#12b76a", "#f79009"];
+
+/** Chart chrome — grid lines, tracks and axis labels. */
+const CHART_TRACK = "#dce5e7";
+const CHART_GRID = "#eff3f3";
+const CHART_LABEL = "#8a9ca1";
+export const CHART_PRIMARY = "#104b59";
+export const CHART_HIGHLIGHT = "#ff7c46";
 
 /** Donut with a center total label */
 export function Donut({ data, size = 168, centerLabel }: { data: { label: string; value: number }[]; size?: number; centerLabel?: string }) {
@@ -13,7 +24,7 @@ export function Donut({ data, size = 168, centerLabel }: { data: { label: string
     <div className="flex items-center gap-5">
       <div className="relative shrink-0" style={{ width: size, height: size }}>
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#eef2f6" strokeWidth={14} />
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={CHART_TRACK} strokeWidth={14} />
           {data.map((d, i) => {
             const dash = (d.value / total) * c;
             const el = (
@@ -45,7 +56,7 @@ export function Donut({ data, size = 168, centerLabel }: { data: { label: string
 }
 
 /** Radial progress gauge with a big % in the middle */
-export function Gauge({ value, label, size = 150, color = "#009cd8" }: { value: number; label: string; size?: number; color?: string }) {
+export function Gauge({ value, label, size = 150, color = CHART_PRIMARY }: { value: number; label: string; size?: number; color?: string }) {
   const r = size / 2 - 12;
   const c = 2 * Math.PI * r;
   const pct = Math.max(0, Math.min(100, value));
@@ -56,10 +67,10 @@ export function Gauge({ value, label, size = 150, color = "#009cd8" }: { value: 
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
           <defs>
             <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#2fb6f5" /><stop offset="100%" stopColor={color} />
+              <stop offset="0%" stopColor="#3f8496" /><stop offset="100%" stopColor={color} />
             </linearGradient>
           </defs>
-          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#eef2f6" strokeWidth={12} />
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={CHART_TRACK} strokeWidth={12} />
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`url(#${id})`} strokeWidth={12}
             strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`}
             style={{ transition: "stroke-dasharray .6s ease" }} />
@@ -107,7 +118,7 @@ export function MultiAreaChart({ data, series, height = 240 }:
       </defs>
       {[0.25, 0.5, 0.75, 1].map((g, i) => (
         <line key={i} x1={padL} x2={w} y1={padT + innerH * (1 - g)} y2={padT + innerH * (1 - g)}
-          stroke="#eef2f6" strokeWidth={1} />
+          stroke={CHART_GRID} strokeWidth={1} />
       ))}
       {series.map((s) => {
         const pts = data.map((d, i) => [x(i), y(d[s.key] || 0)]);
@@ -121,7 +132,7 @@ export function MultiAreaChart({ data, series, height = 240 }:
         );
       })}
       {data.map((d, i) => (
-        <text key={i} x={x(i)} y={height - 8} textAnchor="middle" fontSize="11" fill="#94a3b8">{d.month}</text>
+        <text key={i} x={x(i)} y={height - 8} textAnchor="middle" fontSize="11" fill={CHART_LABEL}>{d.month}</text>
       ))}
     </svg>
   );

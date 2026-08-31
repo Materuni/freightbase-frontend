@@ -57,7 +57,7 @@ export default function WorkflowTypeDetail() {
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-xs text-ink-400">{s.sla_hours ? `${s.sla_hours}h SLA` : "no SLA"}</span>
-                <button onClick={() => removeStage(s.id)} className="text-xs font-semibold text-red-600 hover:underline">Remove</button>
+                <button onClick={() => removeStage(s.id)} className="text-xs font-semibold text-error-600 hover:underline">Remove</button>
               </div>
             </div>
           ))}
@@ -68,7 +68,7 @@ export default function WorkflowTypeDetail() {
           <Field label="" type="number" placeholder="SLA hours" value={form.sla_hours} onChange={(e) => setForm({ ...form, sla_hours: e.target.value })} />
           <Button type="submit" loading={saving} className="col-span-4">Add stage</Button>
         </form>
-        {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
+        {err && <p className="mt-2 text-sm text-error-600">{err}</p>}
       </Card>
     </div>
   );

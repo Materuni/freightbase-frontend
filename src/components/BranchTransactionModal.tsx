@@ -105,7 +105,7 @@ export function BranchTransactionModal({ type, sourceBranchId, branch, onClose, 
               onlyAccessible={false} exclude={sourceBranchId} required />
           )}
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Amount" type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(maskAmountInput(e.target.value, currency))} required />
+            <Field label="Amount" placeholder="0.00" type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(maskAmountInput(e.target.value, currency))} required />
             <Select label="Currency" value={currency} onChange={(e) => {
               const next = e.target.value;
               setCurrency(next);

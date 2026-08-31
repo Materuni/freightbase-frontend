@@ -68,7 +68,7 @@ export function CancelRequestModal({
           <p className="rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-700">
             This cancels your request before it is approved. You can submit a new one later if needed.
           </p>
-          <TextArea label="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} autoFocus />
+          <TextArea label="Reason (optional)" placeholder="Why are you cancelling this request?" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} autoFocus />
           {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>}
           <ModalActions>
             <Button type="button" variant="ghost" onClick={closeAll}>Back</Button>

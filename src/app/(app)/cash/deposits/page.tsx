@@ -4,11 +4,11 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { DEFAULT_PAGE_SIZE, useList, usePagedList } from "@/lib/useList";
 import { stripFilterParams, usePersistedFilters } from "@/lib/persistFilters";
-import { Button, Card, Badge, TableSkeletonRows, RowActionButton } from "@/components/primitives";
+import { Button, Card, Badge, TableSkeletonRows, RowActionButton, Select } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { Pagination } from "@/components/Pagination";
-import { ListFilterBar, countActiveFilters, filterFieldClass, FilterField } from "@/components/ListFiltersCollapse";
+import { ListFilterBar, countActiveFilters, FilterField } from "@/components/ListFiltersCollapse";
 import { IconInvoice } from "@/components/icons";
 import { money } from "@/components/cash/money";
 import { formatClientName } from "@/lib/textFormatting";
@@ -111,20 +111,20 @@ export default function ContainerDeposits() {
           defaultOpen={countActiveFilters(filters) > 0}
         >
           <FilterField label="Shipping line">
-            <select value={filters.shipping_line ?? ""} onChange={(e) => setFilter("shipping_line", e.target.value)} className={filterFieldClass}>
+            <Select value={filters.shipping_line ?? ""} onChange={(e) => setFilter("shipping_line", e.target.value)}>
               <option value="">All</option>
               {lines.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-            </select>
+            </Select>
           </FilterField>
           <FilterField label="Status">
-            <select value={filters.deposit_status ?? ""} onChange={(e) => setFilter("deposit_status", e.target.value)} className={filterFieldClass}>
+            <Select value={filters.deposit_status ?? ""} onChange={(e) => setFilter("deposit_status", e.target.value)}>
               <option value="">All</option>
               <option value="pending">Pending</option>
               <option value="paid">Paid</option>
               <option value="cleared">Cleared</option>
               <option value="rolled_over">Rolled over</option>
               <option value="refunded">Refunded</option>
-            </select>
+            </Select>
           </FilterField>
         </ListFilterBar>
 

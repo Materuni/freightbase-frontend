@@ -63,7 +63,6 @@ function HandoffExchange() {
 function HandoffStatus({ state, message }: { state: "loading" | "error"; message?: string }) {
   return (
     <AuthSplitShell
-      eyebrow={state === "loading" ? "One moment" : "Sign-in link expired"}
       title={state === "loading" ? "Signing you in…" : "Couldn't sign you in"}
       subtitle={state === "loading" ? "Completing sign-in on your workspace." : (message || "Please sign in again.")}
     >

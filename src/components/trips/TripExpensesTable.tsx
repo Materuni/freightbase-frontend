@@ -10,6 +10,9 @@ import type { TransportationExpense, TruckAssignment } from "./types";
 import { expenseCategoryLabel, formatDate } from "./formatters";
 import { money } from "./money";
 import { formatCashCategoryLabel, truncateCashCategoryForTable } from "@/lib/textFormatting";
+import { api } from "@/lib/api";
+import { RowActionButton } from "@/components/primitives";
+import { useState } from "react";
 
 const EXPENSE_COLUMNS = [
   { key: "category", label: "Category" },
@@ -18,6 +21,7 @@ const EXPENSE_COLUMNS = [
   { key: "date", label: "Incurred date" },
   { key: "created_by", label: "Created by" },
   { key: "truck", label: "Truck" },
+  { key: "actions", label: "" },
 ];
 
 function hasPositiveAmount(value: string | number | null | undefined) {
@@ -68,6 +72,14 @@ export function TripExpensesTable({
   emptyMessage?: string;
 }) {
   const rows = limit ? expenses.slice(0, limit) : expenses;
+  const [resyncing, setResyncing] = useState<string | null>(null);
+
+  async function resync(id: string) {
+    setResyncing(id);
+    try { await api.post(`/api/v1/transportation-expenses/${id}/resync/`); }
+    catch (error: any) { window.alert(error.response?.data?.detail ?? "Could not resync this expense."); }
+    finally { setResyncing(null); }
+  }
 
   return (
     <TripDataTable
@@ -105,6 +117,11 @@ export function TripExpensesTable({
             <TripTableCell>{e.requested_by_name || "—"}</TripTableCell>
             <TripTableCell className={e.assignment ? "font-semibold text-ink-900" : "text-ink-500"}>
               {truckLabel(e, assignments)}
+            </TripTableCell>
+            <TripTableCell>
+              <RowActionButton tone="ink" disabled={resyncing === e.id} onClick={() => resync(e.id)}>
+                {resyncing === e.id ? "Syncing…" : "Resync"}
+              </RowActionButton>
             </TripTableCell>
           </TripTableRow>
         );

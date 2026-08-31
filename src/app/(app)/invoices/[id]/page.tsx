@@ -70,7 +70,7 @@ export default function InvoiceDetail() {
         </div>
         <div className="mt-4 grid grid-cols-3 gap-4 border-t border-ink-100 pt-4">
           <div><div className="text-xs text-ink-400">Total</div><div className="text-lg font-bold text-ink-900">{money(invoice.total_amount, invoice.currency)}</div></div>
-          <div><div className="text-xs text-ink-400">Paid</div><div className="text-lg font-bold text-emerald-600">{money(invoice.paid_amount, invoice.currency)}</div></div>
+          <div><div className="text-xs text-ink-400">Paid</div><div className="text-lg font-bold text-success-600">{money(invoice.paid_amount, invoice.currency)}</div></div>
           <div><div className="text-xs text-ink-400">Outstanding</div><div className="text-lg font-bold text-accent-600">{money(invoice.outstanding_amount, invoice.currency)}</div></div>
         </div>
       </Card>
@@ -99,14 +99,14 @@ export default function InvoiceDetail() {
       <Modal open={payOpen} onClose={() => setPayOpen(false)} title="Record payment"
         subtitle={`${invoice.invoice_number} · outstanding ${money(invoice.outstanding_amount, invoice.currency)}`}>
         <form onSubmit={recordPayment} className="space-y-4">
-          <Field label="Amount received" type="text" inputMode="decimal" required autoFocus value={form.amount} onChange={(e) => setForm({ ...form, amount: maskAmountInput(e.target.value, invoice.currency) })} />
+          <Field label="Amount received" placeholder="0.00" type="text" inputMode="decimal" required autoFocus value={form.amount} onChange={(e) => setForm({ ...form, amount: maskAmountInput(e.target.value, invoice.currency) })} />
           <Select label="Method" value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })}>
             <option value="bank">Bank Transfer</option><option value="mobile">Mobile Money</option>
             <option value="cash">Cash</option><option value="cheque">Cheque</option>
           </Select>
-          <Field label="Reference" value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} />
+          <Field label="Reference" placeholder="e.g. TXN-4821" value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} />
           <Field label="Payment date" type="date" value={form.payment_date} onChange={(e) => setForm({ ...form, payment_date: e.target.value })} />
-          {err && <p className="text-sm text-red-600">{err}</p>}
+          {err && <p className="text-sm text-error-600">{err}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="ghost" onClick={() => setPayOpen(false)}>Cancel</Button>
             <Button type="submit" loading={busy} loadingLabel="Saving…">Record payment</Button>

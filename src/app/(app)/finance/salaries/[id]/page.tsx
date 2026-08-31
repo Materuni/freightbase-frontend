@@ -51,7 +51,7 @@ export default function SalaryDetailPage() {
           )}
         </div>
       </div>
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
       <Card className="grid grid-cols-2 gap-4 p-6 sm:grid-cols-4">
         <SummaryItem label="Base">{money(salary.base_salary, salary.currency)}</SummaryItem>
         <SummaryItem label="Deductions">{money(salary.deductions, salary.currency)}</SummaryItem>
