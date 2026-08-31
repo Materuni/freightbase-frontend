@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
-import { IconArrowRight } from "@/components/icons";
+import { IconArrowRight, IconShield } from "@/components/icons";
 import { Button, Field } from "@/components/primitives";
 import { api } from "@/lib/api";
 import { PLATFORM_NAME } from "@/lib/brand";

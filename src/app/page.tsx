@@ -7,8 +7,8 @@ import { subdomain } from "@/lib/tenant";
 import { useAuth } from "@/lib/auth";
 import {
   IconTruck, IconFile, IconInvoice, IconFuel, IconUsers, IconLayers,
-  IconCheck, IconShield, IconReport, IconBuilding,
-  IconCash, IconClock, IconGrid, IconTrend,
+  IconCheck, IconArrowRight, IconShield, IconReport, IconBuilding,
+  IconCash, IconCard, IconClock, IconGrid, IconTrend,
 } from "@/components/icons";
 import { PLATFORM_NAME } from "@/lib/brand";
 import { Logo } from "@/components/Logo";
@@ -185,14 +185,31 @@ export default function Home() {
 
           {/* Control row. The reference puts a pickup/destination lookup here;
               there is no rating or tracking engine behind this product, so a
-              pair of location fields would be a dead form (doc §31.2). The
-              row leads with the actual invitation — an unlabelled black
-              square was carrying /register before, which asked the visitor
-              to guess. Full-width and stacked below 768px. */}
-          <div className="mt-10 flex w-full flex-col items-stretch gap-3 sm:mt-12 md:flex-row md:flex-wrap md:items-center md:justify-center">
-            <CtaButton href="/register" arrow full className="md:w-auto">Start free</CtaButton>
-            <GhostButton href="#product" full className="md:w-auto">Explore the platform</GhostButton>
-            <GhostButton href="#pricing" full className="md:w-auto">Plans for your team</GhostButton>
+              pair of location fields would be a dead form (doc §31.2). Same
+              silhouette, real destinations. Stacks full-width below 768px and
+              drops the arrow there, where the header already carries the CTA. */}
+          <div className="mt-10 flex w-full flex-col items-stretch gap-2.5 sm:mt-12 md:flex-row md:flex-wrap md:items-center md:justify-center">
+            <a
+              href="#product"
+              className="group inline-flex min-h-13 w-full items-center justify-between rounded-xl border border-field-border bg-white px-5 text-sm font-semibold text-ink-700 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-brand-600 hover:text-brand-700 hover:shadow-[var(--shadow-lift)] motion-reduce:transform-none motion-reduce:transition-none md:w-[12.5rem]"
+            >
+              Explore the platform
+              <IconGrid className="h-4 w-4 text-ink-400 transition-all duration-300 ease-out group-hover:translate-x-0.5 group-hover:text-brand-600 motion-reduce:transform-none" />
+            </a>
+            <a
+              href="#pricing"
+              className="group inline-flex min-h-13 w-full items-center justify-between rounded-xl border border-field-border bg-white px-5 text-sm font-semibold text-ink-700 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-brand-600 hover:text-brand-700 hover:shadow-[var(--shadow-lift)] motion-reduce:transform-none motion-reduce:transition-none md:w-[12.5rem]"
+            >
+              Plans for your team
+              <IconCard className="h-4 w-4 text-ink-400 transition-all duration-300 ease-out group-hover:translate-x-0.5 group-hover:text-brand-600 motion-reduce:transform-none" />
+            </a>
+            <Link
+              href="/register"
+              aria-label="Start free"
+              className="group hidden h-13 w-13 place-items-center rounded-xl bg-ink-950 text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-brand-600 hover:shadow-[var(--shadow-lift)] motion-reduce:transform-none motion-reduce:transition-none md:grid"
+            >
+              <IconArrowRight className="h-5 w-5 transition-transform duration-300 ease-out group-hover:translate-x-0.5 motion-reduce:transform-none" />
+            </Link>
           </div>
         </div>
 
