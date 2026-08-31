@@ -27,6 +27,7 @@ import { SearchableSelect, type SearchableOption } from "@/components/Searchable
 import { fetchAllListItems } from "@/lib/fetchAllListItems";
 import { DestinationSelect } from "@/components/DestinationSelect";
 import { IconTruck, IconUsers } from "@/components/icons";
+import { WorkflowStepper } from "@/components/WorkflowStepper";
 import type { DraftAssignment } from "./types";
 import { formatClientName } from "@/lib/textFormatting";
 import { cargoTypeLabel, containerTypeLabel, directionLabel, formatDate, quotationModeLabel, truckUnitLabel } from "./formatters";
@@ -46,10 +47,12 @@ const CONTAINER_TYPES = [
 ];
 
 const STEPS = [
-  { key: 1, label: "Trip information" },
-  { key: 2, label: "Truck assignment" },
-  { key: 3, label: "Review & submit" },
+  { key: 1, label: "Trip information", description: "Route and schedule" },
+  { key: 2, label: "Truck assignment", description: "Fleet, cargo and rates" },
+  { key: 3, label: "Review & submit", description: "Confirm everything" },
 ] as const;
+
+const TRIP_DRAFT_KEY = "shehena:create-trip-draft:v1";
 
 function newAssignmentId() {
   return `truck_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -162,6 +165,9 @@ export function CreateTripForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [draftSavedAt, setDraftSavedAt] = useState<Date | null>(null);
+  const [partialTrip, setPartialTrip] = useState<{ id: string; assigned: number; total: number } | null>(null);
+  const draftReady = useRef(false);
 
   const editingTruck = editingTruckId ? assignments.find((a) => a.tempId === editingTruckId) : null;
   const editingTruckIndex = editingTruckId ? assignments.findIndex((a) => a.tempId === editingTruckId) : -1;
@@ -188,6 +194,57 @@ export function CreateTripForm() {
   useEffect(() => {
     scrollToFormTop();
   }, [step]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(TRIP_DRAFT_KEY);
+      if (raw) {
+        const draft = JSON.parse(raw);
+        setStep(Math.max(1, Math.min(3, Number(draft.step) || 1)));
+        setClient(draft.client || "");
+        setClientLabel(draft.clientLabel || "");
+        setOrigin(draft.origin || "");
+        setDestination(draft.destination || "");
+        setDirection(draft.direction === "return" ? "return" : "go");
+        setDepartureDate(draft.departureDate || "");
+        setExpectedReturnDate(draft.expectedReturnDate || "");
+        setDescription(draft.description || "");
+        setSpecialInstructions(draft.specialInstructions || "");
+        setCurrency(draft.currency || "TZS");
+        setQuotationMode(draft.quotationMode === "manual" ? "manual" : "auto");
+        setTotalQuotation(draft.totalQuotation || "");
+        setDisplayTotalQuotation(draft.displayTotalQuotation || "");
+        setAdvancePercentage(draft.advancePercentage || "");
+        if (draft.fxRates) setFxRates(draft.fxRates);
+        if (Array.isArray(draft.assignments)) setAssignments(draft.assignments);
+        if (draft.savedAt) setDraftSavedAt(new Date(draft.savedAt));
+      }
+    } catch {
+      localStorage.removeItem(TRIP_DRAFT_KEY);
+    } finally {
+      draftReady.current = true;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!draftReady.current || partialTrip) return;
+    const timer = window.setTimeout(() => {
+      const savedAt = new Date();
+      localStorage.setItem(TRIP_DRAFT_KEY, JSON.stringify({
+        step, client, clientLabel, origin, destination, direction, departureDate,
+        expectedReturnDate, description, specialInstructions, currency,
+        quotationMode, totalQuotation, displayTotalQuotation, advancePercentage,
+        fxRates, assignments, savedAt: savedAt.toISOString(),
+      }));
+      setDraftSavedAt(savedAt);
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [
+    step, client, clientLabel, origin, destination, direction, departureDate,
+    expectedReturnDate, description, specialInstructions, currency,
+    quotationMode, totalQuotation, displayTotalQuotation, advancePercentage,
+    fxRates, assignments, partialTrip,
+  ]);
 
   useEffect(() => {
     setClientsLoading(true);
@@ -500,6 +557,7 @@ export function CreateTripForm() {
   }
 
   async function submit() {
+    if (partialTrip) return;
     if (!validateStep1() || !validateStep2()) {
       const nextStep = validateStep1() ? 2 : 1;
       setStep(nextStep);
@@ -508,6 +566,8 @@ export function CreateTripForm() {
     }
     setSaving(true);
     setBanner(null);
+    let createdTripId: string | null = null;
+    let assignedCount = 0;
     try {
       const rows = assignments.filter((a) => a.vehicle && a.driver);
       const totalFromTrucks = rows.reduce((sum, r) => sum + amountNumber(r.displayAmount), 0);
@@ -533,6 +593,7 @@ export function CreateTripForm() {
       payload.fx_rates = buildFxRatesPayload(currency, fxRates, fxFieldConfigs);
 
       const { data: trip } = await api.post("/api/v1/trips/", payload);
+      createdTripId = String(trip.id);
 
       for (const row of rows) {
         const assignmentPayload: Record<string, unknown> = {
@@ -558,10 +619,20 @@ export function CreateTripForm() {
           assignmentPayload.special_instructions = row.special_instructions.trim();
         }
         await api.post("/api/v1/truck-assignments/", assignmentPayload);
+        assignedCount += 1;
       }
 
+      localStorage.removeItem(TRIP_DRAFT_KEY);
       router.push(`/trips/${trip.id}`);
     } catch (err: any) {
+      if (createdTripId) {
+        localStorage.removeItem(TRIP_DRAFT_KEY);
+        setPartialTrip({ id: createdTripId, assigned: assignedCount, total: assignments.length });
+        setBanner(`The trip was created, but only ${assignedCount} of ${assignments.length} truck assignments were saved. Open the trip to finish the remaining assignments.`);
+        setStep(3);
+        scrollToFormTop();
+        return;
+      }
       const d = err.response?.data;
       if (d && typeof d === "object") {
         const fieldErrors: Record<string, string> = {};
@@ -596,21 +667,35 @@ export function CreateTripForm() {
   return (
     <div ref={formTopRef}>
     <Card className="w-full overflow-hidden">
-      <div className="border-b border-ink-100 px-6 py-4">
-        <div className="flex flex-wrap items-center gap-2">
-          {STEPS.map((s, i) => (
-            <div key={s.key} className="flex items-center gap-2">
-              <span className={`grid h-7 w-7 place-items-center rounded-full text-xs font-bold ${
-                step === s.key ? "bg-deep-600 text-white" : step > s.key ? "bg-brand-100 text-brand-700" : "bg-ink-100 text-ink-500"
-              }`}>{s.key}</span>
-              <span className={`text-sm font-medium ${step === s.key ? "text-ink-900" : "text-ink-500"}`}>{s.label}</span>
-              {i < STEPS.length - 1 && <span className="mx-1 text-ink-300">→</span>}
-            </div>
-          ))}
-        </div>
+      <div className="border-b border-ink-100 bg-ink-50/50 px-4 py-4 sm:px-6">
+        <WorkflowStepper
+          steps={[...STEPS]}
+          current={step - 1}
+          onStepClick={(index) => { setBanner(null); setStep(index + 1); }}
+        />
       </div>
 
       <div className="space-y-6 p-6">
+        <div className="flex min-h-5 items-center justify-between gap-3 text-xs text-ink-400">
+          <span>Step {step} of {STEPS.length}</span>
+          {draftSavedAt && !partialTrip && <span>Draft saved {draftSavedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}
+        </div>
+
+        {(banner || Object.keys(errors).length > 0) && (
+          <div role="alert" className="rounded-xl border border-error-100 bg-error-50 px-4 py-3 text-sm text-error-700">
+            <p className="font-semibold">{banner || "Please fix the highlighted fields."}</p>
+            {Object.keys(errors).length > 0 && (
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
+                {[...new Set(Object.values(errors))].slice(0, 6).map((message) => <li key={message}>{message}</li>)}
+              </ul>
+            )}
+            {partialTrip && (
+              <Link href={`/trips/${partialTrip.id}`} className="mt-3 inline-flex font-semibold text-brand-700 underline underline-offset-2">
+                Open created trip
+              </Link>
+            )}
+          </div>
+        )}
         {step === 1 && (
           <>
             <div>
@@ -618,18 +703,23 @@ export function CreateTripForm() {
               <p className="text-sm text-ink-500">Enter the basic information about the trip. The trip reference is assigned automatically when you submit.</p>
             </div>
 
-            <SearchableSelect
-              label="Client *"
-              placeholder={clientsLoading ? "Loading clients…" : "Select a client…"}
-              value={client}
-              onChange={(v, opt) => { setClient(v); setClientLabel(opt?.label ?? ""); }}
-              options={clientOptions}
-              loadingOptions={clientsLoading}
-              formatLabel={formatClientName}
-              error={errors.client}
-            />
+            <Card className="space-y-5 border border-ink-100 p-5">
+              <div>
+                <h3 className="ui-section-title text-ink-900">Route details</h3>
+                <p className="ui-supporting mt-0.5 text-ink-400">Choose the client, route and direction of travel.</p>
+              </div>
+              <SearchableSelect
+                label="Client *"
+                placeholder={clientsLoading ? "Loading clients…" : "Select a client…"}
+                value={client}
+                onChange={(v, opt) => { setClient(v); setClientLabel(opt?.label ?? ""); }}
+                options={clientOptions}
+                loadingOptions={clientsLoading}
+                formatLabel={formatClientName}
+                error={errors.client}
+              />
 
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <DestinationSelect
                 label="Point of loading / origin"
                 value={origin}
@@ -646,26 +736,32 @@ export function CreateTripForm() {
                 error={errors.destination}
                 hint="Same catalog as origin — keeps route stats consistent."
               />
-            </div>
-
-            <div>
-              <span className="mb-2 block text-sm font-medium text-ink-700">Trip direction</span>
-              <div className="flex flex-wrap gap-6">
-                <Radio name="direction" label="Go" checked={direction === "go"} onChange={() => setDirection("go")} />
-                <Radio name="direction" label="Return" checked={direction === "return"} onChange={() => setDirection("return")} />
               </div>
-              <p className="mt-1 text-xs text-ink-400">Outbound (Go) or return leg (Return) for organization.</p>
-            </div>
 
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <Field label="Departure date *" type="date" value={departureDate} onChange={(e) => setDepartureDate(e.target.value)} error={errors.departure_date} />
-              <Field label="Expected return date" type="date" value={expectedReturnDate} onChange={(e) => setExpectedReturnDate(e.target.value)} />
-            </div>
+              <div>
+                <span className="mb-2 block text-sm font-medium text-ink-700">Trip direction</span>
+                <div className="flex flex-wrap gap-6">
+                  <Radio name="direction" label="Go" checked={direction === "go"} onChange={() => setDirection("go")} />
+                  <Radio name="direction" label="Return" checked={direction === "return"} onChange={() => setDirection("return")} />
+                </div>
+                <p className="mt-1 text-xs text-ink-400">Outbound (Go) or return leg (Return) for organization.</p>
+              </div>
+            </Card>
 
-            <TextArea label="Trip description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
-              placeholder="Enter a general description of the trip (optional)" />
-            <TextArea label="Special instructions" value={specialInstructions} onChange={(e) => setSpecialInstructions(e.target.value)} rows={3}
-              placeholder="Enter any special instructions for all trucks on this trip (optional)" />
+            <Card className="space-y-5 border border-ink-100 p-5">
+              <div>
+                <h3 className="ui-section-title text-ink-900">Schedule and instructions</h3>
+                <p className="ui-supporting mt-0.5 text-ink-400">Set the dates and add information shared by every assigned truck.</p>
+              </div>
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <Field label="Departure date *" type="date" value={departureDate} onChange={(e) => setDepartureDate(e.target.value)} error={errors.departure_date} />
+                <Field label="Expected return date" type="date" value={expectedReturnDate} onChange={(e) => setExpectedReturnDate(e.target.value)} />
+              </div>
+              <TextArea label="Trip description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
+                placeholder="Enter a general description of the trip (optional)" />
+              <TextArea label="Special instructions" value={specialInstructions} onChange={(e) => setSpecialInstructions(e.target.value)} rows={3}
+                placeholder="Enter any special instructions for all trucks on this trip (optional)" />
+            </Card>
           </>
         )}
 
@@ -1185,12 +1281,12 @@ export function CreateTripForm() {
           </>
         )}
 
-        {banner && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{banner}</p>}
-
-        <div className="flex justify-between gap-3 border-t border-ink-100 pt-6">
+        <div className="sticky bottom-0 z-20 -mx-6 -mb-6 flex justify-between gap-3 border-t border-ink-100 bg-white/95 px-6 py-4 shadow-[0_-10px_24px_-18px_rgba(16,75,89,0.45)] backdrop-blur-sm dark:bg-ink-100/95">
           <div>
             {step > 1 ? (
               <Button type="button" variant="ghost" onClick={() => setStep((s) => s - 1)}>Back</Button>
+            ) : partialTrip ? (
+              <Link href={`/trips/${partialTrip.id}`}><Button type="button">Open trip</Button></Link>
             ) : (
               <Link href="/trips"><Button type="button" variant="ghost">Cancel</Button></Link>
             )}
