@@ -102,6 +102,13 @@
      (WCAG 1.4.11) — ink-200 is a card border and only reaches 1.28:1. */
   --color-field-border: #84969b;
 
+  /* Warm sand. The closing band, the security rows and the footer surround
+     were all painted with the raw hex #f8f3f0, which is invisible to the
+     dark theme and to anyone reading the palette. Named here so it flips
+     with everything else. */
+  --color-sand-50: #f8f3f0;
+  --color-sand-200: #d5d8d8;
+
   --radius-xl: 1rem;
   --radius-2xl: 1.25rem;
   --radius-3xl: 1.75rem;
@@ -204,6 +211,8 @@ html.dark {
   --color-warning-100: #3a2a0c;
   --color-error-50: #2a1210;
   --color-error-100: #3a1816;
+  --color-sand-50: #131f24;
+  --color-sand-200: #2b3c42;
 }
 
 html.dark .bg-white { background-color: var(--color-ink-100); }
@@ -251,6 +260,23 @@ button:disabled,
 .dot-grid-dark {
   background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
   background-size: 22px 22px;
+}
+
+/* The single hover gesture for marketing surfaces. Every card on the
+   homepage previously invented its own — some warmed to accent, some to
+   brand, most did nothing — which is what made the page feel assembled
+   rather than designed. One class, one motion, everywhere. */
+.lift {
+  transition: transform 300ms ease-out, box-shadow 300ms ease-out, border-color 300ms ease-out;
+}
+.lift:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-brand-300);
+  box-shadow: var(--shadow-lift);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lift, .lift:hover { transition: none; transform: none; }
 }
 
 .card { background: #fff; border: 1px solid var(--color-ink-200); border-radius: var(--radius-xl); }

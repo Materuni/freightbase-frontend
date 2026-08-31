@@ -7,13 +7,13 @@ import { subdomain } from "@/lib/tenant";
 import { useAuth } from "@/lib/auth";
 import {
   IconTruck, IconFile, IconInvoice, IconFuel, IconUsers, IconLayers,
-  IconCheck, IconArrowRight, IconShield, IconReport, IconBuilding,
-  IconCash, IconCard, IconClock, IconGrid, IconTrend, IconGlobe,
+  IconCheck, IconShield, IconReport, IconBuilding,
+  IconCash, IconClock, IconGrid, IconTrend,
 } from "@/components/icons";
 import { PLATFORM_NAME } from "@/lib/brand";
 import { Logo } from "@/components/Logo";
 import { FloatingContainer } from "@/components/marketing/FloatingContainer";
-import { SectionHead, IconBadge, PhotoCard } from "@/components/marketing/ui";
+import { SectionHead, IconBadge, PhotoCard, CtaButton, GhostButton } from "@/components/marketing/ui";
 import { LiveOperations } from "@/components/marketing/ProductViews";
 
 /* ── Section 03: business categories, not unverified customer logos (doc §6) ── */
@@ -166,9 +166,7 @@ export default function Home() {
               <Link href="/login" className="hidden text-sm font-semibold text-ink-600 hover:text-brand-600 sm:block">
                 Sign in
               </Link>
-              <Link href="/register" className="btn-cta inline-flex items-center rounded-xl px-6 py-3 text-sm font-bold">
-                Start free
-              </Link>
+              <CtaButton href="/register" size="md">Start free</CtaButton>
             </div>
           </div>
         </div>
@@ -187,30 +185,14 @@ export default function Home() {
 
           {/* Control row. The reference puts a pickup/destination lookup here;
               there is no rating or tracking engine behind this product, so a
-              pair of location fields would be a dead form (doc §31.2). Same
-              silhouette, real destinations. */}
-          <div className="mt-10 flex w-full flex-col items-stretch gap-3 sm:mt-12 md:flex-row md:flex-wrap md:items-center md:justify-center md:gap-2.5">
-            <a
-              href="#product"
-              className="inline-flex min-h-14 w-full items-center justify-center rounded-xl border border-transparent bg-ink-950 px-5 text-base font-bold text-white transition hover:bg-brand-600 md:min-h-13 md:w-[12.5rem] md:justify-between md:border-field-border md:bg-white md:text-sm md:font-semibold md:text-ink-700 md:hover:border-brand-600 md:hover:bg-white md:hover:text-brand-700"
-            >
-              Explore the platform
-              <IconGrid className="hidden h-4 w-4 text-ink-400 md:block" />
-            </a>
-            <a
-              href="#pricing"
-              className="inline-flex min-h-14 w-full items-center justify-center rounded-xl border-2 border-ink-900 bg-white px-5 text-base font-bold text-ink-900 transition md:min-h-13 md:w-[12.5rem] md:justify-between md:border md:border-field-border md:text-sm md:font-semibold md:text-ink-700 md:hover:border-brand-600 md:hover:text-brand-700"
-            >
-              Plans for your team
-              <IconCard className="hidden h-4 w-4 text-ink-400 md:block" />
-            </a>
-            <Link
-              href="/register"
-              aria-label="Start free"
-              className="hidden h-13 w-13 place-items-center rounded-xl bg-ink-950 text-white transition hover:bg-brand-600 md:grid"
-            >
-              <IconArrowRight className="h-5 w-5" />
-            </Link>
+              pair of location fields would be a dead form (doc §31.2). The
+              row leads with the actual invitation — an unlabelled black
+              square was carrying /register before, which asked the visitor
+              to guess. Full-width and stacked below 768px. */}
+          <div className="mt-10 flex w-full flex-col items-stretch gap-3 sm:mt-12 md:flex-row md:flex-wrap md:items-center md:justify-center">
+            <CtaButton href="/register" arrow full className="md:w-auto">Start free</CtaButton>
+            <GhostButton href="#product" full className="md:w-auto">Explore the platform</GhostButton>
+            <GhostButton href="#pricing" full className="md:w-auto">Plans for your team</GhostButton>
           </div>
         </div>
 
@@ -259,12 +241,8 @@ export default function Home() {
                   shipment remains one continuous record from first instruction to final payment.
                 </p>
                 <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                  <Link href="/register" className="btn-cta inline-flex items-center justify-center rounded-xl px-7 py-3.5 text-base font-bold">
-                    Start free
-                  </Link>
-                  <a href="#product" className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 px-7 py-3.5 text-base font-semibold text-white hover:bg-white/10">
-                    See the product
-                  </a>
+                  <CtaButton href="/register" arrow>Start free</CtaButton>
+                  <GhostButton href="#product" tone="onDark">See the product</GhostButton>
                 </div>
               </div>
             </div>
@@ -297,7 +275,7 @@ export default function Home() {
         />
         <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {FRAGMENTS.map((f) => (
-            <div key={f.tool} className="rounded-2xl border border-dashed border-ink-300 bg-ink-50/60 p-5">
+            <div key={f.tool} className="rounded-2xl border border-dashed border-ink-300 bg-ink-50/60 p-6">
               <div className="font-display text-base font-extrabold text-ink-800">{f.tool}</div>
               <p className="mt-2 text-sm leading-relaxed text-ink-500">{f.what}</p>
             </div>
@@ -345,7 +323,7 @@ export default function Home() {
           </div>
           <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {DEPARTMENTS.map((d) => (
-              <div key={d.name} className="rounded-2xl border border-ink-200 bg-white p-7 transition hover:border-brand-300 hover:shadow-[var(--shadow-card)]">
+              <div key={d.name} className="lift rounded-2xl border border-ink-200 bg-white p-7">
                 <IconBadge tone="brand"><d.Icon className="h-5 w-5" /></IconBadge>
                 <h3 className="mt-6 font-display text-lg font-extrabold text-ink-900">{d.name}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-ink-500">{d.desc}</p>
@@ -382,7 +360,7 @@ export default function Home() {
         />
         <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {OUTCOMES.map((o) => (
-            <div key={o.title} className="rounded-2xl border border-ink-200 p-7 transition hover:border-accent-200 hover:bg-accent-50/30">
+            <div key={o.title} className="lift rounded-2xl border border-ink-200 bg-white p-7">
               <IconBadge tone="accent"><o.Icon className="h-5 w-5" /></IconBadge>
               <h3 className="mt-6 font-display text-lg font-extrabold text-ink-900">{o.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-ink-500">{o.desc}</p>
@@ -451,8 +429,8 @@ export default function Home() {
           photographs above and the corridor photograph below, so the page
           needs a quiet breath here — anything boxed or gridded read as a
           spreadsheet, which is what the product replaces. */}
-      <section className="bg-ink-50 py-28">
-        <div className="mx-auto max-w-5xl px-6">
+      <section className="bg-ink-50 py-24">
+        <div className="mx-auto max-w-6xl px-6">
           <SectionHead
             title="Everything connected behind the operation."
             sub="Every record belongs to one workspace, and they reference each other rather than living in separate tools."
@@ -561,7 +539,7 @@ export default function Home() {
               </h3>
               <div className="mt-7 space-y-3">
                 {SECURITY.map((s) => (
-                  <div key={s.title} className="flex items-center gap-3 rounded-xl bg-[#f8f3f0] px-4 py-3">
+                  <div key={s.title} className="flex items-center gap-3 rounded-xl bg-sand-50 px-4 py-3">
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700">
                       <s.Icon className="h-4 w-4" />
                     </span>
@@ -569,9 +547,9 @@ export default function Home() {
                   </div>
                 ))}
               </div>
-              <Link href="/register" className="btn-cta mt-6 inline-flex w-full items-center justify-center rounded-xl px-6 py-3.5 text-sm font-bold">
+              <CtaButton href="/register" size="md" full arrow className="mt-6">
                 Create your private workspace
-              </Link>
+              </CtaButton>
             </div>
           </div>
         </div>
@@ -585,7 +563,7 @@ export default function Home() {
         />
         <ol className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
           {ONBOARDING.map((s) => (
-            <li key={s.n} className="rounded-2xl border border-ink-200 p-6">
+            <li key={s.n} className="lift rounded-2xl border border-ink-200 bg-white p-7">
               <span className="grid h-9 w-9 place-items-center rounded-full bg-deep-600 font-display text-sm font-extrabold text-white">
                 {s.n}
               </span>
@@ -595,9 +573,7 @@ export default function Home() {
           ))}
         </ol>
         <div className="mt-10 text-center">
-          <Link href="/register" className="btn-cta inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-base font-bold">
-            Create your company <IconArrowRight className="h-4 w-4" />
-          </Link>
+          <CtaButton href="/register" arrow>Create your company</CtaButton>
         </div>
       </section>
 
@@ -612,7 +588,7 @@ export default function Home() {
             {PLANS.map((p) => (
               <div
                 key={p.code}
-                className={`relative flex flex-col rounded-2xl border p-7 ${
+                className={`lift relative flex flex-col rounded-2xl border p-7 ${
                   p.featured
                     ? "border-brand-600 bg-white shadow-[var(--shadow-lift)] lg:-my-2 lg:py-9"
                     : "border-ink-200 bg-white"
@@ -636,14 +612,15 @@ export default function Home() {
                     </li>
                   ))}
                 </ul>
-                <Link
-                  href="/register"
-                  className={`mt-8 block rounded-xl px-4 py-3 text-center text-sm font-bold ${
-                    p.featured ? "btn-cta" : "border border-brand-600 text-brand-700 hover:bg-brand-50"
-                  }`}
-                >
-                  {p.code === "enterprise" ? "Talk to us" : `Start with ${p.name}`}
-                </Link>
+                {p.featured ? (
+                  <CtaButton href="/register" size="md" full className="mt-8">
+                    {`Start with ${p.name}`}
+                  </CtaButton>
+                ) : (
+                  <GhostButton href="/register" size="md" full tone="brand" className="mt-8">
+                    {p.code === "enterprise" ? "Talk to us" : `Start with ${p.name}`}
+                  </GhostButton>
+                )}
               </div>
             ))}
           </div>
@@ -662,41 +639,37 @@ export default function Home() {
       </section>
 
       {/* ══ 19 · Final CTA ═══════════════════════════════════ */}
-      <section className="relative isolate overflow-hidden bg-[#f8f3f0] px-6 pb-24 pt-28 text-center sm:pb-28 sm:pt-36">
+      <section className="relative isolate overflow-hidden bg-sand-50 px-6 pb-24 pt-28 text-center sm:pb-28 sm:pt-36">
         <svg
           viewBox="0 0 1440 520"
           preserveAspectRatio="none"
           className="pointer-events-none absolute inset-0 -z-10 h-full w-full"
           aria-hidden
         >
-          <path d="M160 390 C 390 470, 575 390, 680 250 S 920 15, 1265 74" fill="none" stroke="#d5d8d8" strokeWidth="3" />
-          <circle cx="160" cy="390" r="14" fill="#f8f3f0" stroke="#d5d8d8" strokeWidth="3" />
-          <circle cx="1265" cy="74" r="14" fill="#f8f3f0" stroke="#d5d8d8" strokeWidth="3" />
-          <path d="M1040 38 L1070 36 L1087 51 L1070 67 L1040 64 Z" fill="#f8f3f0" stroke="#d5d8d8" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M160 390 C 390 470, 575 390, 680 250 S 920 15, 1265 74" fill="none" stroke="var(--color-sand-200)" strokeWidth="3" />
+          <circle cx="160" cy="390" r="14" fill="var(--color-sand-50)" stroke="var(--color-sand-200)" strokeWidth="3" />
+          <circle cx="1265" cy="74" r="14" fill="var(--color-sand-50)" stroke="var(--color-sand-200)" strokeWidth="3" />
+          <path d="M1040 38 L1070 36 L1087 51 L1070 67 L1040 64 Z" fill="var(--color-sand-50)" stroke="var(--color-sand-200)" strokeWidth="3" strokeLinejoin="round" />
         </svg>
 
         <div className="relative mx-auto max-w-4xl">
-          <h2 className="display-poster text-4xl text-[#12272d] sm:text-6xl lg:text-7xl">
+          <h2 className="display-poster text-4xl text-ink-900 sm:text-6xl lg:text-7xl">
             Tomorrow&rsquo;s operation can run differently.
           </h2>
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-[#5f7075] sm:text-lg">
+          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-ink-500 sm:text-lg">
             Give your team one place to see what&rsquo;s moving, what&rsquo;s waiting and what&rsquo;s owed.
           </p>
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link href="/register" className="btn-cta inline-flex w-full items-center justify-center rounded-xl px-8 py-3.5 text-base font-bold sm:w-auto">
-              Start free
-            </Link>
-            <Link href="/login" className="inline-flex w-full items-center justify-center rounded-xl border border-[#84969b] bg-transparent px-8 py-3.5 text-base font-semibold text-[#12272d] hover:bg-white/70 sm:w-auto">
-              Sign in
-            </Link>
+            <CtaButton href="/register" arrow full className="sm:w-auto">Start free</CtaButton>
+            <GhostButton href="/login" full className="sm:w-auto">Sign in</GhostButton>
           </div>
-          <p className="mt-5 text-sm text-[#65767b]">No credit card required</p>
+          <p className="mt-5 text-sm text-ink-400">No credit card required</p>
         </div>
       </section>
 
       {/* ══ Footer ═══════════════════════════════════════════ */}
-      <div className="bg-[#f8f3f0] px-4 sm:px-6">
-        <footer id="footer" className="relative mx-auto min-h-[620px] max-w-[1400px] overflow-hidden rounded-t-[2.75rem] bg-[#0a1a1f] px-7 pb-72 pt-16 text-white sm:rounded-t-[4.5rem] sm:px-14 sm:pb-80 sm:pt-20 lg:px-20">
+      <div className="bg-sand-50 px-4 sm:px-6">
+        <footer id="footer" className="relative mx-auto min-h-[620px] max-w-[1400px] overflow-hidden rounded-t-[2.75rem] bg-ink-950 px-7 pb-72 pt-16 text-white sm:rounded-t-[4.5rem] sm:px-14 sm:pb-80 sm:pt-20 lg:px-20">
           <div className="relative z-20 grid gap-12 sm:grid-cols-2 lg:grid-cols-[1.35fr_0.8fr_0.8fr_1fr] lg:gap-14">
             <div className="max-w-sm">
               <Logo reverse className="h-8" />
@@ -734,12 +707,8 @@ export default function Home() {
                 Start a private workspace for your logistics operation or return to your team.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <Link href="/register" className="rounded-xl bg-accent-500 px-5 py-3 text-sm font-bold text-[#12272d] hover:bg-accent-600">
-                  Start free
-                </Link>
-                <Link href="/login" className="rounded-xl border border-white/20 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10">
-                  Sign in
-                </Link>
+                <CtaButton href="/register" size="md">Start free</CtaButton>
+                <GhostButton href="/login" size="md" tone="onDark">Sign in</GhostButton>
               </div>
             </div>
           </div>
@@ -754,7 +723,7 @@ export default function Home() {
               sizes="(min-width: 1400px) 1400px, 100vw"
               className="object-cover object-top grayscale brightness-[0.22] contrast-125"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#0a1a1f] via-[#0a1a1f]/35 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-b from-ink-950 via-ink-950/35 to-transparent" />
           </div>
         </footer>
       </div>
@@ -765,7 +734,7 @@ export default function Home() {
 function FaqItem({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className={`rounded-xl border transition ${open ? "border-brand-300 bg-brand-50/40" : "border-ink-200"}`}>
+    <div className={`rounded-xl border transition-colors duration-300 ${open ? "border-brand-300 bg-brand-50/40" : "border-ink-200 hover:border-brand-300"}`}>
       <button
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}

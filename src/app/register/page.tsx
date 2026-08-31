@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
-import { IconArrowRight, IconShield } from "@/components/icons";
+import { IconArrowRight } from "@/components/icons";
 import { Button, Field } from "@/components/primitives";
 import { api } from "@/lib/api";
 import { PLATFORM_NAME } from "@/lib/brand";
@@ -242,7 +242,7 @@ export default function RegisterPage() {
       ) : undefined}
     >
       {stage === "account" && (
-        <form onSubmit={createAccount} className="space-y-5">
+        <form method="post" onSubmit={createAccount} className="space-y-5">
           <Field
             label="Full name" name="name" autoComplete="name" autoFocus required
             placeholder="e.g. Amina Hassan" value={form.admin_full_name}
@@ -277,10 +277,7 @@ export default function RegisterPage() {
       )}
 
       {stage === "phone" && (
-        <form onSubmit={requestOtp} className="space-y-5">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
-            <IconShield className="h-5 w-5" />
-          </div>
+        <form method="post" onSubmit={requestOtp} className="space-y-5">
           <div>
             <h2 className="font-display text-lg font-bold tracking-tight text-ink-900">Verify your phone</h2>
             <p className="mt-1 text-sm text-ink-500">We'll send a short one-time code to confirm it's you.</p>
@@ -299,7 +296,7 @@ export default function RegisterPage() {
       )}
 
       {stage === "code" && (
-        <form onSubmit={verifyOtp} className="space-y-5">
+        <form method="post" onSubmit={verifyOtp} className="space-y-5">
           <div>
             <h2 className="font-display text-lg font-bold tracking-tight text-ink-900">Enter your verification code</h2>
             <p className="mt-1 text-sm text-ink-500">We sent it to <span className="font-semibold text-ink-700">{form.phone}</span>.</p>

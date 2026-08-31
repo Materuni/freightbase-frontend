@@ -1,5 +1,7 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
+import { IconArrowRight } from "@/components/icons";
 
 /**
  * Shared marketing primitives for the homepage.
@@ -161,5 +163,73 @@ export function PhotoCard({
         {desc && <p className="mt-2 text-sm leading-relaxed text-ondark/80">{desc}</p>}
       </figcaption>
     </figure>
+  );
+}
+
+/* ── Buttons ──────────────────────────────────────────────────────────────
+   The homepage had eleven hand-rolled buttons across nine sections: four
+   different paddings, three different secondary borders and a footer copy
+   of .btn-cta written out longhand. Premium reads as one button, repeated —
+   so both variants live here and every section calls them. */
+
+const BTN_BASE =
+  "group inline-flex items-center justify-center gap-2 rounded-xl transition-all duration-300 ease-out motion-reduce:transform-none motion-reduce:transition-none";
+
+const BTN_SIZE = {
+  sm: "min-h-11 px-5 py-2.5 text-sm",
+  md: "min-h-12 px-6 py-3 text-sm",
+  lg: "min-h-13 px-7 py-3.5 text-base",
+} as const;
+
+type ButtonProps = {
+  href: string;
+  children: ReactNode;
+  size?: keyof typeof BTN_SIZE;
+  arrow?: boolean;
+  full?: boolean;
+  className?: string;
+};
+
+/** Internal routes go through Link; in-page anchors must not. */
+function ButtonShell({ href, className, children }: { href: string; className: string; children: ReactNode }) {
+  if (href.startsWith("#")) return <a href={href} className={className}>{children}</a>;
+  return <Link href={href} className={className}>{children}</Link>;
+}
+
+function Arrow() {
+  return <IconArrowRight className="h-4 w-4 shrink-0 transition-transform duration-300 ease-out group-hover:translate-x-0.5 motion-reduce:transform-none" />;
+}
+
+/** Primary conversion button. Orange, ink label — never white on orange. */
+export function CtaButton({ href, children, size = "lg", arrow = false, full = false, className = "" }: ButtonProps) {
+  return (
+    <ButtonShell
+      href={href}
+      className={`btn-cta ${BTN_BASE} ${BTN_SIZE[size]} font-bold ${full ? "w-full" : ""} hover:-translate-y-0.5 hover:shadow-[var(--shadow-cta)] ${className}`}
+    >
+      {children}
+      {arrow && <Arrow />}
+    </ButtonShell>
+  );
+}
+
+const GHOST_TONES = {
+  neutral: "border-field-border bg-white text-ink-700 hover:border-brand-600 hover:text-brand-700",
+  brand: "border-brand-600 bg-white text-brand-700 hover:bg-brand-50",
+  onDark: "border-white/25 bg-transparent text-white hover:border-white/45 hover:bg-white/10",
+} as const;
+
+/** Secondary button. Same silhouette and motion as the CTA, quieter skin. */
+export function GhostButton({
+  href, children, size = "lg", arrow = false, full = false, tone = "neutral", className = "",
+}: ButtonProps & { tone?: keyof typeof GHOST_TONES }) {
+  return (
+    <ButtonShell
+      href={href}
+      className={`${BTN_BASE} ${BTN_SIZE[size]} border font-semibold ${GHOST_TONES[tone]} ${full ? "w-full" : ""} hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] ${className}`}
+    >
+      {children}
+      {arrow && <Arrow />}
+    </ButtonShell>
   );
 }
