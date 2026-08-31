@@ -12,7 +12,8 @@ const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "localhost";
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_DOMAIN || BASE;
 const API_PORT = process.env.NEXT_PUBLIC_API_PORT || "";
 const APP_PORT = process.env.NEXT_PUBLIC_APP_PORT || "";
-const SCHEME = API_PORT || APP_PORT ? "http" : "https";
+const API_SCHEME = process.env.NEXT_PUBLIC_API_SCHEME || (API_PORT ? "http" : "https");
+const APP_SCHEME = process.env.NEXT_PUBLIC_APP_SCHEME || (APP_PORT ? "http" : "https");
 const APP_SUFFIX = APP_PORT ? `:${APP_PORT}` : "";
 const API_SUFFIX = API_PORT ? `:${API_PORT}` : "";
 
@@ -31,12 +32,12 @@ export function subdomain(): string | null {
 /** API base for the current host — the matching subdomain on the API domain. */
 export function apiBase(): string {
   const sub = subdomain();
-  return `${SCHEME}://${sub ? `${sub}.` : ""}${API_BASE}${API_SUFFIX}`;
+  return `${API_SCHEME}://${sub ? `${sub}.` : ""}${API_BASE}${API_SUFFIX}`;
 }
 
 /** Full URL of a tenant's workspace app, given just its subdomain label. */
 export function workspaceUrl(sub: string): string {
-  return `${SCHEME}://${sub}.${BASE}${APP_SUFFIX}`;
+  return `${APP_SCHEME}://${sub}.${BASE}${APP_SUFFIX}`;
 }
 
 /** Full URL of a tenant's workspace app, given the domain the backend stores.
@@ -48,7 +49,7 @@ export function workspaceUrlFromDomain(domain: string): string {
 
 /** The apex marketing/sign-up site, linkable from any tenant subdomain. */
 export function apexUrl(): string {
-  return `${SCHEME}://${BASE}${APP_SUFFIX}`;
+  return `${APP_SCHEME}://${BASE}${APP_SUFFIX}`;
 }
 
 export const BASE_DOMAIN = BASE;

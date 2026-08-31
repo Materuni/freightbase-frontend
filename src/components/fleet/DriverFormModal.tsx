@@ -12,7 +12,7 @@ interface DriverRecord {
   license_number: string;
   license_issued_date: string | null;
   license_expiry_date: string | null;
-  license_status: {
+  license_status: string | {
     has_license: boolean;
     status: string;
     message: string;
@@ -85,7 +85,8 @@ export function DriverFormModal({ open, driver, onClose, onSaved }: DriverFormMo
     }
   }
 
-  const licenseBadge = driver?.license_status?.status;
+  const licenseBadge = typeof driver?.license_status === "string" ? driver.license_status : driver?.license_status?.status;
+  const licenseMessage = typeof driver?.license_status === "object" ? driver.license_status.message : null;
 
   return (
     <Modal
@@ -108,8 +109,8 @@ export function DriverFormModal({ open, driver, onClose, onSaved }: DriverFormMo
               {isEdit && licenseBadge && (
                 <div className="mt-2">
                   <Badge value={licenseBadge} />
-                  {driver?.license_status?.message && (
-                    <p className="mt-1 text-xs text-ink-500">{driver.license_status.message}</p>
+                  {licenseMessage && (
+                    <p className="mt-1 text-xs text-ink-500">{licenseMessage}</p>
                   )}
                 </div>
               )}

@@ -6,6 +6,7 @@ import { IconLayers } from "@/components/icons";
 import { CashSettingsForm } from "@/components/cash/CashSettingsForm";
 import { formatCashCategoryLabel } from "@/lib/textFormatting";
 import { usePermissions } from "@/lib/permissions";
+import { WorkspaceSettingsForm } from "@/components/WorkspaceSettingsForm";
 
 export default function CashSettingsPage() {
   const canManageLookups = usePermissions((s) => s.isOwnerOrHOD);
@@ -15,13 +16,18 @@ export default function CashSettingsPage() {
   return (
     <div>
       <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">
-        <span className="text-brand-500"><IconLayers /></span> Cash settings
+        <span className="text-brand-500"><IconLayers /></span> Workspace settings
       </h1>
-      <p className="mb-6 text-sm text-ink-500">Approval workflow, who can pay, and shared lists used on every request.</p>
+      <p className="mb-6 text-sm text-ink-500">Workspace identity, approval workflow, and shared operational lookups.</p>
 
       <DetailTabs
         defaultTab={tab}
         tabs={[
+          {
+            key: "workspace",
+            label: "Workspace",
+            content: <WorkspaceSettingsForm />,
+          },
           {
             key: "workflow",
             label: "Workflow",

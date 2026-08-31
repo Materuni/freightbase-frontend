@@ -47,11 +47,11 @@ export default function TeamUsersPage() {
   });
 
   const load = () =>
-    api.get("/api/v1/auth/team/")
-      .then((r) => setMembers(r.data))
+    api.get(filters.department ? `/api/v1/auth/team/by-department/${filters.department}/` : "/api/v1/auth/team/")
+      .then((r) => setMembers(r.data.results ?? r.data))
       .catch(() => setMembers([]))
       .finally(() => setLoading(false));
-  useEffect(() => { load(); }, []);
+  useEffect(() => { setLoading(true); load(); }, [filters.department]);
   useEffect(() => {
     api.get("/api/v1/auth/team/role-options/").then((r) => setOptions({
       roles: r.data.roles || [],

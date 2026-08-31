@@ -55,31 +55,37 @@ const NAV: NavEntry[] = [
   { label: "Client Management", Icon: IconUsers, subItems: [
     { href: "/clients", label: "All Clients" },
     { href: "/clients/create", label: "Create Client" },
+    { href: "/clients/contracts", label: "Contracts & Contacts" },
   ] },
   { label: "Clearance Management", Icon: IconFile, subItems: [
     { href: "/clearance", label: "All Files" },
     { href: "/clearance/create", label: "Create File" },
+    { href: "/clearance/control", label: "Workflow Control" },
   ] },
   { label: "Cash Management", Icon: IconCash, subItems: [
     { href: "/cash", label: "All Requests" },
     { href: "/cash/create", label: "Create Request" },
     { href: "/cash/deposits", label: "Container Deposits" },
     { href: "/cash/insights", label: "Insights" },
+    { href: "/cash/control", label: "Approvals & Deposits" },
   ] },
   { label: "Bond Management", Icon: IconShield, subItems: [
     { href: "/bond", label: "Bond Files" },
     { href: "/bond?action=create", label: "Create Bond File" },
     { href: "/bond/accounts", label: "Bond Accounts" },
+    { href: "/bond/control", label: "Lifecycle & Billing" },
   ] },
   { label: "Transportation", Icon: IconTruck, subItems: [
     { href: "/trips", label: "All Trips" },
     { href: "/trips/create", label: "Create Trip" },
     { href: "/vehicles", label: "Vehicles" },
     { href: "/drivers", label: "Drivers" },
+    { href: "/vehicles/compliance", label: "Fleet Compliance" },
   ] },
   { label: "Fuel Management", Icon: IconFuel, subItems: [
     { href: "/fuel", label: "Fuel Orders" },
     { href: "/fuel?action=create", label: "Create Order" },
+    { href: "/fuel/ledger", label: "Fuel Control Centre" },
   ] },
   { label: "Letters Management", Icon: IconMail, subItems: [
     { href: "/letters", label: "All Letters" },
@@ -94,6 +100,7 @@ const NAV: NavEntry[] = [
     { href: "/finance/advances", label: "Advances" },
     { href: "/finance/fines", label: "Staff fines" },
     { href: "/finance/payroll-profiles", label: "Payroll profiles" },
+    { href: "/finance/people", label: "Leave & Payment Audit" },
   ] },
   { href: "/reports", label: "Reports", Icon: IconReport },
 ];
@@ -103,7 +110,7 @@ const NAV_TEAM: NavEntry[] = [
     { href: "/team/departments", label: "Departments" },
     { href: "/team/bulk", label: "Bulk updates" },
   ] },
-  { href: "/settings", label: "Cash settings", Icon: IconLayers },
+  { href: "/settings", label: "Workspace settings", Icon: IconLayers },
   { href: "/billing", label: "Billing", Icon: IconCard },
 ];
 
@@ -125,7 +132,10 @@ const ROUTE_KEYWORDS: Record<string, string> = {
   fine: "/finance/fines", fines: "/finance/fines",
   eom: "/finance/projected-eom", "end of month": "/finance/projected-eom",
   "payroll profile": "/finance/payroll-profiles",
+  leave: "/finance/people", settlement: "/finance/people",
   fuel: "/fuel",
+  maintenance: "/vehicles/compliance", insurance: "/vehicles/compliance", compliance: "/vehicles/compliance",
+  contract: "/clients/contracts", personnel: "/clients/contracts",
   team: "/team", staff: "/team", users: "/team",
   department: "/team/departments", departments: "/team/departments",
   "bulk update": "/team/bulk",
@@ -240,7 +250,7 @@ function NavList({ items, perm, path }: { items: NavEntry[]; perm: Perm; path: s
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
-  const { access, email, displayName, tenantName, logout, setSession } = useAuth();
+  const { access, refresh, email, displayName, tenantName, logout, setSession } = useAuth();
   const perm = usePermissions();
   const [ready, setReady] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -337,6 +347,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   async function markAllRead() {
     await api.post("/api/v1/notifications/read-all/").catch(() => {});
     loadNotifs();
+  }
+
+  async function signOut() {
+    try { await api.post("/api/v1/auth/logout/", { refresh }); }
+    finally {
+      logout();
+      usePermissions.getState().clear();
+      router.replace("/login");
+    }
   }
 
   if (!hydrated || !ready) return <div className="grid h-screen place-items-center text-ink-400">Loading…</div>;
@@ -505,6 +524,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
                     My advances
                   </Link>
+                  <Link href="/finance/people" onClick={() => setUserMenuOpen(false)}
+                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
+                    Leave & payroll profile
+                  </Link>
                   <div className="my-1 h-px bg-ink-100" />
 
                   <div className="px-3 pb-1.5 pt-2 text-[11px] font-bold uppercase tracking-wider text-ink-400">Your workspaces</div>
@@ -531,7 +554,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     + Create new workspace
                   </a>
                   <div className="my-1 h-px bg-ink-100" />
-                  <button onClick={() => { logout(); usePermissions.getState().clear(); router.replace("/login"); }}
+                  <button onClick={signOut}
                     className="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50">
                     Sign out
                   </button>

@@ -93,6 +93,7 @@ export default function LoginPage() {
       <form onSubmit={submit} className="space-y-4">
         <Field label="Email" type="email" name="email" autoComplete="username" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required autoFocus />
         <Field label="Password" type="password" name="password" autoComplete="current-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required />
+        <div className="text-right"><Link href="/forgot-password" className="text-sm font-semibold text-brand-600 hover:underline">Forgot password?</Link></div>
         {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{err}</p>}
         <Button type="submit" loading={busy} loadingLabel="Signing in…" className="w-full">Sign in</Button>
       </form>

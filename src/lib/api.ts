@@ -5,7 +5,17 @@ import { usePermissions } from "./permissions";
 
 export const api = axios.create();
 
-const AUTH_PATHS = ["/auth/login/", "/auth/resolve/", "/auth/handoff/", "/auth/refresh/", "/auth/register/", "/auth/invite/"];
+const AUTH_PATHS = [
+  "/auth/login/",
+  "/auth/resolve/",
+  "/auth/handoff/",
+  "/auth/refresh/",
+  "/auth/register/",
+  "/auth/otp/",
+  "/auth/onboarding/",
+  "/auth/invite/",
+  "/auth/password-reset/",
+];
 
 function isAuthRequest(url?: string) {
   return AUTH_PATHS.some((p) => url?.includes(p));
@@ -31,11 +41,11 @@ function forceLogout() {
 
 api.interceptors.request.use((config) => {
   config.baseURL = apiBase();
-  // Login/resolve/handoff/register must not send a leftover (often expired)
-  // Bearer token — JWTAuthentication treats a bad token as 401 even on AllowAny.
-  if (!isAuthRequest(config.url)) {
+  // Public auth calls must not receive a leftover workspace token. Onboarding
+  // calls provide their short-lived onboarding token explicitly.
+  if (!isAuthRequest(config.url) && !(config as any)._onboarding) {
     const token = useAuth.getState().access;
-    if (token) config.headers.Authorization = `Bearer ${token}`;
+    if (token && !config.headers.Authorization) config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
@@ -46,7 +56,7 @@ api.interceptors.response.use(
     const original = error.config as typeof error.config & { _retry?: boolean };
     const status = error.response?.status;
 
-    if (status === 401 && typeof window !== "undefined" && original && !original._retry && !isAuthRequest(original.url)) {
+    if (status === 401 && typeof window !== "undefined" && original && !original._retry && !isAuthRequest(original.url) && !(original as any)._onboarding) {
       const refresh = useAuth.getState().refresh;
       if (!refresh) {
         forceLogout();
@@ -82,7 +92,7 @@ api.interceptors.response.use(
       }
     }
 
-    if (status === 401 && typeof window !== "undefined" && isAuthRequest(original?.url)) {
+    if (status === 401 && typeof window !== "undefined" && (isAuthRequest(original?.url) || (original as any)?._onboarding)) {
       // Let login/handoff pages handle their own auth errors.
     } else if (status === 401 && typeof window !== "undefined" && original?._retry) {
       forceLogout();

@@ -68,6 +68,24 @@ export function ClientForm({
             value={values.tin_number}
             onChange={(e) => set("tin_number", e.target.value)}
           />
+          <Field label="Company registration number" value={values.company_registration_number} onChange={(e) => set("company_registration_number", e.target.value)} />
+        </div>
+      </Section>
+
+      <Section title="Logistics contact">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <Field label="Contact name" value={values.logistics_contact_name} onChange={(e) => set("logistics_contact_name", e.target.value)} />
+          <Field label="Contact phone" value={values.logistics_contact_phone} onChange={(e) => set("logistics_contact_phone", e.target.value)} />
+          <Field label="Contact email" type="email" value={values.logistics_contact_email} onChange={(e) => set("logistics_contact_email", e.target.value)} />
+        </div>
+      </Section>
+
+      <Section title="Commercial preferences">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Field label="Preferred payment terms" placeholder="e.g. Net 30" value={values.preferred_payment_terms} onChange={(e) => set("preferred_payment_terms", e.target.value)} />
+          <Field label="Preferred cargo types" value={values.preferred_cargo_types} onChange={(e) => set("preferred_cargo_types", e.target.value)} />
+          <Field label="Import licence number" value={values.import_license_number} onChange={(e) => set("import_license_number", e.target.value)} />
+          <Field label="Preferred bonded warehouse" value={values.preferred_bonded_warehouse} onChange={(e) => set("preferred_bonded_warehouse", e.target.value)} />
         </div>
       </Section>
 

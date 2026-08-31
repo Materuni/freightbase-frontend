@@ -1,75 +1,42 @@
 "use client";
-import Link from "next/link";
-import { ResourcePage } from "@/components/ResourcePage";
-import { FeatureAnalytics } from "@/components/FeatureAnalytics";
-import { useAnalytics } from "@/lib/useAnalytics";
+
+import { ApiWorkbench, type WorkbenchAction, type WorkbenchResource } from "@/components/ApiWorkbench";
 import { IconFuel } from "@/components/icons";
 
-export default function FuelOrders() {
-  const { data, loading } = useAnalytics();
+const currencies = ["TZS", "USD", "ZMW"].map((value) => ({ value, label: value }));
+const orderColumns = [{ key: "order_number", label: "Order" }, { key: "order_source", label: "Source", badge: true }, { key: "vehicle_name", label: "Vehicle / asset", render: (row: any) => row.vehicle_name || row.office_asset_name || row.clearance_file || "—" }, { key: "provider_name", label: "Provider" }, { key: "liters_requested", label: "Requested L" }, { key: "total_cost", label: "Cost", money: true }, { key: "order_status", label: "Status", badge: true }] as const;
+const orderActions: WorkbenchAction[] = [
+  { label: "Approve", path: (row) => `/api/v1/fuel-orders/${row.id}/approve/`, show: (row) => row.order_status === "pending", fields: [{ name: "liters_approved", label: "Approved litres", type: "number", required: true }, { name: "notes", label: "Approval notes", type: "textarea" }] },
+  { label: "Reject", tone: "error", path: (row) => `/api/v1/fuel-orders/${row.id}/reject/`, show: (row) => row.order_status === "pending", fields: [{ name: "reason", label: "Reason", type: "textarea", required: true }] },
+  { label: "Issue", path: (row) => `/api/v1/fuel-orders/${row.id}/issue/`, show: (row) => row.order_status === "approved", fields: [{ name: "liters_issued", label: "Litres issued", type: "number", required: true }, { name: "reference_code", label: "Issue reference" }, { name: "notes", label: "Issue notes", type: "textarea" }] },
+  { label: "Cancel", tone: "error", path: (row) => `/api/v1/fuel-orders/${row.id}/cancel/`, show: (row) => !["issued", "cancelled"].includes(row.order_status), fields: [{ name: "reason", label: "Cancellation reason", type: "textarea", required: true }] },
+];
 
-  return (
-    <ResourcePage
-      title="Fuel orders" subtitle="Fuel issued to the fleet" endpoint="/api/v1/fuel-orders/"
-      icon={<IconFuel className="h-5 w-5" />}
-      persistKey="shehena.fuel.filters.v1"
-      analytics={
-        <FeatureAnalytics
-          loading={loading}
-          tiles={data ? [
-            { label: "Total orders", value: data.kpis.fuel_orders },
-            { label: "Liters issued", value: `${Number(data.kpis.fuel_liters).toLocaleString()} L`, tone: "brand" },
-            { label: "Total spend", value: `TZS ${Number(data.kpis.fuel_cost).toLocaleString()}`, tone: "accent" },
-            { label: "Issued orders", value: data.fuel_order_status.find((s: any) => s.label === "issued")?.value ?? 0, tone: "success" },
-          ] : []}
-          breakdown={data ? { title: "By status", centerLabel: "orders", data: data.fuel_order_status } : undefined}
-        />
-      }
-      search={{ placeholder: "Search by order number…" }}
-      tabs={[
-        { key: "all", label: "All" },
-        { key: "requested", label: "Requested", filters: { order_status: "requested" } },
-        { key: "approved", label: "Approved", filters: { order_status: "approved" } },
-        { key: "issued", label: "Issued", filters: { order_status: "issued" } },
-        { key: "rejected", label: "Rejected", filters: { order_status: "rejected" } },
-      ]}
-      quickFilters={[
-          {
-            type: "searchable", name: "vehicle", label: "Vehicle", placeholder: "Type a plate or name…",
-            endpoint: "/api/v1/vehicles/", minSearchLength: 1,
-            mapItem: (v: { id: string; name: string; plate_number?: string }) => ({
-              value: v.id, label: v.plate_number ? `${v.name} (${v.plate_number})` : v.name,
-            }),
-          },
-          {
-            type: "searchable", name: "provider", label: "Provider", placeholder: "Type a provider name…",
-            endpoint: "/api/v1/providers/", minSearchLength: 1,
-            mapItem: (p: { id: string; name: string }) => ({ value: p.id, label: p.name }),
-          },
-          {
-            type: "searchable", name: "trip", label: "Trip", placeholder: "Type a trip reference…",
-            endpoint: "/api/v1/trips/", minSearchLength: 1,
-            mapItem: (t: { id: string; reference: string }) => ({ value: t.id, label: t.reference }),
-          },
-        ]}
-      columns={[
-        { key: "order_number", label: "Order number", render: (r) => (
-          <Link href={`/fuel/${r.id}`} className="font-semibold text-brand-600 hover:text-brand-700">{r.order_number}</Link>
-        ) },
-        { key: "provider_name", label: "Provider" },
-        { key: "liters_requested", label: "Liters" },
-        { key: "total_cost", label: "Cost", money: true },
-        { key: "order_status", label: "Status", badge: true },
-        { key: "created_at", label: "Created", render: (r) => r.created_at ? <span className="font-medium tabular-nums text-ink-800">{new Date(r.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" })}</span> : "—" },
-      ]}
-      formFields={[
-        { name: "order_number", label: "Order number", required: true },
-        { name: "vehicle", label: "Vehicle", type: "select", required: true, optionsFrom: { endpoint: "/api/v1/vehicles/", labelKey: "name" } },
-        { name: "provider", label: "Provider", type: "select", optionsFrom: { endpoint: "/api/v1/providers/", labelKey: "name" } },
-        { name: "station", label: "Station", type: "select", optionsFrom: { endpoint: "/api/v1/stations/", labelKey: "name" } },
-        { name: "liters_requested", label: "Liters requested", type: "number" },
-        { name: "unit_price", label: "Unit price", type: "number" },
-      ]}
-    />
-  );
+const resources: WorkbenchResource[] = [
+  {
+    key: "orders", label: "Fuel orders", endpoint: "/api/v1/fuel-orders/",
+    description: "Create cargo, clearance, or office fuel requests and complete their approval and issue lifecycle.", columns: [...orderColumns],
+    fields: [
+      { name: "order_source", label: "Order source", type: "select", required: true, defaultValue: "cargo", options: [{ value: "cargo", label: "Cargo / transport" }, { value: "clearance", label: "Clearance" }, { value: "office", label: "Office asset" }] },
+      { name: "vehicle", label: "Vehicle", type: "searchable", endpoint: "/api/v1/vehicles/", labelKey: "name", show: (form) => form.order_source === "cargo" },
+      { name: "trip", label: "Trip", type: "searchable", endpoint: "/api/v1/trips/", labelKey: "reference", show: (form) => form.order_source === "cargo" },
+      { name: "truck_assignment", label: "Truck assignment", type: "searchable", endpoint: "/api/v1/truck-assignments/", labelKey: "truck_unit_display", show: (form) => form.order_source === "cargo" },
+      { name: "clearance_file", label: "Clearance file", type: "searchable", endpoint: "/api/v1/clearance-files/", labelKey: "file_number", show: (form) => form.order_source === "clearance" },
+      { name: "office_asset", label: "Office asset", type: "searchable", endpoint: "/api/v1/office-assets/", labelKey: "name", show: (form) => form.order_source === "office" },
+      { name: "provider", label: "Provider", type: "searchable", endpoint: "/api/v1/providers/", labelKey: "name", required: true },
+      { name: "station", label: "Station", type: "searchable", endpoint: "/api/v1/stations/", labelKey: "name" },
+      { name: "liters_requested", label: "Litres requested", type: "number", required: true }, { name: "unit_price", label: "Unit price", type: "number" },
+      { name: "currency", label: "Currency", type: "select", options: currencies, defaultValue: "TZS" },
+      { name: "payment_type", label: "Payment type", type: "select", required: true, options: [{ value: "deposit", label: "Provider cash deposit" }, { value: "credit", label: "Provider credit" }] },
+      { name: "reference_code", label: "External reference" }, { name: "notes", label: "Request notes", type: "textarea" },
+    ], actions: orderActions,
+  },
+  {
+    key: "approvals", label: "My approvals", endpoint: "/api/v1/fuel-orders/by-approver/", canCreate: false, canEdit: false, canView: false,
+    description: "A focused queue containing only fuel orders at an approval level you can decide.", columns: [...orderColumns], actions: orderActions,
+  },
+];
+
+export default function FuelOrdersPage() {
+  return <ApiWorkbench insights={[{ label: "Fuel order statistics", endpoint: "/api/v1/fuel-orders/stats/", helper: "Live order and issuance status", value: (data) => data.total_orders ?? data.count ?? "Ready" }]} title="Fuel orders" subtitle="Source-aware requests with approval, issue, provider settlement, and fleet linkage." icon={<IconFuel className="h-6 w-6" />} resources={resources} />;
 }
