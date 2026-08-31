@@ -191,17 +191,17 @@ export default function Home() {
           <div className="mt-10 flex w-full flex-col items-stretch gap-2.5 sm:mt-12 md:flex-row md:flex-wrap md:items-center md:justify-center">
             <a
               href="#product"
-              className="group inline-flex min-h-13 w-full items-center justify-between rounded-xl border border-field-border bg-white px-5 text-sm font-semibold text-ink-700 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-brand-600 hover:text-brand-700 hover:shadow-[var(--shadow-lift)] motion-reduce:transform-none motion-reduce:transition-none md:w-[12.5rem]"
+              className="group inline-flex min-h-13 w-full items-center justify-between rounded-xl border border-brand-700 bg-brand-700 px-5 text-sm font-semibold text-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-brand-600 hover:shadow-[var(--shadow-lift)] active:translate-y-0 active:bg-brand-800 motion-reduce:transform-none motion-reduce:transition-none md:w-[12.5rem] md:border-field-border md:bg-white md:text-ink-700 md:shadow-none md:hover:border-brand-600 md:hover:bg-white md:hover:text-brand-700"
             >
               Explore the platform
-              <IconGrid className="h-4 w-4 text-ink-400 transition-all duration-300 ease-out group-hover:translate-x-0.5 group-hover:text-brand-600 motion-reduce:transform-none" />
+              <IconGrid className="h-4 w-4 text-white/80 transition-all duration-300 ease-out group-hover:translate-x-0.5 motion-reduce:transform-none md:text-ink-400 md:group-hover:text-brand-600" />
             </a>
             <a
               href="#pricing"
-              className="group inline-flex min-h-13 w-full items-center justify-between rounded-xl border border-field-border bg-white px-5 text-sm font-semibold text-ink-700 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-brand-600 hover:text-brand-700 hover:shadow-[var(--shadow-lift)] motion-reduce:transform-none motion-reduce:transition-none md:w-[12.5rem]"
+              className="group inline-flex min-h-13 w-full items-center justify-between rounded-xl border border-brand-300 bg-brand-50 px-5 text-sm font-semibold text-brand-800 shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-brand-600 hover:bg-brand-100 hover:text-brand-800 hover:shadow-[var(--shadow-lift)] active:translate-y-0 active:bg-brand-200 motion-reduce:transform-none motion-reduce:transition-none md:w-[12.5rem] md:border-field-border md:bg-white md:text-ink-700 md:shadow-none md:hover:bg-white md:hover:text-brand-700"
             >
               Plans for your team
-              <IconCard className="h-4 w-4 text-ink-400 transition-all duration-300 ease-out group-hover:translate-x-0.5 group-hover:text-brand-600 motion-reduce:transform-none" />
+              <IconCard className="h-4 w-4 text-brand-600 transition-all duration-300 ease-out group-hover:translate-x-0.5 motion-reduce:transform-none md:text-ink-400 md:group-hover:text-brand-600" />
             </a>
             <Link
               href="/register"
