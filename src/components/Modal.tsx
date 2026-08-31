@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { getModalActionIconKind, ModalActionIconBadge } from "@/components/ModalActionIcon";
 
 const SIZES = { sm: "max-w-lg", md: "max-w-xl", lg: "max-w-2xl", xl: "max-w-3xl" } as const;
@@ -46,11 +47,11 @@ export function Modal({
   hideHeader?: boolean;
   children: ReactNode;
 }) {
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
   const kind = tone === "danger" ? "reject" : getModalActionIconKind(title);
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/40 p-4 backdrop-blur-[2px]" onClick={onClose}>
+  return createPortal(
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-ink-950/40 p-4 backdrop-blur-[2px]" onClick={onClose}>
       <div
         className={`card-elevated relative flex max-h-[90vh] w-full flex-col rounded-2xl border border-ink-100 bg-white ${
           overflow === "visible" ? "overflow-visible" : "overflow-hidden"
@@ -87,6 +88,7 @@ export function Modal({
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
