@@ -262,8 +262,8 @@ export function ResourcePage({
     <div>
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">{icon && <span className="text-brand-500">{icon}</span>} {title}</h1>
-          <p className="text-sm text-ink-500">{subtitle}</p>
+          <h1 className="ui-page-title flex items-center gap-2 text-ink-900">{icon && <span className="text-brand-500">{icon}</span>} {title}</h1>
+          <p className="ui-body mt-1 text-ink-500">{subtitle}</p>
         </div>
         {canCreate && (
           createHref ? (

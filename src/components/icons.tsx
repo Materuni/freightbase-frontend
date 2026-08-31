@@ -21,6 +21,7 @@ export const IconSpark = (p: any) => <I {...p}><path d="M13 2 3 14h9l-1 8 10-12h
 
 export const IconCheck = (p: any) => <I {...p}><path d="M20 6 9 17l-5-5" /></I>;
 export const IconArrowRight = (p: any) => <I {...p}><path d="M5 12h14M13 5l7 7-7 7" /></I>;
+export const IconPlus = (p: any) => <I {...p}><path d="M12 5v14M5 12h14" /></I>;
 export const IconGlobe = (p: any) => <I {...p}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 4 6 4 9s-1.5 6.4-4 9c-2.5-2.6-4-6-4-9s1.5-6.4 4-9z" /></I>;
 export const IconShield = (p: any) => <I {...p}><path d="M12 2 4 5v6c0 5 3.4 8.6 8 11 4.6-2.4 8-6 8-11V5z" /><path d="m9 12 2 2 4-4" /></I>;
 export const IconBolt = (p: any) => <I {...p}><path d="M13 2 3 14h9l-1 8 10-12h-9z" /></I>;

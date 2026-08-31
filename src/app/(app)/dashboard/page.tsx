@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentType, type SVGProps } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -7,7 +7,14 @@ import { usePermissions } from "@/lib/permissions";
 import { Card, Badge, PageLoader } from "@/components/primitives";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
 import { MultiAreaChart, CHART_PRIMARY, CHART_HIGHLIGHT } from "@/components/charts";
-import { IconArrowRight, IconGrid } from "@/components/icons";
+import {
+  IconArrowRight,
+  IconCash,
+  IconClock,
+  IconGrid,
+  IconInvoice,
+  IconTruck,
+} from "@/components/icons";
 
 const money = (n: number) =>
   "TZS " + Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
@@ -38,23 +45,65 @@ export default function Home() {
 
   return (
     <div className="space-y-8">
-      <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">
-        <span className="text-brand-500"><IconGrid /></span> {greeting(displayName)}
-      </h1>
+      <div>
+        <div>
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
+            <IconGrid className="h-3.5 w-3.5" /> Operations overview
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-ink-900">{greeting(displayName)}</h1>
+          <p className="mt-1 text-sm text-ink-500">Here is what needs your attention today.</p>
+        </div>
+      </div>
 
       {canSeeBalances && <BranchBalancesCard />}
 
       {!a && <PageLoader />}
 
       {k && (
-        <Card className="p-0">
-          <div className="grid grid-cols-2 lg:grid-cols-4">
-            <Metric href="/invoices" label="Outstanding" value={money(k.outstanding)} />
-            <Metric href="/cash" label="Approved, unpaid" value={String(k.cash_requests_unpaid ?? 0)} />
-            <Metric href="/cash" label="Awaiting approval" value={String(k.cash_requests_pending)} />
-            <Metric href="/trips" label="Trips in transit" value={String(k.active_trips)} last />
+        <section aria-labelledby="dashboard-kpis">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 id="dashboard-kpis" className="text-sm font-semibold text-ink-800">At a glance</h2>
+            <span className="text-xs text-ink-400">Live operational totals</span>
           </div>
-        </Card>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Metric
+              href="/invoices"
+              label="Outstanding"
+              value={money(k.outstanding)}
+              context="Across unpaid invoices"
+              signal="Receivables"
+              tone="brand"
+              icon={IconInvoice}
+            />
+            <Metric
+              href="/cash"
+              label="Approved, unpaid"
+              value={String(k.cash_requests_unpaid ?? 0)}
+              context="Ready for disbursement"
+              signal="Ready to pay"
+              tone="success"
+              icon={IconCash}
+            />
+            <Metric
+              href="/cash"
+              label="Awaiting approval"
+              value={String(k.cash_requests_pending ?? 0)}
+              context="Requests requiring review"
+              signal="Needs attention"
+              tone="warning"
+              icon={IconClock}
+            />
+            <Metric
+              href="/trips"
+              label="Trips in transit"
+              value={String(k.active_trips ?? 0)}
+              context="Currently on the road"
+              signal="Live operations"
+              tone="accent"
+              icon={IconTruck}
+            />
+          </div>
+        </section>
       )}
 
       {a && (
@@ -115,14 +164,70 @@ export default function Home() {
   );
 }
 
-function Metric({ href, label, value, last }: { href: string; label: string; value: string; last?: boolean }) {
+type MetricTone = "brand" | "accent" | "success" | "warning";
+
+const metricTones: Record<MetricTone, { surface: string; icon: string; signal: string }> = {
+  brand: {
+    surface: "bg-brand-50/70",
+    icon: "bg-brand-100 text-brand-700",
+    signal: "bg-brand-100 text-brand-700",
+  },
+  accent: {
+    surface: "bg-accent-50/65",
+    icon: "bg-accent-100 text-accent-700",
+    signal: "bg-accent-100 text-accent-700",
+  },
+  success: {
+    surface: "bg-success-50/65",
+    icon: "bg-success-100 text-success-700",
+    signal: "bg-success-100 text-success-700",
+  },
+  warning: {
+    surface: "bg-warning-50/65",
+    icon: "bg-warning-100 text-warning-700",
+    signal: "bg-warning-100 text-warning-700",
+  },
+};
+
+function Metric({
+  href,
+  label,
+  value,
+  context,
+  signal,
+  tone,
+  icon: Icon,
+}: {
+  href: string;
+  label: string;
+  value: string;
+  context: string;
+  signal: string;
+  tone: MetricTone;
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
+}) {
+  const colors = metricTones[tone];
+
   return (
     <Link
       href={href}
-      className={`px-5 py-5 transition hover:bg-ink-50 ${last ? "" : "border-b border-ink-100 lg:border-b-0 lg:border-r"}`}
+      className={`group relative isolate min-h-40 overflow-hidden rounded-2xl border border-ink-100 p-4 shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-ink-200 hover:shadow-lift focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${colors.surface}`}
     >
-      <div className="text-xs font-medium text-ink-400">{label}</div>
-      <div className="mt-1.5 text-xl font-semibold tabular-nums text-ink-900">{value}</div>
+      <div className="absolute inset-0 -z-10 bg-white/70 dark:bg-ink-50/70" />
+      <div className="flex items-start justify-between gap-3">
+        <span className={`grid h-10 w-10 place-items-center rounded-xl ${colors.icon}`}>
+          <Icon className="h-5 w-5" />
+        </span>
+        <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${colors.signal}`}>
+          {signal}
+        </span>
+      </div>
+      <div className="mt-3 text-xs font-semibold text-ink-500">{label}</div>
+      <div className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-ink-900">{value}</div>
+      <div className="mt-2.5 flex items-end justify-between gap-3">
+        <p className="text-xs leading-5 text-ink-500">{context}</p>
+        <IconArrowRight className="h-4 w-4 shrink-0 text-ink-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600" />
+      </div>
     </Link>
   );
 }

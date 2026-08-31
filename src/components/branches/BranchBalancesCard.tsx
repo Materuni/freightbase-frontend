@@ -1,32 +1,29 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
 import { Card } from "@/components/primitives";
+import { IconBuilding, IconSearch } from "@/components/icons";
 import { type BranchBalanceRow } from "@/components/branches/types";
-
-const ACCENTS = [
-  { bar: "border-l-brand-600 bg-brand-50/60", name: "text-brand-700" },
-  { bar: "border-l-accent-500 bg-accent-50/50", name: "text-accent-700" },
-  { bar: "border-l-brand-400 bg-brand-50/30", name: "text-brand-600" },
-  { bar: "border-l-navy-700 bg-ink-100/70", name: "text-brand-800" },
-  { bar: "border-l-ink-400 bg-ink-100/50", name: "text-ink-700" },
-];
 
 function formatAmount(v: string | number | undefined, code: string) {
   const n = Number(v ?? 0);
-  if (code === "USD") {
-    return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
+  if (code === "USD") return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return n.toLocaleString(undefined, { maximumFractionDigits: 0 });
 }
 
-/** One branch per row: name on the left, all currencies on one line far right. */
+function amountClass(value: string | number | undefined) {
+  return Number(value ?? 0) < 0 ? "text-error-600" : "text-ink-900";
+}
+
+/** Scalable branch overview: totals remain visible while branch rows live in
+ * a compact, searchable, fixed-height table. */
 export function BranchBalancesCard() {
   const canViewAll = usePermissions((s) => s.isOwnerOrAdmin || s.isHOD || s.isFinance);
   const loaded = usePermissions((s) => s.loaded);
   const [rows, setRows] = useState<BranchBalanceRow[]>([]);
   const [loading, setLoading] = useState(false);
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     if (!loaded || !canViewAll) return;
@@ -37,70 +34,120 @@ export function BranchBalancesCard() {
       .finally(() => setLoading(false));
   }, [loaded, canViewAll]);
 
+  const totals = useMemo(() => rows.reduce((sum, branch) => ({
+    tzs: sum.tzs + Number(branch.balance_tzs ?? 0),
+    usd: sum.usd + Number(branch.balance_usd ?? 0),
+    zmw: sum.zmw + Number(branch.balance_kwacha ?? 0),
+  }), { tzs: 0, usd: 0, zmw: 0 }), [rows]);
+
+  const visibleRows = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    return [...rows]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .filter((branch) => !normalized || branch.name.toLowerCase().includes(normalized));
+  }, [query, rows]);
+
   if (!loaded || !canViewAll) return null;
 
   return (
-    <Card className="p-3">
-      <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-base font-semibold text-ink-900">Branch balances</h3>
-        {!loading && (
-          <span className="text-xs text-ink-400">
-            {rows.length} branch{rows.length !== 1 ? "es" : ""}
+    <Card className="overflow-hidden p-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-100 px-5 py-4">
+        <div className="flex items-center gap-3">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-50 text-brand-700">
+            <IconBuilding className="h-4 w-4" />
           </span>
+          <div>
+            <h3 className="ui-section-title text-ink-900">Branch balances</h3>
+            <p className="ui-supporting text-ink-400">
+              {loading ? "Loading balances…" : `${rows.length} branch${rows.length !== 1 ? "es" : ""}`}
+            </p>
+          </div>
+        </div>
+
+        {!loading && rows.length > 6 && (
+          <label className="relative block w-full sm:w-56">
+            <span className="sr-only">Search branches</span>
+            <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search branches…"
+              className="h-9 w-full rounded-xl border border-ink-200 bg-ink-50 pl-9 pr-3 text-xs text-ink-800 outline-none transition placeholder:text-ink-400 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10"
+            />
+          </label>
         )}
       </div>
 
       {loading && (
-        <div className="space-y-1.5">
-          {Array.from({ length: 2 }).map((_, i) => (
-            <div key={i} className="h-10 animate-pulse rounded-lg bg-ink-100" />
-          ))}
+        <div className="space-y-2 p-5">
+          <div className="grid grid-cols-3 gap-2">
+            {Array.from({ length: 3 }).map((_, index) => <div key={index} className="h-14 animate-pulse rounded-xl bg-ink-100" />)}
+          </div>
+          {Array.from({ length: 4 }).map((_, index) => <div key={index} className="h-10 animate-pulse rounded-lg bg-ink-100" />)}
         </div>
       )}
 
       {!loading && rows.length === 0 && (
-        <p className="text-xs text-ink-500">No branch balance data available.</p>
+        <div className="px-5 py-8 text-center text-sm text-ink-500">No branch balance data available.</div>
       )}
 
       {!loading && rows.length > 0 && (
-        <div className="space-y-1.5">
-          {rows.map((b, i) => {
-            const accent = ACCENTS[i % ACCENTS.length];
-            return (
-              <div
-                key={b.id}
-                className={`rounded-lg border-l-4 px-2.5 py-2 transition-shadow hover:shadow-sm ${accent.bar}`}
-              >
-                <div className="flex items-center justify-between gap-4">
-                  <h4 className={`min-w-0 shrink truncate text-sm font-semibold ${accent.name}`}>
-                    {b.name}
-                  </h4>
-                  <div className="flex shrink-0 items-center gap-x-4 text-xs">
-                    <p className="whitespace-nowrap">
-                      <span className="font-semibold uppercase tracking-wide text-ink-400">TZS</span>
-                      <span className="ml-1.5 text-sm font-bold tabular-nums text-ink-900">
-                        {formatAmount(b.balance_tzs, "TZS")}
-                      </span>
-                    </p>
-                    <p className="whitespace-nowrap">
-                      <span className="font-semibold uppercase tracking-wide text-ink-400">USD</span>
-                      <span className="ml-1.5 text-sm font-bold tabular-nums text-ink-900">
-                        {formatAmount(b.balance_usd, "USD")}
-                      </span>
-                    </p>
-                    <p className="whitespace-nowrap">
-                      <span className="font-semibold uppercase tracking-wide text-ink-400">ZMW</span>
-                      <span className="ml-1.5 text-sm font-bold tabular-nums text-ink-900">
-                        {formatAmount(b.balance_kwacha, "ZMW")}
-                      </span>
-                    </p>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <>
+          <div className="grid grid-cols-1 border-b border-ink-100 bg-ink-50/70 sm:grid-cols-3 sm:divide-x sm:divide-ink-100">
+            <Total currency="TZS" value={totals.tzs} tone="brand" />
+            <Total currency="USD" value={totals.usd} tone="accent" />
+            <Total currency="ZMW" value={totals.zmw} tone="ink" />
+          </div>
+
+          <div className="max-h-72 overflow-auto">
+            <table className="w-full min-w-[620px] text-sm">
+              <thead className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm dark:bg-ink-100/95">
+                <tr className="border-b border-ink-100 text-left text-ink-400">
+                  <th className="px-5 py-2.5">Branch</th>
+                  <th className="px-4 py-2.5 text-right">TZS</th>
+                  <th className="px-4 py-2.5 text-right">USD</th>
+                  <th className="px-5 py-2.5 text-right">ZMW</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink-100">
+                {visibleRows.map((branch) => (
+                  <tr key={branch.id} className="transition-colors hover:bg-brand-50/35">
+                    <td className="px-5 py-3 font-semibold text-ink-800">{branch.name}</td>
+                    <BalanceCell value={branch.balance_tzs} currency="TZS" />
+                    <BalanceCell value={branch.balance_usd} currency="USD" />
+                    <BalanceCell value={branch.balance_kwacha} currency="ZMW" last />
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {visibleRows.length === 0 && (
+              <p className="px-5 py-8 text-center text-sm text-ink-400">No branches match “{query}”.</p>
+            )}
+          </div>
+        </>
       )}
     </Card>
+  );
+}
+
+function Total({ currency, value, tone }: { currency: string; value: number; tone: "brand" | "accent" | "ink" }) {
+  const dot = tone === "brand" ? "bg-brand-500" : tone === "accent" ? "bg-accent-500" : "bg-ink-400";
+  return (
+    <div className="flex items-center justify-between gap-3 px-5 py-3 sm:block">
+      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-ink-400">
+        <span className={`h-2 w-2 rounded-full ${dot}`} /> Total {currency}
+      </div>
+      <div className={`mt-0.5 truncate text-base font-bold tabular-nums ${amountClass(value)}`} title={formatAmount(value, currency)}>
+        {formatAmount(value, currency)}
+      </div>
+    </div>
+  );
+}
+
+function BalanceCell({ value, currency, last = false }: { value: string | number | undefined; currency: string; last?: boolean }) {
+  return (
+    <td className={`${last ? "px-5" : "px-4"} py-3 text-right font-semibold tabular-nums ${amountClass(value)}`}>
+      {formatAmount(value, currency)}
+    </td>
   );
 }

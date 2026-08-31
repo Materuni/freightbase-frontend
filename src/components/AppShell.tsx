@@ -365,7 +365,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex h-screen bg-ink-50">
+    <div className="app-ui flex h-screen bg-ink-50">
       {sidebarOpen && <div className="fixed inset-0 z-30 bg-ink-950/40 lg:hidden" onClick={() => setSidebarOpen(false)} />}
 
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col border-r border-ink-100 bg-white transition-transform duration-200 lg:static lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : ""}`}>
@@ -374,7 +374,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <LogoMark className="h-8" />
           </div>
           <div className="min-w-0">
-            <div className="font-display truncate text-sm font-extrabold tracking-tight text-ink-900">
+            <div className="truncate text-sm font-bold tracking-tight text-ink-900">
               {tenantName ?? "Workspace"}
             </div>
             <div className="text-[11px] font-medium text-ink-400">

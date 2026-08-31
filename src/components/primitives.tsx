@@ -4,7 +4,7 @@ import { Children, isValidElement, useCallback, useEffect, useId, useLayoutEffec
 import { createPortal } from "react-dom";
 import { formatDisplayLabel } from "@/lib/textFormatting";
 import { DatePicker } from "@/components/form/DatePicker";
-import { IconCheck, IconChevronDown } from "@/components/icons";
+import { IconCheck, IconChevronDown, IconPlus } from "@/components/icons";
 
 export function Spinner({ className = "" }: { className?: string }) {
   return (
@@ -23,20 +23,22 @@ export function Button({
   /** Shown with the spinner while `loading`. Defaults to Submitting… / Processing…. */
   loadingLabel?: string;
 }) {
-  const base = "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25 disabled:cursor-not-allowed disabled:opacity-50";
+  const base = "inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition outline-none [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 focus-visible:ring-4 focus-visible:ring-brand-500/25 disabled:cursor-not-allowed disabled:opacity-50";
   // CTA hierarchy (doc §25A): `cta` is the orange conversion action,
   // `primary` the deep-teal workhorse, `secondary` the teal outline.
   // Note `cta` uses dark ink on orange — white on #FF7C46 is 2.55:1 and
   // fails WCAG AA, while ink-900 on it is 6.1:1.
   const variants = {
-    primary: "bg-deep-600 text-white shadow-sm hover:bg-deep-700",
+    primary: "bg-deep-600 text-white shadow-sm hover:bg-deep-700 hover:shadow-card",
     cta: "btn-cta font-bold hover:brightness-100",
-    secondary: "border border-brand-600 bg-transparent text-brand-700 hover:bg-brand-50",
-    ghost: "border border-ink-200 bg-white text-ink-700 hover:bg-ink-50",
+    secondary: "border border-ink-200 bg-white text-ink-700 shadow-sm hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700",
+    ghost: "bg-transparent text-ink-600 hover:bg-ink-100 hover:text-ink-800",
     subtle: "bg-brand-50 text-brand-700 hover:bg-brand-100",
     danger: "bg-error-600 text-white shadow-sm hover:bg-error-700",
   } as const;
   const busyLabel = loadingLabel ?? (type === "submit" ? "Submitting…" : "Processing…");
+  const isLegacyCreateLabel = typeof children === "string" && /^\+\s*New\b/.test(children);
+  const content = isLegacyCreateLabel ? String(children).replace(/^\+\s*/, "") : children;
   return (
     <button type={type} className={`${base} ${variants[variant]} ${className}`} disabled={disabled || loading} {...props}>
       {loading ? (
@@ -44,7 +46,9 @@ export function Button({
           <Spinner className="h-4 w-4" />
           {busyLabel}
         </>
-      ) : children}
+      ) : (
+        <>{isLegacyCreateLabel && <IconPlus aria-hidden />}{content}</>
+      )}
     </button>
   );
 }
@@ -114,7 +118,7 @@ export function RowActionButton({ tone = "brand", className = "", children, ...p
 }
 
 const fieldBase =
-  "w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm font-medium text-ink-800 shadow-sm outline-none transition placeholder:font-normal placeholder:text-ink-400 focus:ring-4";
+  "w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm font-medium text-ink-800 shadow-sm outline-none transition placeholder:font-normal placeholder:text-ink-400 focus:ring-4";
 const fieldOk = "border-[var(--color-field-border)] focus:border-brand-600 focus:ring-brand-600/15";
 const fieldErr = "border-error-500 focus:border-error-600 focus:ring-error-500/15";
 
@@ -347,7 +351,7 @@ export function Select({ label, hint, error, children, className = "", dense = f
   }
 
   const chrome = `${dense ? "px-2 py-1.5" : "px-3.5 py-2.5"} ${className.split(/\s+/).some((c) => /^w-/.test(c)) ? "" : "w-full"}`;
-  const triggerClass = `flex cursor-pointer items-center justify-between gap-2 rounded-lg border bg-white text-left text-sm font-medium text-ink-800 shadow-sm outline-none transition focus:ring-4 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-400 ${chrome} ${error ? fieldErr : fieldOk} ${className}`;
+  const triggerClass = `flex cursor-pointer items-center justify-between gap-2 rounded-xl border bg-white text-left text-sm font-medium text-ink-800 shadow-sm outline-none transition focus:ring-4 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-400 ${chrome} ${error ? fieldErr : fieldOk} ${className}`;
 
   return (
     <div className="block">
@@ -402,7 +406,7 @@ export function Select({ label, hint, error, children, className = "", dense = f
           role="listbox"
           aria-labelledby={label ? labelId : undefined}
           style={{ top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }}
-          className="fixed z-[70] overflow-y-auto overscroll-contain rounded-lg border border-ink-200 bg-white py-1 shadow-lg"
+          className="fixed z-[70] overflow-y-auto overscroll-contain rounded-xl border border-ink-200 bg-white py-1 shadow-lift"
         >
           {options.length === 0 && <div className="px-3.5 py-2.5 text-sm text-ink-400">No options</div>}
           {options.map((o, i) => {
@@ -519,7 +523,7 @@ export function FileInput({ label, hint, error, file, onFileChange, buttonLabel 
   return (
     <div className={className}>
       {label && <span className="mb-1.5 block text-sm font-medium text-ink-700">{label}</span>}
-      <div className={`flex items-center gap-3 rounded-lg border bg-white py-1.5 pl-1.5 pr-3 shadow-sm transition focus-within:ring-4 ${error ? fieldErr : fieldOk} ${disabled ? "opacity-60" : ""}`}>
+      <div className={`flex items-center gap-3 rounded-xl border bg-white py-1.5 pl-1.5 pr-3 shadow-sm transition focus-within:ring-4 ${error ? fieldErr : fieldOk} ${disabled ? "opacity-60" : ""}`}>
         <input ref={ref} id={fieldId} type="file" disabled={disabled} className="sr-only"
           onChange={(e) => onFileChange(e.target.files?.[0] ?? null)} {...props} />
         <label htmlFor={fieldId}
@@ -544,7 +548,7 @@ export function FileInput({ label, hint, error, file, onFileChange, buttonLabel 
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`card shadow-sm ${className}`}>{children}</div>;
+  return <div className={`card shadow-card ${className}`}>{children}</div>;
 }
 
 /** Small labelled key/value block reused in detail-page summary grids
