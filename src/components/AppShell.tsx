@@ -8,7 +8,6 @@ import { api } from "@/lib/api";
 import { workspaceUrlFromDomain, apexUrl } from "@/lib/tenant";
 import { toggleTheme } from "@/lib/theme";
 import { PLATFORM_NAME } from "@/lib/brand";
-import { Avatar } from "@/components/primitives";
 import { RouteProgress } from "@/components/RouteProgress";
 import { LogoMark } from "@/components/Logo";
 import {
@@ -398,24 +397,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </nav>
 
-        <Link
-          href="/account"
-          className="m-4 mt-auto rounded-2xl border border-ink-100 bg-ink-50/70 p-3 transition hover:border-brand-200 hover:bg-brand-50/50"
-        >
-          <div className="flex items-center gap-3">
-            <Avatar name={displayName || email || "?"} size="md" />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold text-ink-900">{displayName || email || "Account"}</div>
-              {email && displayName && displayName !== email && (
-                <div className="truncate text-[11px] text-ink-400">{email}</div>
-              )}
-            </div>
-          </div>
-        </Link>
       </aside>
 
       <div className="flex flex-1 flex-col overflow-hidden">
-        <header className="flex items-center gap-4 border-b border-ink-100 bg-white px-4 py-3.5 sm:px-8">
+        <header className="relative z-[100] flex items-center gap-4 border-b border-ink-100 bg-white px-4 py-3.5 sm:px-8">
           <button onClick={() => setSidebarOpen(true)} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-ink-500 hover:bg-ink-50 lg:hidden" aria-label="Open menu">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="h-5 w-5"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
           </button>
@@ -447,7 +432,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </span>
               </button>
               {notifOpen && (
-                <div className="absolute right-0 z-20 mt-2 w-80 rounded-2xl border border-ink-100 bg-white p-1.5 shadow-xl">
+                <div className="absolute right-0 z-[110] mt-2 w-80 rounded-2xl border border-ink-100 bg-white p-1.5 shadow-lift">
                   <div className="flex items-center justify-between px-3 py-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-ink-400">Notifications</span>
                     {unreadCount > 0 && (
@@ -485,18 +470,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div className="grid h-9 w-9 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">
                   {displayName?.[0]?.toUpperCase() ?? email?.[0]?.toUpperCase()}
                 </div>
-                <span className="hidden text-sm font-semibold text-ink-800 sm:block">{displayName ?? email}</span>
+                <span className="hidden min-w-0 text-left sm:block">
+                  <span className="block max-w-44 truncate text-sm font-semibold leading-4 text-ink-800">{displayName ?? "Account"}</span>
+                  {email && <span className="mt-0.5 block max-w-44 truncate text-[11px] leading-4 text-ink-400">{email}</span>}
+                </span>
                 <IconChevronDown className="hidden h-4 w-4 text-ink-400 sm:block" />
               </button>
               {userMenuOpen && (
-                <div className="absolute right-0 z-20 mt-2 w-72 rounded-2xl border border-ink-100 bg-white p-1.5 shadow-xl">
-                  <div className="px-3 py-2 text-xs text-ink-400">
-                    Signed in as <span className="font-semibold text-ink-700">{displayName ?? email}</span>
-                    {displayName && displayName !== email && (
-                      <span className="block truncate text-[11px] font-normal text-ink-400">{email}</span>
-                    )}
-                  </div>
-
+                <div className="absolute right-0 z-[110] mt-2 w-72 rounded-2xl border border-ink-100 bg-white p-1.5 shadow-lift">
                   <Link href="/account" onClick={() => setUserMenuOpen(false)}
                     className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
                     My account

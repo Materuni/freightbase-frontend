@@ -232,8 +232,12 @@ export default function RegisterPage() {
 
   return (
     <AuthSplitShell
-      title={stage === "provisioning" ? "Preparing your workspace" : "Create your account"}
-      subtitle={stage === "provisioning" ? "We're setting up a secure space for your team." : "No card required. Secure setup takes just a few minutes."}
+      title={stage === "provisioning" ? "Preparing your workspace" : stage === "phone" ? "Verify your phone" : "Create your account"}
+      subtitle={stage === "provisioning"
+        ? "We're setting up a secure space for your team."
+        : stage === "phone"
+          ? "We'll send a short one-time code to confirm it's you."
+          : "No card required. Secure setup takes just a few minutes."}
       footer={stage !== "provisioning" ? (
         <p className="text-center text-sm text-ink-500">
           Already have an account?{" "}
@@ -278,10 +282,6 @@ export default function RegisterPage() {
 
       {stage === "phone" && (
         <form method="post" onSubmit={requestOtp} className="space-y-5">
-          <div>
-            <h2 className="font-display text-lg font-bold tracking-tight text-ink-900">Verify your phone</h2>
-            <p className="mt-1 text-sm text-ink-500">We'll send a short one-time code to confirm it's you.</p>
-          </div>
           <Field
             label="Phone number" type="tel" name="phone" autoComplete="tel" autoFocus required maxLength={20}
             placeholder="+255 7XX XXX XXX" value={form.phone}
