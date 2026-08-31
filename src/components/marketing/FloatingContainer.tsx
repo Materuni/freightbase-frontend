@@ -13,6 +13,10 @@
  * from the near-bottom-left corner at (120, 470). Because W is exactly
  * vertical, the long flank is a plain skewY of U's slope — which is what lets
  * ordinary text sit on it without per-glyph transforms.
+ *
+ * The viewBox is cropped to 40,80 960x600 so the drawing is not padded with
+ * dead space. Anything positioned against it in HTML must map through that
+ * origin — the callers' percentages depend on it.
  */
 export function FloatingContainer({ className = "" }: { className?: string }) {
   const SKEW = 9.126; // atan(90 / 560) in degrees
@@ -25,7 +29,7 @@ export function FloatingContainer({ className = "" }: { className?: string }) {
 
   return (
     <svg
-      viewBox="0 0 1040 700"
+      viewBox="40 80 960 600"
       className={className}
       role="img"
       aria-label="A Shehena shipping container, illustrating one job file carrying every record behind a shipment"
@@ -115,24 +119,18 @@ export function FloatingContainer({ className = "" }: { className?: string }) {
           <rect x="0" y="204" width="26" height="26" fill="#061f26" />
           <rect x="534" y="204" width="26" height="26" fill="#061f26" />
 
-          {/* Brand mark on the flank. */}
-          <rect x="52" y="66" width="84" height="84" rx="22" fill="#ff7c46" />
+          {/* Brand mark on the flank. The reverse wordmark is referenced
+              rather than inlined — the traced paths are 60KB, which has no
+              business being in the page HTML. It inherits the skew, so it
+              sits on the steel rather than floating in front of it.
+              Wordmark viewBox is 1238x227 → 5.454:1. */}
+          <image
+            href="/brand/wordmark-reverse.svg"
+            x="52" y="74" width="420" height="77"
+            preserveAspectRatio="xMinYMid meet"
+          />
           <text
-            x="94" y="126" textAnchor="middle"
-            fill="#12272d" fontSize="58" fontWeight="800"
-            fontFamily="var(--font-display), var(--font-sans), sans-serif"
-          >
-            S
-          </text>
-          <text
-            x="156" y="128"
-            fill="#ffffff" fontSize="58" fontWeight="800" letterSpacing="1"
-            fontFamily="var(--font-display), var(--font-sans), sans-serif"
-          >
-            SHEHENA
-          </text>
-          <text
-            x="158" y="166"
+            x="54" y="182"
             fill="#86c4d5" fontSize="19" fontWeight="700" letterSpacing="6"
             fontFamily="var(--font-display), var(--font-sans), sans-serif"
           >

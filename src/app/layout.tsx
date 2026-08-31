@@ -1,5 +1,5 @@
 import "./globals.css";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Archivo } from "next/font/google";
 import { THEME_BOOTSTRAP } from "@/lib/theme";
 import { PLATFORM_NAME } from "@/lib/brand";
@@ -29,6 +29,24 @@ const archivo = Archivo({
 export const metadata: Metadata = {
   title: `${PLATFORM_NAME} — The operating system for logistics companies`,
   description: `Run your logistics company from one system. ${PLATFORM_NAME} connects clients, clearing files, fleet, drivers, trips, fuel, invoices and payments in one platform built for clearing, forwarding and transport businesses.`,
+  manifest: "/manifest.webmanifest",
+  applicationName: PLATFORM_NAME,
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
+      { url: "/favicon-16x16.png", type: "image/png", sizes: "16x16" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+    other: [{ rel: "mask-icon", url: "/safari-pinned-tab.svg", color: "#104B59" }],
+  },
+};
+
+/* The address bar takes the brand teal on mobile. Split out from `metadata`
+   because Next requires themeColor in its own export. */
+export const viewport: Viewport = {
+  themeColor: "#104B59",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

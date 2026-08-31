@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { PLATFORM_NAME } from "@/lib/brand";
 import { IconCheck } from "@/components/icons";
+import { Logo } from "@/components/Logo";
 
 /**
  * Split-screen auth layout: a clean white form panel on the left, and a
@@ -37,10 +38,9 @@ export function AuthSplitShell({
         </Link>
 
         <div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center py-10">
-          <div className="mb-8 flex items-center gap-2.5">
-            <div className="grid h-10 w-10 place-items-center rounded-xl bg-accent-500 text-lg font-extrabold text-[var(--color-cta-fg)]">S</div>
-            <span className="font-display text-lg font-extrabold tracking-tight text-ink-900">Shehe<span className="text-accent-500">na</span></span>
-          </div>
+          <Link href="/" aria-label="Shehena home" className="mb-8 w-fit">
+            <Logo className="h-8" />
+          </Link>
 
           <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">{title}</h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-500">{subtitle}</p>

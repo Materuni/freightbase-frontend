@@ -11,6 +11,7 @@ import {
   IconCash, IconCard, IconClock, IconGrid, IconTrend, IconGlobe,
 } from "@/components/icons";
 import { PLATFORM_NAME } from "@/lib/brand";
+import { Logo } from "@/components/Logo";
 import { FloatingContainer } from "@/components/marketing/FloatingContainer";
 import { SectionHead, IconBadge, PhotoCard } from "@/components/marketing/ui";
 import { LiveOperations } from "@/components/marketing/ProductViews";
@@ -129,18 +130,6 @@ export default function Home() {
   const router = useRouter();
   const access = useAuth((s) => s.access);
   const [redirecting, setRedirecting] = useState(false);
-  /* The header sits transparent over the hero photograph and only takes on a
-     solid ground once it has left it, so the photo is not clipped by a white
-     bar at the top of the page. */
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
   useEffect(() => {
     if (!subdomain()) return;
     setRedirecting(true);
@@ -149,132 +138,103 @@ export default function Home() {
 
   if (redirecting) return null;
 
+  /* The wrapper below uses overflow-x-clip rather than -hidden on purpose:
+     `overflow-x: hidden` computes overflow-y to `auto`, which makes the
+     wrapper the scrollport for any descendant with position:sticky. The
+     header then sticks to a box that never scrolls — i.e. not at all.
+     `clip` guards against sideways overflow without creating a scroll
+     container. */
   return (
-    <div className="marketing overflow-x-hidden bg-white text-ink-700">
-      {/* ══ 01 · Navigation ══════════════════════════════════ */}
-      <header
-        className={`fixed inset-x-0 top-0 z-40 transition-colors duration-300 ${
-          scrolled ? "marketing-header border-b border-ink-200/70 backdrop-blur-md" : "border-b border-transparent"
-        }`}
-      >
-        <div className="mx-auto flex max-w-7xl items-center gap-8 px-6 py-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="grid h-9 w-9 place-items-center rounded-xl bg-accent-500 text-lg font-extrabold text-[var(--color-cta-fg)]">S</div>
-            <span className={`font-display text-lg font-extrabold ${scrolled ? "text-ink-900" : "text-white"}`}>
-              Shehe<span className="text-accent-500">na</span>
-            </span>
-          </Link>
-          <nav className={`hidden items-center gap-7 text-sm font-semibold lg:flex ${scrolled ? "text-ink-600" : "text-white/80"}`}>
-            <a href="#product" className="hover:text-accent-500">Product</a>
-            <a href="#workflow" className="hover:text-accent-500">How it works</a>
-            <a href="#solutions" className="hover:text-accent-500">Solutions</a>
-            <a href="#pricing" className="hover:text-accent-500">Pricing</a>
-            <a href="#faq" className="hover:text-accent-500">FAQ</a>
-          </nav>
-          <div className="ml-auto flex items-center gap-3">
-            <Link href="/login" className={`hidden text-sm font-semibold sm:block ${scrolled ? "text-ink-600 hover:text-brand-600" : "text-white/80 hover:text-white"}`}>
-              Sign in
+    <div className="marketing overflow-x-clip bg-white text-ink-700">
+      {/* ══ 01 · Navigation ══════════════════════════════════
+          The rule sits on the inner container rather than the header, so it
+          stops at the content column the way the reference layout does. */}
+      <header className="marketing-header sticky top-0 z-40 backdrop-blur-md">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="flex items-center gap-8 border-b border-ink-200 py-5">
+            <Link href="/" aria-label="Shehena home">
+              <Logo className="h-7 sm:h-8" />
             </Link>
-            <Link href="/register" className="btn-cta inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold">
-              Start free <IconArrowRight className="h-4 w-4" />
-            </Link>
+            <nav className="ml-auto hidden items-center gap-8 text-sm font-semibold text-ink-700 lg:flex">
+              <a href="#product" className="hover:text-accent-600">Product</a>
+              <a href="#workflow" className="hover:text-accent-600">How it works</a>
+              <a href="#solutions" className="hover:text-accent-600">Solutions</a>
+              <a href="#pricing" className="hover:text-accent-600">Pricing</a>
+              <a href="#faq" className="hover:text-accent-600">FAQ</a>
+            </nav>
+            <div className="ml-auto flex items-center gap-3 lg:ml-10">
+              <Link href="/login" className="hidden text-sm font-semibold text-ink-600 hover:text-brand-600 sm:block">
+                Sign in
+              </Link>
+              <Link href="/register" className="btn-cta inline-flex items-center gap-1.5 rounded-full px-6 py-3 text-sm font-bold">
+                Start free <IconArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
           </div>
         </div>
       </header>
 
-      {/* ══ 02 · Hero ════════════════════════════════════════
-          Full-bleed photography carries the atmosphere; the product screen
-          below carries the proof. Neither alone was enough — the screen-only
-          version read as a spec sheet, and a photo-only hero would say
-          nothing about what the software does. */}
-      <section className="relative isolate overflow-hidden bg-ink-950">
-        <Image
-          src="/img/hero-port.webp"
-          alt="Container terminal seen from the air, stacked rows of freight containers between gantry cranes"
-          fill
-          priority
-          sizes="100vw"
-          className="absolute inset-0 -z-20 object-cover"
-        />
-        <div className="photo-scrim absolute inset-0 -z-10" aria-hidden />
-        <div className="grain absolute inset-0 -z-10" aria-hidden />
-
-        <div className="relative mx-auto max-w-5xl px-6 pb-20 pt-36 text-center sm:pt-44">
-          <h1 className="display-poster mx-auto mt-7 max-w-4xl text-[2.75rem] text-white sm:text-6xl lg:text-[4.5rem]">
+      {/* ══ 02 · Banner + the job it carries ═════════════════
+          A clean white banner: the headline and the container are the only
+          two things on it. The photograph that used to sit behind this was
+          competing with the drawing rather than supporting it. */}
+      <section id="workflow" className="relative flow-root bg-white">
+        <div className="mx-auto max-w-6xl px-6 pt-16 text-center sm:pt-24">
+          <h1 className="display-poster mx-auto max-w-4xl text-[2.75rem] text-ink-900 sm:text-6xl lg:text-7xl">
             Run your logistics company
-            <br className="hidden sm:block" /> from <span className="text-accent-500">one system.</span>
+            <span className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-accent-500 sm:mt-4">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent-50 sm:h-16 sm:w-16">
+                <IconLayers className="h-6 w-6 text-accent-600 sm:h-8 sm:w-8" />
+              </span>
+              from one system.
+            </span>
           </h1>
-          <p className="mx-auto mt-7 max-w-2xl text-lg leading-relaxed text-ondark/85">
+          <p className="mx-auto mt-8 max-w-2xl text-lg leading-relaxed text-ink-500">
             Clients, clearing files, fleet, trips, fuel, invoices and payments &mdash; connected in one
             platform built for clearing, forwarding and transport businesses.
           </p>
-          <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link href="/register" className="btn-cta inline-flex w-full items-center justify-center gap-2 rounded-xl px-8 py-4 text-base font-bold sm:w-auto">
+
+          {/* Control row. The reference puts a pickup/destination lookup here;
+              there is no rating or tracking engine behind this product, so a
+              pair of location fields would be a dead form (doc §31.2). Same
+              silhouette, real destinations. */}
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+            <a href="#product" className="rounded-full border border-ink-200 px-6 py-3.5 text-sm font-semibold text-ink-700 hover:border-brand-600 hover:text-brand-700">
+              See the product
+            </a>
+            <a href="#pricing" className="rounded-full border border-ink-200 px-6 py-3.5 text-sm font-semibold text-ink-700 hover:border-brand-600 hover:text-brand-700">
+              View pricing
+            </a>
+            <Link href="/register" className="btn-cta inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-bold">
               Start free <IconArrowRight className="h-4 w-4" />
             </Link>
-            <a href="#workflow" className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-8 py-4 text-base font-semibold text-white backdrop-blur-sm hover:bg-white/20 sm:w-auto">
-              See how it works
-            </a>
-          </div>
-          <ul className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-ondark/75">
-            {["No credit card required", "Setup in minutes", "Your own private environment"].map((m) => (
-              <li key={m} className="inline-flex items-center gap-1.5">
-                <IconCheck className="h-3.5 w-3.5 text-accent-400" />{m}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Corridor ticker. A static centred row of five route names looked
-            like placeholder copy; moving it makes the strip read as traffic. */}
-        <div className="relative border-y border-white/10 bg-black/25 py-4">
-          <div className="marquee-track">
-            {[0, 1].map((copy) => (
-              <div key={copy} className="flex shrink-0 items-center" aria-hidden={copy === 1}>
-                {ROUTES.map((r) => (
-                  <span key={r} className="caps flex items-center gap-8 whitespace-nowrap px-8 text-[11px] text-ondark/70">
-                    {r}
-                    <span className="h-1 w-1 rounded-full bg-accent-500" />
-                  </span>
-                ))}
-              </div>
-            ))}
           </div>
         </div>
 
-        {/* Gutter the overlapping product frame drops into. */}
-        <div className="h-24 sm:h-32" aria-hidden />
-      </section>
-
-      {/* ══ 02b · The job, and what it carries ═══════════════
-          Layout follows the reference: an object floating out of a light
-          band and breaking into a dark panel below it, which then carries a
-          sector strip and a split photo/copy block. The container stands in
-          for a job file — the leaders point at two of the records it holds. */}
-      <section id="workflow" className="relative flow-root bg-white pt-16">
         <div className="mx-auto max-w-6xl px-6">
           {/* The wrapper is sized to the drawing, not to the page column, so
               the percentage-positioned callouts land on the leader ends the
               SVG actually draws (viewBox 1040x700). */}
-          <div className="relative z-10 mx-auto -mt-6 w-full max-w-3xl sm:-mt-10">
+          <div className="relative z-10 mx-auto mt-4 w-full">
             <FloatingContainer className="w-full" />
 
             <div className="pointer-events-none absolute inset-0 hidden sm:block">
-              {/* Leader ends at (732,104) → 70.4% / 14.9% of the viewBox. */}
-              <div className="absolute left-[71%] top-[4%] rounded-xl border border-ink-200 bg-white px-3.5 py-2 shadow-[var(--shadow-card)]">
+              {/* Leader ends at (732,104) → 72.1% / 4.0% of the cropped viewBox. */}
+              <div className="absolute left-[73%] top-[0%] rounded-xl border border-ink-200 bg-white px-3.5 py-2 shadow-[var(--shadow-card)]">
                 <div className="caps text-[9px] text-ink-400">Clearance file</div>
                 <div className="text-[13px] font-bold text-ink-900">SH-0421</div>
               </div>
-              {/* Leader ends at (68,554) → 6.5% / 79.1%. */}
+              {/* Leader ends at (68,554) → 2.9% / 79.0%. */}
               <div className="absolute left-0 top-[81%] rounded-xl border border-ink-200 bg-white px-3.5 py-2 shadow-[var(--shadow-card)]">
                 <div className="caps text-[9px] text-ink-400">Trip</div>
                 <div className="text-[13px] font-bold text-ink-900">TRP-1042</div>
               </div>
             </div>
 
-            {/* Circular badge, half over the door corner at (830,482). Kept
-                off the left flank so it does not sit on the wordmark. */}
-            <div className="absolute left-[80%] top-[70%] grid h-20 w-20 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-accent-500 text-center shadow-[var(--shadow-cta)] sm:h-24 sm:w-24">
+            {/* Circular badge, half over the door corner at (830,482) →
+                82.3% / 67.0%. Kept off the left flank so it does not sit on
+                the wordmark. */}
+            <div className="absolute left-[82%] top-[67%] grid h-20 w-20 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-accent-500 text-center shadow-[var(--shadow-cta)] sm:h-24 sm:w-24">
               <span className="caps px-2 text-[9px] leading-tight text-[var(--color-cta-fg)] sm:text-[10px]">
                 End to end
               </span>
@@ -284,7 +244,7 @@ export default function Home() {
 
         {/* Dark panel the container breaks into. */}
         <div className="mx-auto max-w-6xl px-6">
-          <div className="relative -mt-[16%] overflow-hidden rounded-[2rem] bg-ink-950 px-6 pb-12 pt-[18%] sm:px-10 sm:pb-16">
+          <div className="relative -mt-[24%] overflow-hidden rounded-[2rem] bg-ink-950 px-6 pb-12 pt-[22%] sm:px-10 sm:pb-16">
             <div className="dot-grid-dark absolute inset-0 opacity-30" aria-hidden />
 
             {/* Sector strip. The reference runs client logos here; we have no
@@ -329,6 +289,22 @@ export default function Home() {
                     See the product
                   </a>
                 </div>
+              </div>
+            </div>
+
+            {/* Corridor ticker. */}
+            <div className="relative mt-14 border-t border-white/10 pt-8">
+              <div className="marquee-track">
+                {[0, 1].map((copy) => (
+                  <div key={copy} className="flex shrink-0 items-center" aria-hidden={copy === 1}>
+                    {ROUTES.map((r) => (
+                      <span key={r} className="caps flex items-center gap-8 whitespace-nowrap px-8 text-[11px] text-ondark/70">
+                        {r}
+                        <span className="h-1 w-1 rounded-full bg-accent-500" />
+                      </span>
+                    ))}
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -736,10 +712,7 @@ export default function Home() {
         <div className="mx-auto max-w-7xl px-6">
           <div className="flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
             <div className="max-w-xs">
-              <div className="flex items-center gap-2.5">
-                <div className="grid h-8 w-8 place-items-center rounded-lg bg-accent-500 text-sm font-extrabold text-[var(--color-cta-fg)]">S</div>
-                <span className="font-display font-extrabold text-ink-900">Shehe<span className="text-accent-500">na</span></span>
-              </div>
+              <Logo className="h-7" />
               <p className="mt-4 text-sm leading-relaxed text-ink-500">
                 Everything behind every shipment. The operating system for logistics companies.
               </p>
