@@ -22,7 +22,7 @@ import {
   type CurrencyCode,
   type FxFieldConfig,
 } from "@/lib/fxRates";
-import { Button, Field, TextArea, Select, Card } from "@/components/primitives";
+import { Button, Card, Field, Radio, Select, TextArea } from "@/components/primitives";
 import { SearchableSelect, type SearchableOption } from "@/components/SearchableSelect";
 import { fetchAllListItems } from "@/lib/fetchAllListItems";
 import { DestinationSelect } from "@/components/DestinationSelect";
@@ -651,16 +651,8 @@ export function CreateTripForm() {
             <div>
               <span className="mb-2 block text-sm font-medium text-ink-700">Trip direction</span>
               <div className="flex flex-wrap gap-6">
-                <label className="inline-flex cursor-pointer items-center gap-2">
-                  <input type="radio" name="direction" checked={direction === "go"} onChange={() => setDirection("go")}
-                    className="h-4 w-4 border-ink-300 text-brand-600 focus:ring-brand-500/30" />
-                  <span className="text-sm font-medium text-ink-800">Go</span>
-                </label>
-                <label className="inline-flex cursor-pointer items-center gap-2">
-                  <input type="radio" name="direction" checked={direction === "return"} onChange={() => setDirection("return")}
-                    className="h-4 w-4 border-ink-300 text-brand-600 focus:ring-brand-500/30" />
-                  <span className="text-sm font-medium text-ink-800">Return</span>
-                </label>
+                <Radio name="direction" label="Go" checked={direction === "go"} onChange={() => setDirection("go")} />
+                <Radio name="direction" label="Return" checked={direction === "return"} onChange={() => setDirection("return")} />
               </div>
               <p className="mt-1 text-xs text-ink-400">Outbound (Go) or return leg (Return) for organization.</p>
             </div>
@@ -731,18 +723,10 @@ export function CreateTripForm() {
                 <div>
                   <span className="mb-2 block text-sm font-medium text-ink-700">Quotation mode *</span>
                   <div className="flex flex-wrap gap-6">
-                    <label className="inline-flex cursor-pointer items-center gap-2">
-                      <input type="radio" name="quotationMode" checked={quotationMode === "auto"}
-                        onChange={() => handleQuotationModeChange("auto")}
-                        className="h-4 w-4 border-ink-300 text-brand-600 focus:ring-brand-500/30" />
-                      <span className="text-sm font-medium text-ink-800">Auto</span>
-                    </label>
-                    <label className="inline-flex cursor-pointer items-center gap-2">
-                      <input type="radio" name="quotationMode" checked={quotationMode === "manual"}
-                        onChange={() => handleQuotationModeChange("manual")}
-                        className="h-4 w-4 border-ink-300 text-brand-600 focus:ring-brand-500/30" />
-                      <span className="text-sm font-medium text-ink-800">Manual</span>
-                    </label>
+                    <Radio name="quotationMode" label="Auto" checked={quotationMode === "auto"}
+                      onChange={() => handleQuotationModeChange("auto")} />
+                    <Radio name="quotationMode" label="Manual" checked={quotationMode === "manual"}
+                      onChange={() => handleQuotationModeChange("manual")} />
                   </div>
                   <p className="mt-1 text-xs text-ink-400">
                     {quotationMode === "manual"

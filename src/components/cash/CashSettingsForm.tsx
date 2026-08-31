@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
-import { Button, Card, Field, Select } from "@/components/primitives";
+import { Button, Card, Checkbox, Field, Select } from "@/components/primitives";
 
 interface CashConfig {
   id: string;
@@ -180,16 +180,13 @@ export function CashSettingsForm() {
             Head of Finance is on by default. Job titles with the pay flag (Cashier is seeded on) can disburse. Turn on Accountant here if that desk should also pay. Owner can still record bank payments.
           </p>
           <div className="mt-3 space-y-2">
-            <label className="flex items-center gap-2 text-sm text-ink-800">
-              <input
-                type="checkbox"
-                className="h-4 w-4 rounded border-ink-300 text-brand-600"
-                checked={form.head_of_finance_can_pay}
-                onChange={(e) => setForm({ ...form, head_of_finance_can_pay: e.target.checked })}
-                disabled={!canEdit}
-              />
-              Head of Finance
-            </label>
+            <Checkbox
+              className="flex"
+              label="Head of Finance"
+              checked={form.head_of_finance_can_pay}
+              onChange={(e) => setForm({ ...form, head_of_finance_can_pay: e.target.checked })}
+              disabled={!canEdit}
+            />
           </div>
           {jobsByDepartment.length > 0 && (
             <div className="mt-4 space-y-3">
@@ -198,16 +195,14 @@ export function CashSettingsForm() {
                   <p className="text-xs font-medium uppercase tracking-wide text-ink-400">{deptName}</p>
                   <div className="mt-1 space-y-2">
                     {deptJobs.map((job) => (
-                      <label key={job.id} className="flex items-center gap-2 text-sm text-ink-800">
-                        <input
-                          type="checkbox"
-                          className="h-4 w-4 rounded border-ink-300 text-brand-600"
-                          checked={job.can_process_payments}
-                          onChange={() => toggleJobPay(job.id)}
-                          disabled={!canEdit}
-                        />
-                        {job.name}
-                      </label>
+                      <Checkbox
+                        key={job.id}
+                        label={job.name}
+                        className="flex"
+                        checked={job.can_process_payments}
+                        onChange={() => toggleJobPay(job.id)}
+                        disabled={!canEdit}
+                      />
                     ))}
                   </div>
                 </div>

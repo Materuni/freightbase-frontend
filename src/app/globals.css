@@ -215,6 +215,17 @@ html.dark {
   --color-sand-200: #2b3c42;
 }
 
+/* No OS spinner buttons on number fields — they never match the field chrome. */
+input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 html.dark .bg-white { background-color: var(--color-ink-100); }
 html.dark .hover\:bg-white:hover { background-color: var(--color-ink-100); }
 html.dark .focus\:bg-white:focus { background-color: var(--color-ink-100); }

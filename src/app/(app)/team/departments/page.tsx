@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { Button, Card, Badge, Field, Select, TableSkeletonRows } from "@/components/primitives";
+import { Badge, Button, Card, Checkbox, Field, Select, TableSkeletonRows } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { DetailTabs } from "@/components/DetailTabs";
 import { IconBuilding } from "@/components/icons";
@@ -258,20 +258,13 @@ function JobCategoryModal({ open, initial, departments, onClose, onSaved }: {
           {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </Select>
         <Field label="Description" placeholder="What does this job cover?" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
-        <label className="flex items-start gap-2 text-sm text-ink-800">
-          <input
-            type="checkbox"
-            className="mt-0.5 h-4 w-4 rounded border-ink-300 text-brand-600"
-            checked={f.can_process_payments}
-            onChange={(e) => setF({ ...f, can_process_payments: e.target.checked })}
-          />
-          <span>
-            Can process cash payments
-            <span className="mt-0.5 block text-xs font-normal text-ink-500">
-              People with this job title may pay (and cancel) cash requests. Head of department still pays only via the Head of Finance setting.
-            </span>
-          </span>
-        </label>
+        <Checkbox
+          className="flex"
+          label="Can process cash payments"
+          hint="People with this job title may pay (and cancel) cash requests. Head of department still pays only via the Head of Finance setting."
+          checked={f.can_process_payments}
+          onChange={(e) => setF({ ...f, can_process_payments: e.target.checked })}
+        />
         {err && <p className="text-sm text-error-600">{err}</p>}
         <div className="flex justify-end gap-3 pt-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>

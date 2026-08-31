@@ -183,7 +183,6 @@ export default function PayrollProfilesPage() {
     finally { setBusy(false); }
   }
 
-  const cellSelect = "w-full rounded-lg border border-ink-200 bg-white px-2 py-1.5 text-sm text-ink-800 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10";
   const singleForm = single;
 
   return (
@@ -221,7 +220,7 @@ export default function PayrollProfilesPage() {
       <div className="flex flex-wrap items-end gap-3">
         <label className="block min-w-[12rem] flex-1">
           <span className="mb-1.5 block text-sm font-medium text-ink-700">Search</span>
-          <input className={cellSelect} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or email" />
+          <Field dense value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or email" />
         </label>
         {editing && (
           <>
@@ -285,7 +284,7 @@ export default function PayrollProfilesPage() {
                         </Select>
                       </td>
                       <td className="px-4 py-2">
-                        <input className={cellSelect} value={row.account_number} onChange={(e) => patch(row.employee, { account_number: e.target.value })} placeholder="Account number" />
+                        <Field dense value={row.account_number} onChange={(e) => patch(row.employee, { account_number: e.target.value })} placeholder="Account number" />
                       </td>
                     </>
                   ) : (

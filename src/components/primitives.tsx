@@ -118,8 +118,8 @@ const fieldBase =
 const fieldOk = "border-[var(--color-field-border)] focus:border-brand-600 focus:ring-brand-600/15";
 const fieldErr = "border-error-500 focus:border-error-600 focus:ring-error-500/15";
 
-export function Field({ label, hint, error, className = "", type, id, value, onChange, disabled, required, min, max, placeholder, ...props }:
-  InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: string; error?: string }) {
+export function Field({ label, hint, error, className = "", dense = false, type, id, value, onChange, disabled, required, min, max, placeholder, ...props }:
+  InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: string; error?: string; dense?: boolean }) {
   const autoId = useId();
   const fieldId = id ?? autoId;
   if (type === "date") {
@@ -148,7 +148,7 @@ export function Field({ label, hint, error, className = "", type, id, value, onC
       <input
         id={fieldId}
         type={type}
-        className={`${fieldBase} ${error ? fieldErr : fieldOk} ${className}`}
+        className={`${fieldBase} ${dense ? "!px-2 !py-1.5" : ""} ${error ? fieldErr : fieldOk} ${className}`}
         value={value}
         onChange={onChange}
         disabled={disabled}
@@ -167,12 +167,12 @@ export function Field({ label, hint, error, className = "", type, id, value, onC
   );
 }
 
-export function TextArea({ label, hint, error, className = "", ...props }:
-  TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; hint?: string; error?: string }) {
+export function TextArea({ label, hint, error, className = "", dense = false, ...props }:
+  TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; hint?: string; error?: string; dense?: boolean }) {
   return (
     <label className="block">
       {label && <span className="mb-1.5 block text-sm font-medium text-ink-700">{label}</span>}
-      <textarea className={`${fieldBase} resize-none ${error ? fieldErr : fieldOk} ${className}`} rows={3} {...props} />
+      <textarea className={`${fieldBase} resize-none ${dense ? "!px-2 !py-1.5" : ""} ${error ? fieldErr : fieldOk} ${className}`} rows={3} {...props} />
       {error ? (
         <span className="mt-1 block text-xs font-medium text-error-600">{error}</span>
       ) : hint ? (
@@ -437,6 +437,108 @@ export function Select({ label, hint, error, children, className = "", dense = f
         </div>,
         document.body,
       )}
+    </div>
+  );
+}
+
+/** Shared box/dot chrome for Checkbox and Radio — the native control is kept
+ * for semantics and keyboard behaviour, made transparent on top of our own
+ * mark, and drives every visual state through `peer-*` variants. */
+const controlInput = "peer absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed";
+const controlBox =
+  "pointer-events-none absolute inset-0 border-2 border-ink-300 bg-white transition peer-hover:border-brand-400 peer-checked:border-brand-600 peer-checked:bg-brand-600 peer-indeterminate:border-brand-600 peer-indeterminate:bg-brand-600 peer-focus-visible:ring-4 peer-focus-visible:ring-brand-600/25 peer-disabled:border-ink-200 peer-disabled:bg-ink-100";
+
+function ControlLabel({ label, hint, children, disabled, className = "" }:
+  { label?: ReactNode; hint?: ReactNode; children: ReactNode; disabled?: boolean; className?: string }) {
+  // `inline-flex` suits a bare checkbox in a table cell; a caller stacking them
+  // in a `space-y-*` list passes `flex`, which must not collide with our default.
+  const display = /(^|\s)(flex|grid|block)(\s|$)/.test(className) ? "" : "inline-flex";
+  return (
+    <label className={`${display} items-start gap-2.5 ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"} ${className}`}>
+      {children}
+      {label != null && (
+        <span className="text-sm text-ink-800">
+          {label}
+          {hint != null && <span className="mt-0.5 block text-xs font-normal text-ink-500">{hint}</span>}
+        </span>
+      )}
+    </label>
+  );
+}
+
+/** Checkbox with our own mark instead of the OS one. `indeterminate` drives the
+ * native property (and the dash) for "some rows selected" headers. */
+export function Checkbox({ label, hint, indeterminate, className = "", disabled, ...props }:
+  InputHTMLAttributes<HTMLInputElement> & { label?: ReactNode; hint?: ReactNode; indeterminate?: boolean }) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = Boolean(indeterminate);
+  }, [indeterminate]);
+  return (
+    <ControlLabel label={label} hint={hint} disabled={disabled} className={className}>
+      <span className="relative mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center">
+        <input ref={ref} type="checkbox" disabled={disabled} className={controlInput} {...props} />
+        <span aria-hidden className={`${controlBox} rounded-md`} />
+        <IconCheck aria-hidden className="pointer-events-none relative h-3 w-3 text-white opacity-0 transition peer-checked:opacity-100 peer-indeterminate:opacity-0 [stroke-width:3.5]" />
+        <span aria-hidden className="pointer-events-none relative hidden h-0.5 w-2.5 rounded-full bg-white peer-indeterminate:block" />
+      </span>
+    </ControlLabel>
+  );
+}
+
+/** Radio with our own dot — same chrome as Checkbox so a form reads as one set. */
+export function Radio({ label, hint, className = "", disabled, ...props }:
+  InputHTMLAttributes<HTMLInputElement> & { label?: ReactNode; hint?: ReactNode }) {
+  return (
+    <ControlLabel label={label} hint={hint} disabled={disabled} className={className}>
+      <span className="relative mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center">
+        <input type="radio" disabled={disabled} className={controlInput} {...props} />
+        <span aria-hidden className={`${controlBox} rounded-full`} />
+        <span aria-hidden className="pointer-events-none relative h-1.5 w-1.5 scale-0 rounded-full bg-white transition peer-checked:scale-100" />
+      </span>
+    </ControlLabel>
+  );
+}
+
+/** File picker with our own button and filename row — the native input is kept
+ * (visually hidden) so the OS file dialog, `accept` and keyboard access all
+ * still work. Controlled: pass `file` back as `null` to clear it. */
+export function FileInput({ label, hint, error, file, onFileChange, buttonLabel = "Choose file", className = "", disabled, id, ...props }:
+  Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "onChange"> & {
+    label?: string; hint?: string; error?: string; file: File | null;
+    onFileChange: (file: File | null) => void; buttonLabel?: string;
+  }) {
+  const autoId = useId();
+  const fieldId = id ?? autoId;
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    // The parent clearing `file` must also clear the native input, or picking
+    // the same file again would not fire a change event.
+    if (!file && ref.current) ref.current.value = "";
+  }, [file]);
+  return (
+    <div className={className}>
+      {label && <span className="mb-1.5 block text-sm font-medium text-ink-700">{label}</span>}
+      <div className={`flex items-center gap-3 rounded-lg border bg-white py-1.5 pl-1.5 pr-3 shadow-sm transition focus-within:ring-4 ${error ? fieldErr : fieldOk} ${disabled ? "opacity-60" : ""}`}>
+        <input ref={ref} id={fieldId} type="file" disabled={disabled} className="sr-only"
+          onChange={(e) => onFileChange(e.target.files?.[0] ?? null)} {...props} />
+        <label htmlFor={fieldId}
+          className={`shrink-0 rounded-md bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 transition ${disabled ? "cursor-not-allowed" : "cursor-pointer hover:bg-brand-100"}`}>
+          {buttonLabel}
+        </label>
+        <span className={`min-w-0 flex-1 truncate text-sm ${file ? "font-medium text-ink-800" : "text-ink-400"}`}>
+          {file ? file.name : "No file selected"}
+        </span>
+        {file && !disabled && (
+          <button type="button" onClick={() => onFileChange(null)} aria-label={`Remove ${file.name}`}
+            className="shrink-0 cursor-pointer text-sm text-ink-400 transition hover:text-error-600">✕</button>
+        )}
+      </div>
+      {error ? (
+        <span className="mt-1 block text-xs font-medium text-error-600">{error}</span>
+      ) : hint ? (
+        <span className="mt-1 block text-xs text-ink-400">{hint}</span>
+      ) : null}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { DEFAULT_PAGE_SIZE, usePagedList } from "@/lib/useList";
 import { usePersistedFilters } from "@/lib/persistFilters";
 import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
-import { Button, Card, Badge, Field, Select, TableSkeletonRows } from "@/components/primitives";
+import { Button, Card, Badge, Field, Select, TableSkeletonRows, TextArea } from "@/components/primitives";
 import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import { FeatureAnalytics } from "@/components/FeatureAnalytics";
 import { useAnalytics } from "@/lib/useAnalytics";
@@ -250,11 +250,8 @@ export default function Letters() {
           <Select label="Language" value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
             <option value="english">English</option><option value="swahili">Swahili</option>
           </Select>
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-ink-700">Content</span>
-            <textarea placeholder="Write the body of the letter…" required rows={5} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })}
-              className="w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 shadow-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10" />
-          </label>
+          <TextArea label="Content" placeholder="Write the body of the letter…" required rows={5}
+            value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} />
           {err && <p className="text-sm text-error-600">{err}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>

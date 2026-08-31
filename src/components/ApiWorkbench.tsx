@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { usePagedList } from "@/lib/useList";
-import { Button, Card, Badge, Field, Select, TextArea, RowActionButton, PageLoader } from "@/components/primitives";
+import { Badge, Button, Card, Checkbox, Field, PageLoader, RowActionButton, Select, TextArea } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { Pagination } from "@/components/Pagination";
@@ -113,10 +113,13 @@ function WorkbenchInput({ field, value, onChange }: { field: WorkbenchField; val
   }
   if (field.type === "checkbox") {
     return (
-      <label className="flex items-start gap-3 rounded-xl border border-ink-200 bg-ink-50/60 px-4 py-3">
-        <input type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} className="mt-0.5 h-4 w-4 rounded border-ink-300 text-brand-600" />
-        <span><span className="block text-sm font-semibold text-ink-800">{field.label}</span>{field.hint && <span className="block text-xs text-ink-500">{field.hint}</span>}</span>
-      </label>
+      <Checkbox
+        className="flex w-full rounded-xl border border-ink-200 bg-ink-50/60 px-4 py-3"
+        label={<span className="font-semibold">{field.label}</span>}
+        hint={field.hint}
+        checked={Boolean(value)}
+        onChange={(event) => onChange(event.target.checked)}
+      />
     );
   }
   if (field.type === "searchable" && field.endpoint) {

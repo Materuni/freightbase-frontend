@@ -1,6 +1,6 @@
 "use client";
 import type { FormEvent, ReactNode } from "react";
-import { Button, Field, Select, TextArea } from "@/components/primitives";
+import { Button, Checkbox, Field, Select, TextArea } from "@/components/primitives";
 import type { ClientFormValues } from "./types";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -115,24 +115,18 @@ export function ClientForm({
 
       <Section title="Services">
         <div className="flex flex-col gap-2 sm:flex-row sm:gap-6">
-          <label className="inline-flex items-center gap-2 text-sm text-ink-700">
-            <input
-              type="checkbox"
-              checked={values.clearance}
-              onChange={(e) => set("clearance", e.target.checked)}
-              className="h-4 w-4 rounded border-ink-300 text-brand-600"
-            />
-            Clearance services
-          </label>
-          <label className="inline-flex items-center gap-2 text-sm text-ink-700">
-            <input
-              type="checkbox"
-              checked={values.transport}
-              onChange={(e) => set("transport", e.target.checked)}
-              className="h-4 w-4 rounded border-ink-300 text-brand-600"
-            />
-            Transportation services
-          </label>
+          <Checkbox
+            className="flex"
+            label="Clearance services"
+            checked={values.clearance}
+            onChange={(e) => set("clearance", e.target.checked)}
+          />
+          <Checkbox
+            className="flex"
+            label="Transportation services"
+            checked={values.transport}
+            onChange={(e) => set("transport", e.target.checked)}
+          />
         </div>
         {errors?.service_type && (
           <p className="text-xs font-medium text-error-600">{errors.service_type}</p>

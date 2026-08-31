@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
-import { Button, Card, Select } from "@/components/primitives";
+import { Button, Card, Checkbox, Select } from "@/components/primitives";
 import { ListFilterBar } from "@/components/ListFiltersCollapse";
 import { IconUsers } from "@/components/icons";
 import { useList } from "@/lib/useList";
@@ -118,8 +118,12 @@ export default function BulkUpdatesPage() {
             <thead>
               <tr className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
                 <th className="w-10 px-4 py-3">
-                  <input type="checkbox" checked={displayed.length > 0 && displayed.every((m) => selected.has(m.id))}
-                    onChange={togglePage} />
+                  <Checkbox
+                    checked={displayed.length > 0 && displayed.every((m) => selected.has(m.id))}
+                    indeterminate={displayed.some((m) => selected.has(m.id)) && !displayed.every((m) => selected.has(m.id))}
+                    aria-label="Select all on this page"
+                    onChange={togglePage}
+                  />
                 </th>
                 <th className="px-4 py-3">Name</th>
                 <th className="px-4 py-3">Role</th>
@@ -131,7 +135,7 @@ export default function BulkUpdatesPage() {
               {displayed.map((m) => (
                 <tr key={m.id} className="border-b border-ink-100 last:border-0">
                   <td className="px-4 py-3">
-                    <input type="checkbox" checked={selected.has(m.id)} onChange={() => toggle(m.id)} />
+                    <Checkbox checked={selected.has(m.id)} aria-label={`Select ${m.display_name || m.email}`} onChange={() => toggle(m.id)} />
                   </td>
                   <td className="px-4 py-3">
                     <div className="font-semibold text-ink-900">{m.display_name || m.email}</div>

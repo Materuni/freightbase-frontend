@@ -1,8 +1,8 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { downloadFile } from "@/lib/download";
-import { Button, Card, Select } from "@/components/primitives";
+import { Button, Card, FileInput, Select } from "@/components/primitives";
 import { IconFile } from "@/components/icons";
 
 interface Doc {
@@ -29,7 +29,7 @@ export function DocumentsPanel({
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
 
   const load = () => {
     api.get("/api/v1/documents/", { params: { app_label: appLabel, model_name: modelName, object_id: objectId } })
@@ -39,7 +39,6 @@ export function DocumentsPanel({
 
   async function upload(e: React.FormEvent) {
     e.preventDefault(); setErr(null);
-    const file = fileInput.current?.files?.[0];
     if (!file) { setErr("Choose a file first."); return; }
     setUploading(true);
     try {
@@ -47,7 +46,7 @@ export function DocumentsPanel({
       fd.append("app_label", appLabel); fd.append("model_name", modelName); fd.append("object_id", objectId);
       fd.append("document_type", docType); fd.append("file", file);
       await api.post("/api/v1/documents/", fd);
-      if (fileInput.current) fileInput.current.value = "";
+      setFile(null);
       load();
     } catch (e: any) {
       setErr(e.response?.data?.detail ?? "Upload failed.");
@@ -87,8 +86,7 @@ export function DocumentsPanel({
           className="w-48">
           {DOC_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
         </Select>
-        <input ref={fileInput} type="file"
-          className="flex-1 min-w-[10rem] rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm text-ink-600 file:mr-2 file:rounded-md file:border-0 file:bg-brand-50 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-brand-700" />
+        <FileInput className="min-w-[14rem] flex-1" file={file} onFileChange={setFile} />
         <Button type="submit" loading={uploading} loadingLabel="Uploading…">Upload</Button>
       </form>
       )}
