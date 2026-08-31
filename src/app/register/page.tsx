@@ -272,7 +272,7 @@ export default function RegisterPage() {
           </div>
           {error && <ErrorBanner message={error} />}
           <Button type="submit" loading={busy} loadingLabel="Creating account…" className="w-full">
-            Continue to verification <IconArrowRight className="h-4 w-4" />
+            Create account <IconArrowRight className="h-4 w-4" />
           </Button>
           <p className="text-center text-xs text-ink-400">By continuing you agree to our Terms and Privacy Policy.</p>
         </form>
