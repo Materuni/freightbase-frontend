@@ -150,7 +150,7 @@ export default function Home() {
           The rule sits on the inner container rather than the header, so it
           stops at the content column the way the reference layout does. */}
       <header className="marketing-header sticky top-0 z-40 backdrop-blur-md">
-        <div className="mx-auto max-w-7xl px-6">
+        <div className="mx-auto max-w-5xl px-6">
           <div className="flex items-center gap-8 border-b border-ink-200 py-5">
             <Link href="/" aria-label="Shehena home">
               <Logo className="h-7 sm:h-8" />
@@ -166,8 +166,8 @@ export default function Home() {
               <Link href="/login" className="hidden text-sm font-semibold text-ink-600 hover:text-brand-600 sm:block">
                 Sign in
               </Link>
-              <Link href="/register" className="btn-cta inline-flex items-center gap-1.5 rounded-full px-6 py-3 text-sm font-bold">
-                Start free <IconArrowRight className="h-4 w-4" />
+              <Link href="/register" className="btn-cta inline-flex items-center rounded-xl px-6 py-3 text-sm font-bold">
+                Start free
               </Link>
             </div>
           </div>
@@ -182,69 +182,41 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-6 pt-16 text-center sm:pt-24">
           <h1 className="display-poster mx-auto max-w-4xl text-[2.75rem] text-ink-900 sm:text-6xl lg:text-7xl">
             Run your logistics company
-            <span className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-accent-500 sm:mt-4">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent-50 sm:h-16 sm:w-16">
-                <IconLayers className="h-6 w-6 text-accent-600 sm:h-8 sm:w-8" />
-              </span>
-              from one system.
-            </span>
+            <span className="mt-2 block text-accent-500 sm:mt-4">from one system.</span>
           </h1>
-          <p className="mx-auto mt-8 max-w-2xl text-lg leading-relaxed text-ink-500">
-            Clients, clearing files, fleet, trips, fuel, invoices and payments &mdash; connected in one
-            platform built for clearing, forwarding and transport businesses.
-          </p>
 
           {/* Control row. The reference puts a pickup/destination lookup here;
               there is no rating or tracking engine behind this product, so a
               pair of location fields would be a dead form (doc §31.2). Same
               silhouette, real destinations. */}
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-            <a href="#product" className="rounded-full border border-ink-200 px-6 py-3.5 text-sm font-semibold text-ink-700 hover:border-brand-600 hover:text-brand-700">
-              See the product
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-2.5 sm:mt-12">
+            <a href="#product" className="inline-flex min-h-13 w-[12.5rem] items-center justify-between rounded-xl border border-field-border bg-white px-5 text-sm font-semibold text-ink-700 transition hover:border-brand-600 hover:text-brand-700">
+              Explore the platform
+              <IconGrid className="h-4 w-4 text-ink-400" />
             </a>
-            <a href="#pricing" className="rounded-full border border-ink-200 px-6 py-3.5 text-sm font-semibold text-ink-700 hover:border-brand-600 hover:text-brand-700">
-              View pricing
+            <a href="#pricing" className="inline-flex min-h-13 w-[12.5rem] items-center justify-between rounded-xl border border-field-border bg-white px-5 text-sm font-semibold text-ink-700 transition hover:border-brand-600 hover:text-brand-700">
+              Plans for your team
+              <IconCard className="h-4 w-4 text-ink-400" />
             </a>
-            <Link href="/register" className="btn-cta inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-bold">
-              Start free <IconArrowRight className="h-4 w-4" />
+            <Link
+              href="/register"
+              aria-label="Start free"
+              className="grid h-13 w-13 place-items-center rounded-xl bg-ink-950 text-white transition hover:bg-brand-600"
+            >
+              <IconArrowRight className="h-5 w-5" />
             </Link>
           </div>
         </div>
 
-        <div className="mx-auto max-w-6xl px-6">
-          {/* The wrapper is sized to the drawing, not to the page column, so
-              the percentage-positioned callouts land on the leader ends the
-              SVG actually draws (viewBox 1040x700). */}
-          <div className="relative z-10 mx-auto mt-4 w-full">
+        <div className="mx-auto max-w-[1400px] px-5 sm:px-6">
+          <div className="relative z-10 mx-auto mt-12 w-full max-w-[900px] sm:mt-14">
             <FloatingContainer className="w-full" />
-
-            <div className="pointer-events-none absolute inset-0 hidden sm:block">
-              {/* Leader ends at (732,104) → 72.1% / 4.0% of the cropped viewBox. */}
-              <div className="absolute left-[73%] top-[0%] rounded-xl border border-ink-200 bg-white px-3.5 py-2 shadow-[var(--shadow-card)]">
-                <div className="caps text-[9px] text-ink-400">Clearance file</div>
-                <div className="text-[13px] font-bold text-ink-900">SH-0421</div>
-              </div>
-              {/* Leader ends at (68,554) → 2.9% / 79.0%. */}
-              <div className="absolute left-0 top-[81%] rounded-xl border border-ink-200 bg-white px-3.5 py-2 shadow-[var(--shadow-card)]">
-                <div className="caps text-[9px] text-ink-400">Trip</div>
-                <div className="text-[13px] font-bold text-ink-900">TRP-1042</div>
-              </div>
-            </div>
-
-            {/* Circular badge, half over the door corner at (830,482) →
-                82.3% / 67.0%. Kept off the left flank so it does not sit on
-                the wordmark. */}
-            <div className="absolute left-[82%] top-[67%] grid h-20 w-20 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-accent-500 text-center shadow-[var(--shadow-cta)] sm:h-24 sm:w-24">
-              <span className="caps px-2 text-[9px] leading-tight text-[var(--color-cta-fg)] sm:text-[10px]">
-                End to end
-              </span>
-            </div>
           </div>
         </div>
 
         {/* Dark panel the container breaks into. */}
-        <div className="mx-auto max-w-6xl px-6">
-          <div className="relative -mt-[24%] overflow-hidden rounded-[2rem] bg-ink-950 px-6 pb-12 pt-[22%] sm:px-10 sm:pb-16">
+        <div className="mx-auto max-w-[1400px] px-5 sm:px-6">
+          <div className="relative -mt-[14%] overflow-hidden rounded-[2rem] bg-ink-950 px-6 pb-12 pt-[22%] sm:-mt-[14%] sm:rounded-[3.25rem] sm:px-10 sm:pb-16 sm:pt-[16%] lg:px-16">
             <div className="dot-grid-dark absolute inset-0 opacity-30" aria-hidden />
 
             {/* Sector strip. The reference runs client logos here; we have no
@@ -259,7 +231,7 @@ export default function Home() {
               ))}
             </div>
 
-            <div className="relative mt-12 grid items-center gap-10 lg:grid-cols-[0.85fr_1fr] lg:gap-14">
+            <div className="relative mt-12 grid items-center gap-10 lg:grid-cols-[0.9fr_1fr] lg:gap-16">
               <div className="relative aspect-[4/3] min-w-0 overflow-hidden rounded-2xl">
                 <Image
                   src="/img/sector-transit.webp"
@@ -276,14 +248,13 @@ export default function Home() {
                   <br className="hidden sm:block" /> the whole shipment.
                 </h2>
                 <p className="mt-6 max-w-xl leading-relaxed text-ondark/80">
-                  The customer, the cargo, the clearance file and its documents, the vehicle and
-                  driver, the fuel drawn against the trip, the charges and the invoice raised from
-                  them — all recorded against the same job. Nobody re-keys it into a second tool,
-                  and nobody has to phone a colleague to find out where it stands.
+                  Clients, clearing files, fleet, trips, fuel, invoices and payments stay connected
+                  in one platform built for clearing, forwarding and transport businesses. The whole
+                  shipment remains one continuous record from first instruction to final payment.
                 </p>
                 <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                  <Link href="/register" className="btn-cta inline-flex items-center justify-center gap-2 rounded-xl px-7 py-3.5 text-base font-bold">
-                    Start free <IconArrowRight className="h-4 w-4" />
+                  <Link href="/register" className="btn-cta inline-flex items-center justify-center rounded-xl px-7 py-3.5 text-base font-bold">
+                    Start free
                   </Link>
                   <a href="#product" className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 px-7 py-3.5 text-base font-semibold text-white hover:bg-white/10">
                     See the product
@@ -696,8 +667,8 @@ export default function Home() {
             Give your team one place to see what&rsquo;s moving, what&rsquo;s waiting and what&rsquo;s owed.
           </p>
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link href="/register" className="btn-cta inline-flex w-full items-center justify-center gap-2 rounded-xl px-8 py-3.5 text-base font-bold sm:w-auto">
-              Start free <IconArrowRight className="h-4 w-4" />
+            <Link href="/register" className="btn-cta inline-flex w-full items-center justify-center rounded-xl px-8 py-3.5 text-base font-bold sm:w-auto">
+              Start free
             </Link>
             <Link href="/login" className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-8 py-3.5 text-base font-semibold text-white hover:bg-white/10 sm:w-auto">
               Sign in
