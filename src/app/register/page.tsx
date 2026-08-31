@@ -30,11 +30,12 @@ const READY_STATUSES = new Set(["ready", "active", "complete", "completed", "pro
 const FAILED_STATUSES = new Set(["failed", "error"]);
 
 function passwordScore(password: string) {
-  let score = 0;
+  if (!password) return 0;
+  let score = 1;
   if (password.length >= 8) score += 1;
-  if (password.length >= 12) score += 1;
   if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score += 1;
   if (/\d/.test(password) || /[^A-Za-z0-9]/.test(password)) score += 1;
+  if (password.length >= 12) score += 1;
   return Math.min(4, score);
 }
 
@@ -231,7 +232,7 @@ export default function RegisterPage() {
 
   return (
     <AuthSplitShell
-      title={stage === "provisioning" ? "Preparing your workspace" : "Create your workspace"}
+      title={stage === "provisioning" ? "Preparing your workspace" : "Create your account"}
       subtitle={stage === "provisioning" ? "We're setting up a secure space for your team." : "No card required. Secure setup takes just a few minutes."}
       footer={stage !== "provisioning" ? (
         <p className="text-center text-sm text-ink-500">
@@ -242,10 +243,6 @@ export default function RegisterPage() {
     >
       {stage === "account" && (
         <form onSubmit={createAccount} className="space-y-5">
-          <div>
-            <h2 className="font-display text-lg font-bold tracking-tight text-ink-900">Create the owner account</h2>
-            <p className="mt-1 text-sm text-ink-500">This person will manage the new workspace and invite the team.</p>
-          </div>
           <Field
             label="Full name" name="name" autoComplete="name" autoFocus required
             placeholder="e.g. Amina Hassan" value={form.admin_full_name}
@@ -260,6 +257,7 @@ export default function RegisterPage() {
           <div>
             <Field
               label="Password" type="password" name="new-password" autoComplete="new-password" required minLength={8}
+              placeholder="Create a secure password"
               value={form.admin_password}
               onChange={(event) => setForm({ ...form, admin_password: event.target.value })}
             />
@@ -314,7 +312,7 @@ export default function RegisterPage() {
             className="text-center font-mono text-lg tracking-[0.3em]"
           />
           {error && <ErrorBanner message={error} />}
-          <Button type="submit" loading={busy} loadingLabel="Verifying…" className="w-full">Verify and create workspace</Button>
+          <Button type="submit" loading={busy} loadingLabel="Verifying…" className="w-full">Verify and finish setup</Button>
           <div className="flex items-center justify-between text-xs">
             <button type="button" onClick={() => { setError(null); setStage("phone"); }} className="font-semibold text-ink-500 hover:text-ink-800">Change phone</button>
             <button type="button" disabled={busy || cooldown > 0} onClick={() => requestOtp()} className="font-semibold text-brand-600 disabled:cursor-not-allowed disabled:text-ink-400">

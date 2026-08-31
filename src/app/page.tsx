@@ -150,7 +150,7 @@ export default function Home() {
           The rule sits on the inner container rather than the header, so it
           stops at the content column the way the reference layout does. */}
       <header className="marketing-header sticky top-0 z-40 backdrop-blur-md">
-        <div className="mx-auto max-w-5xl px-6">
+        <div className="mx-auto max-w-6xl px-6">
           <div className="flex items-center gap-8 border-b border-ink-200 py-5">
             <Link href="/" aria-label="Shehena home">
               <Logo className="h-7 sm:h-8" />
@@ -189,19 +189,25 @@ export default function Home() {
               there is no rating or tracking engine behind this product, so a
               pair of location fields would be a dead form (doc §31.2). Same
               silhouette, real destinations. */}
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-2.5 sm:mt-12">
-            <a href="#product" className="inline-flex min-h-13 w-[12.5rem] items-center justify-between rounded-xl border border-field-border bg-white px-5 text-sm font-semibold text-ink-700 transition hover:border-brand-600 hover:text-brand-700">
+          <div className="mt-10 flex w-full flex-col items-stretch gap-3 sm:mt-12 md:flex-row md:flex-wrap md:items-center md:justify-center md:gap-2.5">
+            <a
+              href="#product"
+              className="inline-flex min-h-14 w-full items-center justify-center rounded-xl border border-transparent bg-ink-950 px-5 text-base font-bold text-white transition hover:bg-brand-600 md:min-h-13 md:w-[12.5rem] md:justify-between md:border-field-border md:bg-white md:text-sm md:font-semibold md:text-ink-700 md:hover:border-brand-600 md:hover:bg-white md:hover:text-brand-700"
+            >
               Explore the platform
-              <IconGrid className="h-4 w-4 text-ink-400" />
+              <IconGrid className="hidden h-4 w-4 text-ink-400 md:block" />
             </a>
-            <a href="#pricing" className="inline-flex min-h-13 w-[12.5rem] items-center justify-between rounded-xl border border-field-border bg-white px-5 text-sm font-semibold text-ink-700 transition hover:border-brand-600 hover:text-brand-700">
+            <a
+              href="#pricing"
+              className="inline-flex min-h-14 w-full items-center justify-center rounded-xl border-2 border-ink-900 bg-white px-5 text-base font-bold text-ink-900 transition md:min-h-13 md:w-[12.5rem] md:justify-between md:border md:border-field-border md:text-sm md:font-semibold md:text-ink-700 md:hover:border-brand-600 md:hover:text-brand-700"
+            >
               Plans for your team
-              <IconCard className="h-4 w-4 text-ink-400" />
+              <IconCard className="hidden h-4 w-4 text-ink-400 md:block" />
             </a>
             <Link
               href="/register"
               aria-label="Start free"
-              className="grid h-13 w-13 place-items-center rounded-xl bg-ink-950 text-white transition hover:bg-brand-600"
+              className="hidden h-13 w-13 place-items-center rounded-xl bg-ink-950 text-white transition hover:bg-brand-600 md:grid"
             >
               <IconArrowRight className="h-5 w-5" />
             </Link>
@@ -297,26 +303,6 @@ export default function Home() {
             </div>
           ))}
         </div>
-
-        <div className="mt-10 flex flex-col items-center">
-          <svg viewBox="0 0 24 40" className="h-10 w-6 text-ink-300" fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden>
-            <path d="M12 2v32M5 27l7 7 7-7" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <div className="relative isolate mt-4 w-full overflow-hidden rounded-3xl px-8 py-16 text-center">
-            <Image
-              src="/img/texture-containers.webp"
-              alt=""
-              aria-hidden
-              fill
-              sizes="(min-width: 1024px) 72rem, 100vw"
-              className="absolute inset-0 -z-20 object-cover"
-            />
-            <div className="photo-scrim-even absolute inset-0 -z-10" aria-hidden />
-            <div className="grain absolute inset-0 -z-10" aria-hidden />
-            <div className="display-poster relative text-4xl text-white sm:text-5xl">SHEHENA</div>
-            <p className="relative mt-4 text-lg font-semibold text-accent-400">One connected logistics operation.</p>
-          </div>
-        </div>
       </section>
 
       {/* ══ 05 · Transformation ══════════════════════════════ */}
@@ -324,7 +310,7 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-6">
           <SectionHead
             title="One operation. One source of truth."
-            sub="The same five questions get asked in every logistics office every day. The difference is where the answer comes from."
+            sub="The same five questions get asked in every logistics office every day — and every department needs the answer. In Shehena they all come from the same records, updated once."
           />
           <div className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-ink-200 bg-ink-200 lg:grid-cols-2">
             <div className="bg-white">
@@ -357,17 +343,7 @@ export default function Home() {
               </ul>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* ══ 07 · Departments ═════════════════════════════════ */}
-      <section className="bg-ink-50 py-24">
-        <div className="mx-auto max-w-6xl px-6">
-          <SectionHead
-            title="One operation. Every department connected."
-            sub="Operations, clearing, fleet, finance and management each get the view they need — from the same records, updated once."
-          />
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {DEPARTMENTS.map((d) => (
               <div key={d.name} className="rounded-2xl border border-ink-200 bg-white p-7 transition hover:border-brand-300 hover:shadow-[var(--shadow-card)]">
                 <IconBadge tone="brand"><d.Icon className="h-5 w-5" /></IconBadge>
@@ -470,27 +446,31 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ══ 12 · Core capabilities ═══════════════════════════ */}
-      <section className="bg-ink-50 py-24">
-        <div className="mx-auto max-w-6xl px-6">
+      {/* ══ 12 · Core capabilities ═══════════════════════ */}
+      {/* Set as a typographic index, not cards. It sits between the solution
+          photographs above and the corridor photograph below, so the page
+          needs a quiet breath here — anything boxed or gridded read as a
+          spreadsheet, which is what the product replaces. */}
+      <section className="bg-ink-50 py-28">
+        <div className="mx-auto max-w-5xl px-6">
           <SectionHead
             title="Everything connected behind the operation."
-            sub="Every record below belongs to one workspace, and they reference each other rather than living in separate tools."
+            sub="Every record belongs to one workspace, and they reference each other rather than living in separate tools."
           />
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+
+          <div className="mt-16 border-t border-ink-200">
             {CAPABILITY_GROUPS.map((g) => (
-              <div key={g.group} className="rounded-2xl border border-ink-200 bg-white p-6">
-                <div className="flex items-center gap-3">
-                  <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-50 text-brand-600">
-                    <g.Icon className="h-4 w-4" />
-                  </span>
-                  <h3 className="font-display text-base font-extrabold text-ink-900">{g.group}</h3>
-                </div>
-                <ul className="mt-4 flex flex-wrap gap-2">
-                  {g.items.map((it) => (
-                    <li key={it} className="rounded-md bg-ink-100 px-2.5 py-1 text-xs font-medium text-ink-600">{it}</li>
-                  ))}
-                </ul>
+              <div
+                key={g.group}
+                className="group grid items-baseline gap-x-12 gap-y-2 border-b border-ink-200 py-9 md:grid-cols-[minmax(0,15rem)_1fr]"
+              >
+                <h3 className="flex items-center gap-3.5 font-display text-xl font-extrabold tracking-tight text-ink-900 transition-colors duration-300 group-hover:text-brand-600">
+                  <g.Icon className="h-5 w-5 shrink-0 text-brand-400 transition-colors duration-300 group-hover:text-accent-500" />
+                  {g.group}
+                </h3>
+                <p className="text-[15px] leading-[1.9] text-ink-500 transition-colors duration-300 group-hover:text-ink-700">
+                  {g.items.join("   ·   ")}
+                </p>
               </div>
             ))}
           </div>
