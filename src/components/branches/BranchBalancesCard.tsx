@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
 import { Card } from "@/components/primitives";
-import { IconBuilding, IconSearch } from "@/components/icons";
+import { IconBuilding, IconChevronDown, IconSearch } from "@/components/icons";
 import { type BranchBalanceRow } from "@/components/branches/types";
 
 function formatAmount(v: string | number | undefined, code: string) {
@@ -16,6 +16,13 @@ function amountClass(value: string | number | undefined) {
   return Number(value ?? 0) < 0 ? "text-error-600" : "text-ink-900";
 }
 
+function formatCompact(value: number) {
+  return new Intl.NumberFormat(undefined, {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
 /** Scalable branch overview: totals remain visible while branch rows live in
  * a compact, searchable, fixed-height table. */
 export function BranchBalancesCard() {
@@ -24,6 +31,7 @@ export function BranchBalancesCard() {
   const [rows, setRows] = useState<BranchBalanceRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState("");
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     if (!loaded || !canViewAll) return;
@@ -51,20 +59,41 @@ export function BranchBalancesCard() {
 
   return (
     <Card className="overflow-hidden p-0">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-100 px-5 py-4">
-        <div className="flex items-center gap-3">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-50 text-brand-700">
-            <IconBuilding className="h-4 w-4" />
+      <div className={`flex flex-wrap items-center gap-3 px-5 py-3 ${expanded ? "border-b border-ink-100" : ""}`}>
+        <button
+          type="button"
+          onClick={() => setExpanded((current) => !current)}
+          aria-expanded={expanded}
+          aria-controls="branch-balances-content"
+          className="flex min-w-0 flex-1 items-center justify-between gap-4 rounded-xl text-left outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+              <IconBuilding className="h-4 w-4" />
+            </span>
+            <span className="min-w-0">
+              <span className="ui-section-title block text-ink-900">Branch balances</span>
+              <span className="ui-supporting block text-ink-400">
+                {loading ? "Loading balances…" : `${rows.length} branch${rows.length !== 1 ? "es" : ""}`}
+              </span>
+            </span>
           </span>
-          <div>
-            <h3 className="ui-section-title text-ink-900">Branch balances</h3>
-            <p className="ui-supporting text-ink-400">
-              {loading ? "Loading balances…" : `${rows.length} branch${rows.length !== 1 ? "es" : ""}`}
-            </p>
-          </div>
-        </div>
+          <span className="flex shrink-0 items-center gap-3">
+            {!expanded && !loading && rows.length > 0 && (
+              <span className="hidden items-center gap-1.5 lg:flex" aria-label="Balance totals preview">
+                <PreviewTotal currency="TZS" value={totals.tzs} tone="brand" />
+                <PreviewTotal currency="USD" value={totals.usd} tone="accent" />
+                <PreviewTotal currency="ZMW" value={totals.zmw} tone="ink" />
+              </span>
+            )}
+            <span className="flex items-center gap-2 text-xs font-semibold text-brand-700">
+              {expanded ? "Hide" : "View balances"}
+              <IconChevronDown className={`h-4 w-4 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`} />
+            </span>
+          </span>
+        </button>
 
-        {!loading && rows.length > 6 && (
+        {expanded && !loading && rows.length > 6 && (
           <label className="relative block w-full sm:w-56">
             <span className="sr-only">Search branches</span>
             <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
@@ -78,21 +107,22 @@ export function BranchBalancesCard() {
         )}
       </div>
 
-      {loading && (
-        <div className="space-y-2 p-5">
-          <div className="grid grid-cols-3 gap-2">
-            {Array.from({ length: 3 }).map((_, index) => <div key={index} className="h-14 animate-pulse rounded-xl bg-ink-100" />)}
+      <div id="branch-balances-content" hidden={!expanded}>
+        {loading && (
+          <div className="space-y-2 p-5">
+            <div className="grid grid-cols-3 gap-2">
+              {Array.from({ length: 3 }).map((_, index) => <div key={index} className="h-14 animate-pulse rounded-xl bg-ink-100" />)}
+            </div>
+            {Array.from({ length: 4 }).map((_, index) => <div key={index} className="h-10 animate-pulse rounded-lg bg-ink-100" />)}
           </div>
-          {Array.from({ length: 4 }).map((_, index) => <div key={index} className="h-10 animate-pulse rounded-lg bg-ink-100" />)}
-        </div>
-      )}
+        )}
 
-      {!loading && rows.length === 0 && (
-        <div className="px-5 py-8 text-center text-sm text-ink-500">No branch balance data available.</div>
-      )}
+        {!loading && rows.length === 0 && (
+          <div className="px-5 py-8 text-center text-sm text-ink-500">No branch balance data available.</div>
+        )}
 
-      {!loading && rows.length > 0 && (
-        <>
+        {!loading && rows.length > 0 && (
+          <>
           <div className="grid grid-cols-1 border-b border-ink-100 bg-ink-50/70 sm:grid-cols-3 sm:divide-x sm:divide-ink-100">
             <Total currency="TZS" value={totals.tzs} tone="brand" />
             <Total currency="USD" value={totals.usd} tone="accent" />
@@ -124,8 +154,9 @@ export function BranchBalancesCard() {
               <p className="px-5 py-8 text-center text-sm text-ink-400">No branches match “{query}”.</p>
             )}
           </div>
-        </>
-      )}
+          </>
+        )}
+      </div>
     </Card>
   );
 }
@@ -141,6 +172,20 @@ function Total({ currency, value, tone }: { currency: string; value: number; ton
         {formatAmount(value, currency)}
       </div>
     </div>
+  );
+}
+
+function PreviewTotal({ currency, value, tone }: { currency: string; value: number; tone: "brand" | "accent" | "ink" }) {
+  const colors = tone === "brand"
+    ? "bg-brand-50 text-brand-700"
+    : tone === "accent"
+      ? "bg-accent-50 text-accent-700"
+      : "bg-ink-100 text-ink-600";
+  return (
+    <span className={`rounded-lg px-2 py-1 text-[11px] font-semibold tabular-nums ${colors}`} title={`${currency} ${formatAmount(value, currency)}`}>
+      <span className="mr-1 text-[9px] font-bold uppercase opacity-70">{currency}</span>
+      {formatCompact(value)}
+    </span>
   );
 }
 
