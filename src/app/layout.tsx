@@ -37,7 +37,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
       </head>
-      <body>{children}</body>
+      {/* Browser extensions can inject attributes (for example
+          `cz-shortcut-listen`) before React hydrates the page. Suppress only
+          this root-level attribute mismatch; application subtree mismatches
+          still surface normally. */}
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }
