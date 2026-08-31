@@ -5,7 +5,7 @@ import type { Instance as FlatpickrInstance } from "flatpickr/dist/types/instanc
 import { IconCalendar } from "@/components/icons";
 
 const triggerClass =
-  "h-[42px] w-full appearance-none rounded-lg border bg-white px-3.5 py-2.5 pr-10 text-sm font-medium text-ink-800 shadow-sm outline-none transition placeholder:text-ink-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-400";
+  "h-[42px] w-full appearance-none rounded-xl border bg-white px-3.5 py-2.5 pr-10 text-sm font-medium text-ink-800 shadow-sm outline-none transition placeholder:text-ink-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-400";
 const triggerOk = "border-ink-200";
 const triggerErr = "border-error-400 focus:border-error-500 focus:ring-error-500/10";
 
@@ -56,7 +56,7 @@ export function DatePicker({
       maxDate: maxDate || undefined,
       allowInput: true,
       appendTo: document.body,
-      position: "above",
+      position: "below left",
       onChange: (_dates, dateStr) => {
         onValueChangeRef.current?.(dateStr || "");
       },
