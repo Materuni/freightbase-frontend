@@ -236,7 +236,7 @@ export default function Letters() {
       <Modal open={open} onClose={() => setOpen(false)} title="New letter"
         subtitle="Draft a letter for internal approval before it is sent.">
         <form onSubmit={submit} className="space-y-4">
-          <Field label="Subject" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} required autoFocus />
+          <Field label="Subject" placeholder="e.g. Request for clearance extension" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} required autoFocus />
           <div className="grid grid-cols-2 gap-3">
             <Select label="Sent to" required value={form.sent_to} onChange={(e) => setForm({ ...form, sent_to: e.target.value })}>
               <option value="">Select…</option>
@@ -252,7 +252,7 @@ export default function Letters() {
           </Select>
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium text-ink-700">Content</span>
-            <textarea required rows={5} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })}
+            <textarea placeholder="Write the body of the letter…" required rows={5} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })}
               className="w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 shadow-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10" />
           </label>
           {err && <p className="text-sm text-error-600">{err}</p>}
@@ -269,7 +269,7 @@ export default function Letters() {
           <p className="text-sm leading-relaxed text-ink-600">
             This returns the letter to draft. The sender can revise and resubmit.
           </p>
-          <Field label="Reason" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} required autoFocus />
+          <Field label="Reason" placeholder="Why is this letter being rejected?" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} required autoFocus />
           {actionErr && <p className="text-sm text-error-600">{actionErr}</p>}
           <ModalQuestion tone="danger">Reject this letter?</ModalQuestion>
           <ModalActions>

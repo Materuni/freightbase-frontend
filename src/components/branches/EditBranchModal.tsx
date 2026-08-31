@@ -6,14 +6,14 @@ import { Button, Field, Select } from "@/components/primitives";
 import { parseApiError, type Branch } from "@/components/branches/types";
 
 const FORM_FIELDS = [
-  { name: "name", label: "Branch name", required: true },
-  { name: "branch_code", label: "Branch code", required: true },
+  { name: "name", label: "Branch name", required: true, placeholder: "e.g. Dar es Salaam HQ" },
+  { name: "branch_code", label: "Branch code", required: true, placeholder: "Short code, e.g. DSM" },
   { name: "country", label: "Country", type: "select" as const, options: [
     { value: "TZ", label: "Tanzania" }, { value: "ZM", label: "Zambia" },
   ]},
-  { name: "physical_address", label: "Physical address" },
-  { name: "email", label: "Email" },
-  { name: "phone", label: "Phone" },
+  { name: "physical_address", label: "Physical address", placeholder: "Street, city" },
+  { name: "email", label: "Email", placeholder: "branch@company.com" },
+  { name: "phone", label: "Phone", placeholder: "+255 712 345 678" },
 ];
 
 export function EditBranchModal({
@@ -79,7 +79,7 @@ export function EditBranchModal({
               {f.options!.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </Select>
           ) : (
-            <Field key={f.name} label={f.label} required={f.required} value={form[f.name] ?? ""}
+            <Field key={f.name} label={f.label} required={f.required} placeholder={f.placeholder} value={form[f.name] ?? ""}
               onChange={(e) => setForm((s) => ({ ...s, [f.name]: e.target.value }))} />
           ),
         )}

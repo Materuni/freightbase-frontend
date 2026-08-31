@@ -132,12 +132,12 @@ function DepartmentModal({ open, initial, onClose, onSaved }: {
     <Modal open={open} onClose={onClose} title={initial ? "Edit department" : "New department"}
       subtitle={initial ? "Rename or recategorise this department." : "Departments group staff for routing, approvals, and seats."}>
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required autoFocus />
-        <Field label="Code" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} required hint="Short unique code, e.g. FIN or OPS." />
+        <Field label="Name" placeholder="e.g. Finance" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required autoFocus />
+        <Field label="Code" placeholder="e.g. FIN" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} required hint="Short unique code, e.g. FIN or OPS." />
         <Select label="Category" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
           {DEPARTMENT_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
         </Select>
-        <Field label="Description" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+        <Field label="Description" placeholder="What does this department handle?" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
         {err && <p className="text-sm text-error-600">{err}</p>}
         <div className="flex justify-end gap-3 pt-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
@@ -253,11 +253,11 @@ function JobCategoryModal({ open, initial, departments, onClose, onSaved }: {
     <Modal open={open} onClose={onClose} title={initial ? "Edit job category" : "New job category"}
       subtitle={initial ? "Update this seat’s name or department." : "A job title under a department — Cashier, Accountant, Secretary, and so on."}>
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required autoFocus />
+        <Field label="Name" placeholder="e.g. Accountant" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required autoFocus />
         <Select label="Department" value={f.department} onChange={(e) => setF({ ...f, department: e.target.value })} required>
           {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </Select>
-        <Field label="Description" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+        <Field label="Description" placeholder="What does this job cover?" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
         <label className="flex items-start gap-2 text-sm text-ink-800">
           <input
             type="checkbox"

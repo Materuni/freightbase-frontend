@@ -37,13 +37,13 @@ export default function CreateLoanPage() {
       {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
       <Card className="space-y-3 p-6">
         <EmployeeSelect label="Guarantor" value={form.guarantor} onChange={(guarantor) => setForm({ ...form, guarantor })} />
-        <Field label="Amount" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+        <Field label="Amount" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
         <Select label="Currency" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
           <option>TZS</option><option>USD</option><option>ZMW</option>
         </Select>
         <Field label="Start date" type="date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
-        <Field label="Term (months)" value={form.loan_term_months} onChange={(e) => setForm({ ...form, loan_term_months: e.target.value })} />
-        <TextArea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+        <Field label="Term (months)" placeholder="e.g. 12" value={form.loan_term_months} onChange={(e) => setForm({ ...form, loan_term_months: e.target.value })} />
+        <TextArea label="Description" placeholder="What is this loan for?" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="ghost" onClick={() => router.push("/account/loans")}>Cancel</Button>
           <Button loading={busy} onClick={submit}>Submit request</Button>

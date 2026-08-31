@@ -105,7 +105,7 @@ export function LoanDetail({ backHref, backLabel }: { backHref: string; backLabe
       </Card>
       {loan.description && <Card className="p-4 text-sm text-ink-600">{loan.description}</Card>}
       <ConfirmModal open={!!act} onClose={() => setAct(null)} onConfirm={decide} title={`${act?.action} as ${act?.level}`} confirmLabel={act?.action === "reject" ? "Reject" : "Approve"} variant={act?.action === "reject" ? "danger" : "primary"} loading={busy}>
-        <TextArea label="Comment" value={comment} onChange={(e) => setComment(e.target.value)} />
+        <TextArea label="Comment" placeholder="Add a note with your decision (optional)" value={comment} onChange={(e) => setComment(e.target.value)} />
         {act?.action === "approve" && <button type="button" className="mt-2 text-sm text-error-600" onClick={() => setAct(act ? { ...act, action: "reject" } : null)}>Reject instead</button>}
       </ConfirmModal>
       <Modal open={payOpen} onClose={() => setPayOpen(false)} title="Disburse loan">
@@ -117,11 +117,11 @@ export function LoanDetail({ backHref, backLabel }: { backHref: string; backLabe
       </Modal>
       <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit loan">
         <div className="space-y-3">
-          <Field label="Amount" value={edit.amount} onChange={(e) => setEdit({ ...edit, amount: e.target.value })} />
+          <Field label="Amount" placeholder="0.00" value={edit.amount} onChange={(e) => setEdit({ ...edit, amount: e.target.value })} />
           <Field label="Start date" type="date" value={edit.start_date} onChange={(e) => setEdit({ ...edit, start_date: e.target.value })} />
-          <Field label="Term (months)" value={edit.loan_term_months} onChange={(e) => setEdit({ ...edit, loan_term_months: e.target.value })} />
+          <Field label="Term (months)" placeholder="e.g. 12" value={edit.loan_term_months} onChange={(e) => setEdit({ ...edit, loan_term_months: e.target.value })} />
           <Select label="Currency" value={loan.currency} disabled><option>{loan.currency}</option></Select>
-          <TextArea label="Description" value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} />
+          <TextArea label="Description" placeholder="What is this loan for?" value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} />
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setEditOpen(false)}>Cancel</Button>

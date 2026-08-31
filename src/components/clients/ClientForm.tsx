@@ -46,6 +46,7 @@ export function ClientForm({
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Field
             label="Client name *"
+            placeholder="e.g. Kilimanjaro Trading Ltd"
             required
             value={values.name}
             error={errors?.name}
@@ -53,6 +54,7 @@ export function ClientForm({
           />
           <Field
             label="Email"
+            placeholder="name@company.com"
             type="email"
             value={values.email}
             error={errors?.email}
@@ -60,32 +62,34 @@ export function ClientForm({
           />
           <Field
             label="Phone number"
+            placeholder="+255 712 345 678"
             value={values.phone}
             onChange={(e) => set("phone", e.target.value)}
           />
           <Field
             label="TIN number"
+            placeholder="e.g. 123-456-789"
             value={values.tin_number}
             onChange={(e) => set("tin_number", e.target.value)}
           />
-          <Field label="Company registration number" value={values.company_registration_number} onChange={(e) => set("company_registration_number", e.target.value)} />
+          <Field label="Company registration number" placeholder="e.g. 145678901" value={values.company_registration_number} onChange={(e) => set("company_registration_number", e.target.value)} />
         </div>
       </Section>
 
       <Section title="Logistics contact">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <Field label="Contact name" value={values.logistics_contact_name} onChange={(e) => set("logistics_contact_name", e.target.value)} />
-          <Field label="Contact phone" value={values.logistics_contact_phone} onChange={(e) => set("logistics_contact_phone", e.target.value)} />
-          <Field label="Contact email" type="email" value={values.logistics_contact_email} onChange={(e) => set("logistics_contact_email", e.target.value)} />
+          <Field label="Contact name" placeholder="e.g. Amina Juma" value={values.logistics_contact_name} onChange={(e) => set("logistics_contact_name", e.target.value)} />
+          <Field label="Contact phone" placeholder="+255 712 345 678" value={values.logistics_contact_phone} onChange={(e) => set("logistics_contact_phone", e.target.value)} />
+          <Field label="Contact email" placeholder="name@company.com" type="email" value={values.logistics_contact_email} onChange={(e) => set("logistics_contact_email", e.target.value)} />
         </div>
       </Section>
 
       <Section title="Commercial preferences">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Field label="Preferred payment terms" placeholder="e.g. Net 30" value={values.preferred_payment_terms} onChange={(e) => set("preferred_payment_terms", e.target.value)} />
-          <Field label="Preferred cargo types" value={values.preferred_cargo_types} onChange={(e) => set("preferred_cargo_types", e.target.value)} />
-          <Field label="Import licence number" value={values.import_license_number} onChange={(e) => set("import_license_number", e.target.value)} />
-          <Field label="Preferred bonded warehouse" value={values.preferred_bonded_warehouse} onChange={(e) => set("preferred_bonded_warehouse", e.target.value)} />
+          <Field label="Preferred cargo types" placeholder="e.g. Containers, bulk cargo" value={values.preferred_cargo_types} onChange={(e) => set("preferred_cargo_types", e.target.value)} />
+          <Field label="Import licence number" placeholder="Enter the import licence number" value={values.import_license_number} onChange={(e) => set("import_license_number", e.target.value)} />
+          <Field label="Preferred bonded warehouse" placeholder="e.g. Kurasini ICD" value={values.preferred_bonded_warehouse} onChange={(e) => set("preferred_bonded_warehouse", e.target.value)} />
         </div>
       </Section>
 
@@ -97,11 +101,12 @@ export function ClientForm({
           onChange={(e) => set("physical_address", e.target.value)}
         />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Field label="City" value={values.city} onChange={(e) => set("city", e.target.value)} />
-          <Field label="Country" value={values.country} onChange={(e) => set("country", e.target.value)} />
+          <Field label="City" placeholder="e.g. Dar es Salaam" value={values.city} onChange={(e) => set("city", e.target.value)} />
+          <Field label="Country" placeholder="e.g. Tanzania" value={values.country} onChange={(e) => set("country", e.target.value)} />
         </div>
         <Field
           label="P.O. Box"
+          placeholder="e.g. 12345"
           value={values.postal_address}
           inputMode="numeric"
           onChange={(e) => set("postal_address", e.target.value.replace(/[^0-9]/g, ""))}
@@ -137,6 +142,7 @@ export function ClientForm({
       <Section title="Notes">
         <TextArea
           label="Notes"
+          placeholder="Anything the team should know about this client"
           value={values.notes}
           rows={3}
           onChange={(e) => set("notes", e.target.value)}

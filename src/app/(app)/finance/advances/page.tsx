@@ -112,12 +112,12 @@ export default function AdvancesPage() {
       <Modal open={open} onClose={() => setOpen(false)} title="Request advance">
         <div className="space-y-3">
           <EmployeeSelect value={form.employee} onChange={(employee) => setForm({ ...form, employee })} />
-          <Field label="Amount" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+          <Field label="Amount" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
           <Select label="Currency" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
             <option>TZS</option><option>USD</option><option>ZMW</option>
           </Select>
           <Field label="Request date" type="date" value={form.request_date} onChange={(e) => setForm({ ...form, request_date: e.target.value })} />
-          <TextArea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+          <TextArea label="Description" placeholder="What is this advance for?" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>

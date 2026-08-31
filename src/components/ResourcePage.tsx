@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { DEFAULT_PAGE_SIZE, useList, usePagedList } from "@/lib/useList";
 import { stripFilterParams, usePersistedFilters } from "@/lib/persistFilters";
 import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
+import { fieldPlaceholder } from "@/lib/placeholders";
 import { Button, Card, Badge, Field, Select, RowActionButton } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -25,6 +26,8 @@ export interface FormField {
   label: string;
   type?: "text" | "number" | "date" | "select";
   required?: boolean;
+  /** Overrides the placeholder derived from `label` by `fieldPlaceholder`. */
+  placeholder?: string;
   options?: { value: string; label: string }[];
   optionsFrom?: { endpoint: string; labelKey: string; formatLabel?: (raw: string) => string };
 }
@@ -471,12 +474,13 @@ function FormInput({ field, value, onChange }: { field: FormField; value: any; o
     });
     return (
       <Select label={field.label} required={field.required} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Select…</option>
+        <option value="">{field.placeholder ?? "Select…"}</option>
         {opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </Select>
     );
   }
   return <Field label={field.label} type={field.type ?? "text"} required={field.required}
+    placeholder={field.placeholder ?? fieldPlaceholder(field.label, field.type)}
     value={value} onChange={(e) => onChange(e.target.value)} />;
 }
 

@@ -114,19 +114,19 @@ function InviteAcceptForm() {
         {preview.needs_account && (
           <>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="First name" name="given-name" autoComplete="given-name" value={f.first_name}
+              <Field label="First name" placeholder="e.g. Amina" name="given-name" autoComplete="given-name" value={f.first_name}
                 onChange={(e) => setF({ ...f, first_name: e.target.value })} required autoFocus />
-              <Field label="Last name" name="family-name" autoComplete="family-name" value={f.last_name}
+              <Field label="Last name" placeholder="e.g. Juma" name="family-name" autoComplete="family-name" value={f.last_name}
                 onChange={(e) => setF({ ...f, last_name: e.target.value })} required />
             </div>
-            <Field label="Password" type="password" name="new-password" autoComplete="new-password" value={f.password}
+            <Field label="Password" placeholder="At least 8 characters" type="password" name="new-password" autoComplete="new-password" value={f.password}
               onChange={(e) => setF({ ...f, password: e.target.value })} minLength={8} required />
             <div className="flex gap-1" aria-hidden>
               {[0, 1, 2, 3].map((i) => (
                 <span key={i} className={`h-1 flex-1 rounded-full ${i < score ? "bg-brand-500" : "bg-ink-200"}`} />
               ))}
             </div>
-            <Field label="Confirm password" type="password" name="confirm-password" autoComplete="new-password" value={confirm}
+            <Field label="Confirm password" placeholder="Re-enter your password" type="password" name="confirm-password" autoComplete="new-password" value={confirm}
               onChange={(e) => setConfirm(e.target.value)} minLength={8} required />
           </>
         )}

@@ -429,7 +429,7 @@ function InviteModal({ open, onClose, roles, seats, departments, jobCategories, 
     <Modal open={open} onClose={onClose} title="Invite team member" size="lg"
       subtitle="They'll join this workspace with the role, department, and payment branch you pick.">
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Email" type="email" name="email" autoComplete="off" value={f.email}
+        <Field label="Email" placeholder="name@company.com" type="email" name="email" autoComplete="off" value={f.email}
           onChange={(e) => setF({ ...f, email: e.target.value })} required autoFocus />
         <p className="text-xs text-ink-400">
           If they already have a {PLATFORM_NAME} account, they&apos;ll be added immediately with their existing login.

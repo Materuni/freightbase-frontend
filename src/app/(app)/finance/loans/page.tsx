@@ -117,13 +117,13 @@ export default function LoansPage() {
         <div className="space-y-3">
           <EmployeeSelect value={form.employee} onChange={(employee) => setForm({ ...form, employee })} />
           <EmployeeSelect label="Guarantor" value={form.guarantor} onChange={(guarantor) => setForm({ ...form, guarantor })} />
-          <Field label="Amount" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+          <Field label="Amount" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
           <Select label="Currency" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
             <option>TZS</option><option>USD</option><option>ZMW</option>
           </Select>
           <Field label="Start date" type="date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
-          <Field label="Term (months)" value={form.loan_term_months} onChange={(e) => setForm({ ...form, loan_term_months: e.target.value })} />
-          <TextArea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+          <Field label="Term (months)" placeholder="e.g. 12" value={form.loan_term_months} onChange={(e) => setForm({ ...form, loan_term_months: e.target.value })} />
+          <TextArea label="Description" placeholder="What is this loan for?" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setCreateOpen(false)}>Cancel</Button>
@@ -141,7 +141,7 @@ export default function LoansPage() {
         variant={act?.action === "reject" ? "danger" : "primary"}
         loading={busy}
       >
-        <TextArea label="Comment" value={comment} onChange={(e) => setComment(e.target.value)} />
+        <TextArea label="Comment" placeholder="Add a note with your decision (optional)" value={comment} onChange={(e) => setComment(e.target.value)} />
         {act?.action === "approve" && (
           <button type="button" className="mt-2 text-sm text-error-600" onClick={() => setAct(act ? { ...act, action: "reject" } : null)}>Reject instead</button>
         )}

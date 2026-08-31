@@ -9,6 +9,7 @@ import { SearchableSelect } from "@/components/SearchableSelect";
 import { Pagination } from "@/components/Pagination";
 import { MultiSelect } from "@/components/MultiSelect";
 import { useList } from "@/lib/useList";
+import { fieldPlaceholder } from "@/lib/placeholders";
 
 export type WorkbenchField = {
   name: string;
@@ -105,9 +106,10 @@ function formatCell(row: any, column: WorkbenchColumn) {
 }
 
 function WorkbenchInput({ field, value, onChange }: { field: WorkbenchField; value: any; onChange: (value: any) => void }) {
+  const placeholder = field.placeholder ?? fieldPlaceholder(field.label, field.type);
   if (field.type === "multi-searchable" && field.endpoint) return <RemoteMultiSelect field={field} value={Array.isArray(value) ? value : []} onChange={onChange} />;
   if (field.type === "textarea") {
-    return <TextArea label={field.label} hint={field.hint} required={field.required} placeholder={field.placeholder} value={value ?? ""} onChange={(event) => onChange(event.target.value)} />;
+    return <TextArea label={field.label} hint={field.hint} required={field.required} placeholder={placeholder} value={value ?? ""} onChange={(event) => onChange(event.target.value)} />;
   }
   if (field.type === "checkbox") {
     return (
@@ -137,12 +139,12 @@ function WorkbenchInput({ field, value, onChange }: { field: WorkbenchField; val
       </Select>
     );
   }
-  return <Field label={field.label} hint={field.hint} required={field.required} placeholder={field.placeholder} type={field.type ?? "text"} value={value ?? ""} onChange={(event) => onChange(event.target.value)} />;
+  return <Field label={field.label} hint={field.hint} required={field.required} placeholder={placeholder} type={field.type ?? "text"} value={value ?? ""} onChange={(event) => onChange(event.target.value)} />;
 }
 
 function RemoteMultiSelect({ field, value, onChange }: { field: WorkbenchField; value: string[]; onChange: (value: string[]) => void }) {
   const { items, loading } = useList(field.endpoint!);
-  return <MultiSelect label={field.label} hint={field.hint} values={value} onChange={onChange} disabled={loading} placeholder={loading ? "Loading…" : field.placeholder} options={items.map((item: any) => ({ value: item.id, label: String(item[field.labelKey ?? "name"] ?? item.id) }))} />;
+  return <MultiSelect label={field.label} hint={field.hint} values={value} onChange={onChange} disabled={loading} placeholder={loading ? "Loading…" : (field.placeholder ?? `Select ${field.label.toLowerCase()}…`)} options={items.map((item: any) => ({ value: item.id, label: String(item[field.labelKey ?? "name"] ?? item.id) }))} />;
 }
 
 function DetailViewer({ resource, row, onClose }: { resource: WorkbenchResource; row: any | null; onClose: () => void }) {

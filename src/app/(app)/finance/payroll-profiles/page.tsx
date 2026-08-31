@@ -348,7 +348,7 @@ export default function PayrollProfilesPage() {
               <option value="mobile">Mobile</option>
               <option value="cheque">Cheque</option>
             </Select>
-            <Field label="Account number" value={singleForm.account_number || ""} onChange={(e) => setSingle({ ...singleForm, account_number: e.target.value })} />
+            <Field label="Account number" placeholder="e.g. 0123456789" value={singleForm.account_number || ""} onChange={(e) => setSingle({ ...singleForm, account_number: e.target.value })} />
           </div>
         )}
         <div className="mt-5 flex justify-end gap-2">

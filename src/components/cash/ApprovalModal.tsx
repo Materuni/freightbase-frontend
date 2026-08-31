@@ -100,6 +100,7 @@ export function ApprovalModal({
 
           <TextArea
             label="Notes (optional)"
+            placeholder="Add a note for the requester (optional)"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={3}
@@ -108,6 +109,7 @@ export function ApprovalModal({
 
           <Field
             label="Approved amount"
+            placeholder="0.00"
             type="text"
             inputMode="decimal"
             value={amount}

@@ -177,7 +177,7 @@ export default function ProjectedEomPage() {
         </label>
         <label className="block text-sm">
           Approval notes
-          <textarea className="mt-1 w-full rounded-lg border border-ink-200 px-3 py-2 shadow-sm" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
+          <textarea placeholder="Add a note for the approver (optional)" className="mt-1 w-full rounded-lg border border-ink-200 px-3 py-2 shadow-sm" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
         </label>
       </ConfirmModal>
     </div>

@@ -100,9 +100,9 @@ export function DriverFormModal({ open, driver, onClose, onSaved }: DriverFormMo
         <div>
           <h3 className="text-sm font-semibold text-ink-900">Identity</h3>
           <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Field label="Full name *" value={fullName} onChange={(e) => setFullName(e.target.value)} />
-            <Field label="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
-            <Field label="License number" value={licenseNumber} onChange={(e) => setLicenseNumber(e.target.value)} />
+            <Field label="Full name *" placeholder="e.g. Amina Juma" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+            <Field label="Phone" placeholder="+255 712 345 678" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <Field label="License number" placeholder="e.g. 4021456789" value={licenseNumber} onChange={(e) => setLicenseNumber(e.target.value)} />
             <Field label="License issued" type="date" value={licenseIssued} onChange={(e) => setLicenseIssued(e.target.value)} />
             <div>
               <Field label="License expiry" type="date" value={licenseExpiry} onChange={(e) => setLicenseExpiry(e.target.value)} />

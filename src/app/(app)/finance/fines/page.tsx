@@ -90,13 +90,13 @@ export default function FinesPage() {
       <Modal open={open} onClose={() => setOpen(false)} title="Create fine">
         <div className="space-y-3">
           <EmployeeSelect value={form.employee} onChange={(employee) => setForm({ ...form, employee })} />
-          <Field label="Amount" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+          <Field label="Amount" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
           <Select label="Currency" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
             <option>TZS</option><option>USD</option><option>ZMW</option>
           </Select>
           <Field label="Start date" type="date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
-          <Field label="Term (months)" value={form.fine_term_months} onChange={(e) => setForm({ ...form, fine_term_months: e.target.value })} />
-          <TextArea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+          <Field label="Term (months)" placeholder="e.g. 6" value={form.fine_term_months} onChange={(e) => setForm({ ...form, fine_term_months: e.target.value })} />
+          <TextArea label="Description" placeholder="What is this fine for?" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>

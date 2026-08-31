@@ -81,7 +81,7 @@ export default function GuarantorLoansPage() {
         variant={act?.action === "reject" ? "danger" : "primary"}
         loading={busy}
       >
-        <TextArea label="Comment" value={comment} onChange={(e) => setComment(e.target.value)} />
+        <TextArea label="Comment" placeholder="Add a note with your decision (optional)" value={comment} onChange={(e) => setComment(e.target.value)} />
         {act?.action === "approve" && (
           <button type="button" className="mt-2 text-sm text-error-600" onClick={() => setAct(act ? { ...act, action: "reject" } : null)}>Reject instead</button>
         )}

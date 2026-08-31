@@ -10,6 +10,7 @@ import { toggleTheme } from "@/lib/theme";
 import { PLATFORM_NAME } from "@/lib/brand";
 import { Avatar } from "@/components/primitives";
 import { RouteProgress } from "@/components/RouteProgress";
+import { LogoMark } from "@/components/Logo";
 import {
   IconGrid, IconUsers, IconTruck, IconFile, IconInvoice, IconFuel,
   IconSearch, IconBell, IconSun, IconMoon, IconChevronDown, IconCheck, IconCard, IconShield, IconCash, IconMail, IconReport, IconBuilding, IconLayers,
@@ -164,14 +165,6 @@ function timeAgo(iso: string) {
  * rendering for a cosmetic distinction. */
 function hrefPath(href: string) {
   return href.split("?")[0];
-}
-
-/** Two-letter mark from the company name (e.g. "Kilimanjaro Traders" → "KT"). */
-function workspaceInitials(name: string | null) {
-  const parts = (name ?? "").trim().split(/\s+/).filter((w) => w && !/^(the|and|&|of)$/i.test(w));
-  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  if (parts[0]) return parts[0].slice(0, 2).toUpperCase();
-  return "W";
 }
 
 /**
@@ -377,8 +370,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col border-r border-ink-100 bg-white transition-transform duration-200 lg:static lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : ""}`}>
         <Link href="/dashboard" className="flex items-center gap-2.5 px-5 py-5 hover:bg-ink-50/80">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl brand-gradient text-[13px] font-extrabold text-white">
-            {workspaceInitials(tenantName)}
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl brand-gradient">
+            <LogoMark reverse className="h-6" />
           </div>
           <div className="min-w-0">
             <div className="font-display truncate text-sm font-extrabold tracking-tight text-ink-900">

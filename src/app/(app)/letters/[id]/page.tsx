@@ -104,7 +104,7 @@ export default function LetterDetail() {
           <p className="text-sm leading-relaxed text-ink-600">
             This returns the letter to draft. The sender can revise and resubmit.
           </p>
-          <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} required autoFocus />
+          <Field label="Reason" placeholder="Why is this letter being rejected?" value={reason} onChange={(e) => setReason(e.target.value)} required autoFocus />
           {err && <p className="text-sm text-error-600">{err}</p>}
           <ModalQuestion tone="danger">Reject this letter?</ModalQuestion>
           <ModalActions>

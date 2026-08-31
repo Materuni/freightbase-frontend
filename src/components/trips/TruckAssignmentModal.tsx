@@ -315,14 +315,14 @@ export function TruckAssignmentModal({
 
         {cargoType === "loose" && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Cargo weight (tonnes) *" type="number" min={0} step={0.001} value={cargoWeight}
+            <Field label="Cargo weight (tonnes) *" placeholder="e.g. 28.5" type="number" min={0} step={0.001} value={cargoWeight}
               onChange={(e) => handleWeightChange(e.target.value)} error={errors.cargo_weight} />
             <Field label="Rate per tonne *" type="text" inputMode="decimal" value={displayRate}
               onChange={(e) => handleRateChange(e.target.value)} placeholder={getAmountPlaceholder(currency)} error={errors.rate_per_tonne} />
           </div>
         )}
 
-        <TextArea label="Cargo description *" value={cargoDescription} onChange={(e) => setCargoDescription(e.target.value)}
+        <TextArea label="Cargo description *" placeholder="What is being carried? e.g. 600 bags of cement" value={cargoDescription} onChange={(e) => setCargoDescription(e.target.value)}
           rows={2} error={errors.cargo_description} />
 
         <Field
@@ -337,7 +337,7 @@ export function TruckAssignmentModal({
           hint={autoCalc ? "Auto-calculated from weight × rate." : undefined}
         />
 
-        <TextArea label="Special instructions" value={specialInstructions} onChange={(e) => setSpecialInstructions(e.target.value)} rows={2} />
+        <TextArea label="Special instructions" placeholder="Anything the driver should know" value={specialInstructions} onChange={(e) => setSpecialInstructions(e.target.value)} rows={2} />
 
         {error && <p className="text-sm text-error-600">{error}</p>}
         <div className="flex justify-end gap-3 pt-2">
