@@ -34,7 +34,7 @@ export function FloatingContainer({ className = "" }: { className?: string }) {
         className="relative z-10 h-auto w-full"
       />
 
-      {/* These are the supplied brand vectors—not generated lettering. The
+      {/* These are the supplied brand vectors, not generated lettering. The
           small rotations follow the two photographed corrugated planes. */}
       <Image
         src="/brand/wordmark-reverse.svg"

@@ -111,18 +111,18 @@ const PLANS = [
   { code: "enterprise", name: "Enterprise", price: "Custom", per: "", desc: "For larger, high-volume or multi-branch logistics businesses.", features: ["Unlimited team members", "Everything in Operations", "Multi-branch and cash control", "Priority support", "Guided onboarding"] },
 ];
 
-/* ── Section 18: FAQ (doc §22) — answers reflect what the platform does today ── */
+/* ── Section 18: FAQ (doc §22); answers reflect what the platform does today ── */
 const FAQ = [
   { q: "What type of logistics companies can use Shehena?", a: "Clearing and forwarding agents, transport and haulage operators, freight forwarders, and transit or bonded cargo operators. It suits companies running clearing, transport, or both together." },
   { q: "Can we manage both clearing and transport in the same system?", a: "Yes. Clearance files and trips live in the same workspace and both connect to the same client, job and invoice records, so a job that is cleared and then hauled stays one continuous record." },
-  { q: "Can we move across from Excel?", a: "You start by entering your current clients, vehicles and drivers, then run today's jobs in Shehena — you don't need to re-key your entire history first. There is no self-serve spreadsheet import yet; talk to us during onboarding and we'll help you get your core records in." },
+  { q: "Can we move across from Excel?", a: "You start by entering your current clients, vehicles and drivers, then run today's jobs in Shehena. You don't need to re-key your entire history first. There is no self-serve spreadsheet import yet; talk to us during onboarding and we'll help you get your core records in." },
   { q: "Can multiple branches use the same workspace?", a: "Yes. Branches, branch transactions, daily balances and branch-level cash control are part of the platform, so a multi-branch operation works from one company workspace." },
   { q: "Can different departments have different permissions?", a: "Yes. Team members are assigned an owner, administrator, staff or viewer role, and departments plus finance and head-of-department scopes control what each person can open and change." },
   { q: "Can finance see different information from operations?", a: "Yes. Finance and cashier scopes gate the invoicing, payments, payroll and cash screens separately from the operational ones, so an operations user does not automatically see company financials." },
   { q: "Do we need an internal IT team?", a: "No. Registration provisions your workspace, subdomain, database and first administrator account automatically. There are no servers to run and nothing to install." },
   { q: "How long does setup take?", a: "Creating the company takes a couple of minutes. How quickly you are running day to day depends on how much of your fleet, client and driver information you add up front." },
   { q: "Is our company data private?", a: "Yes. Every workspace runs on its own isolated database schema rather than a shared table filtered by company. Another company's staff cannot reach your records." },
-  { q: "Does Shehena track vehicles by GPS?", a: "No. Shehena records the operational status of a trip and vehicle as your team updates it — assigned, loading, in transit, delivered. It is not a GPS telematics system and does not show a live map." },
+  { q: "Does Shehena track vehicles by GPS?", a: "No. Shehena records the operational status of a trip and vehicle as your team updates it: assigned, loading, in transit, delivered. It is not a GPS telematics system and does not show a live map." },
   { q: "What happens as our company grows?", a: "Move between plans as your team and volume grow. Departments, branches, roles and multi-user access are already part of the platform, so growing does not mean changing system." },
 ];
 
@@ -141,7 +141,7 @@ export default function Home() {
   /* The wrapper below uses overflow-x-clip rather than -hidden on purpose:
      `overflow-x: hidden` computes overflow-y to `auto`, which makes the
      wrapper the scrollport for any descendant with position:sticky. The
-     header then sticks to a box that never scrolls — i.e. not at all.
+     header then sticks to a box that never scrolls, i.e. not at all.
      `clip` guards against sideways overflow without creating a scroll
      container. */
   return (
@@ -288,7 +288,7 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-6 py-24">
         <SectionHead
           title="Your logistics company has outgrown spreadsheets."
-          sub="Most logistics companies already run a complete operation — it is just spread across five places that never talk to each other."
+          sub="Most logistics companies already run a complete operation, but it is spread across five places that never talk to each other."
         />
         <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {FRAGMENTS.map((f) => (
@@ -305,7 +305,7 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-6">
           <SectionHead
             title="One operation. One source of truth."
-            sub="The same five questions get asked in every logistics office every day — and every department needs the answer. In Shehena they all come from the same records, updated once."
+            sub="The same five questions get asked in every logistics office every day, and every department needs the answer. In Shehena they all come from the same records, updated once."
           />
           <div className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-ink-200 bg-ink-200 lg:grid-cols-2">
             <div className="bg-white">
@@ -362,7 +362,7 @@ export default function Home() {
           <SectionHead
             onDark
             title="Your entire operation. Live."
-            sub="Know what is happening right now — across trips, trucks, clearance files and customer balances."
+            sub="Know what is happening right now across trips, trucks, clearance files and customer balances."
             className="mb-14"
           />
           <LiveOperations />
@@ -396,7 +396,7 @@ export default function Home() {
             <p className="mt-5 text-lg leading-relaxed text-ondark/80">
               {PLATFORM_NAME} turns daily logistics activity into a live view of operations, fleet
               activity and financial performance. Open it in the morning and understand what is
-              happening across the company — without calling four people first.
+              happening across the company without calling four people first.
             </p>
             <p className="mt-6 font-display text-xl font-extrabold text-accent-400">
               What&rsquo;s moving. What&rsquo;s waiting. What&rsquo;s owed.
@@ -444,7 +444,7 @@ export default function Home() {
       {/* ══ 12 · Core capabilities ═══════════════════════ */}
       {/* Set as a typographic index, not cards. It sits between the solution
           photographs above and the corridor photograph below, so the page
-          needs a quiet breath here — anything boxed or gridded read as a
+          needs a quiet breath here; anything boxed or gridded read as a
           spreadsheet, which is what the product replaces. */}
       <section className="bg-ink-50 py-24">
         <div className="mx-auto max-w-6xl px-6">
@@ -490,7 +490,7 @@ export default function Home() {
             </h2>
             <p className="mt-5 text-lg leading-relaxed text-ondark/80">
               From local deliveries to cross-border freight, {PLATFORM_NAME} gives logistics teams one
-              system to run the operation behind every shipment — priced and built for operators here,
+              system to run the operation behind every shipment, priced and built for operators here,
               not adapted from somewhere else.
             </p>
           </div>
