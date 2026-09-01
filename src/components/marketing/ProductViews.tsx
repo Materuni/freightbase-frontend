@@ -6,7 +6,7 @@ import { AppFrame, MockTable, StatTile, StatusChip } from "./ui";
  * The "Your entire operation. Live." showcase (doc §11).
  *
  * These are illustrative representations of screens that exist in the product
- * (/trips, /vehicles, /clearance, /invoices) — not live data and not verified
+ * (/trips, /vehicles, /clearance, /invoices), not live data and not verified
  * customer figures. Every column and status shown here maps to something the
  * app actually models. No GPS/map view is depicted, because the product does
  * not have one (doc §31.6).
@@ -29,7 +29,7 @@ const TABS = [
       ["TRP-1041", "Dar es Salaam → Kigali", "T 219 DFG", "S. Ndege", <StatusChip key="b">In transit</StatusChip>],
       ["TRP-1039", "Dar es Salaam → Dodoma", "T 507 KLM", "A. Mushi", <StatusChip key="c" tone="warn">Loading</StatusChip>],
       ["TRP-1036", "Dar es Salaam → Kampala", "T 118 QRS", "P. Kimaro", <StatusChip key="d" tone="good">Delivered</StatusChip>],
-      ["TRP-1034", "Dar es Salaam → Nairobi", "T 902 XYZ", "—", <StatusChip key="e" tone="idle">Unassigned</StatusChip>],
+      ["TRP-1034", "Dar es Salaam → Nairobi", "T 902 XYZ", "Not assigned", <StatusChip key="e" tone="idle">Unassigned</StatusChip>],
     ],
   },
   {
@@ -48,7 +48,7 @@ const TABS = [
       ["T 219 DFG", "Prime mover", "S. Ndege", "388 L · 3 Aug", <StatusChip key="b">On trip</StatusChip>],
       ["T 507 KLM", "Tipper", "A. Mushi", "220 L · 6 Aug", <StatusChip key="c" tone="good">Available</StatusChip>],
       ["T 118 QRS", "Prime mover", "P. Kimaro", "455 L · 1 Aug", <StatusChip key="d" tone="warn">Maintenance</StatusChip>],
-      ["T 902 XYZ", "Flatbed", "—", "196 L · 30 Jul", <StatusChip key="e" tone="good">Available</StatusChip>],
+      ["T 902 XYZ", "Flatbed", "Not assigned", "196 L · 30 Jul", <StatusChip key="e" tone="good">Available</StatusChip>],
     ],
   },
   {

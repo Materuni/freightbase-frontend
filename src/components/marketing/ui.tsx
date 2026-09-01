@@ -8,7 +8,7 @@ import { IconArrowRight } from "@/components/icons";
  *
  * Everything here is built from the same design tokens the product app uses
  * (brand = deep teal #104B59, accent = warm orange #FF7C46), so the marketing
- * site and the actual dashboard read as one system — doc §25A.
+ * site and the actual dashboard read as one system; see doc §25A.
  */
 
 export function SectionHead({
@@ -117,7 +117,7 @@ export function MockTable({
 
 /**
  * Icon mark that anchors each card. Squared with a hairline rather than a
- * circle inside a wide halo ring — the halo read as a generic template badge
+ * circle inside a wide halo ring; the halo read as a generic template badge
  * and repeated forty times down the page.
  */
 export function IconBadge({
@@ -141,12 +141,12 @@ export function IconBadge({
  * guaranteed dark ground under it rather than luck.
  */
 export function PhotoCard({
-  src, alt, kicker, title, desc, className = "", priority = false,
+  src, alt, kicker, title, desc, href, className = "", priority = false,
 }: {
   src: string; alt: string; kicker?: string; title: string;
-  desc?: string; className?: string; priority?: boolean;
+  desc?: string; href?: string; className?: string; priority?: boolean;
 }) {
-  return (
+  const card = (
     <figure className={`photo-scrim-card group relative isolate min-w-0 overflow-hidden rounded-2xl ${className}`}>
       <Image
         src={src}
@@ -164,12 +164,13 @@ export function PhotoCard({
       </figcaption>
     </figure>
   );
+  return href ? <Link href={href} className="block">{card}</Link> : card;
 }
 
 /* ── Buttons ──────────────────────────────────────────────────────────────
    The homepage had eleven hand-rolled buttons across nine sections: four
    different paddings, three different secondary borders and a footer copy
-   of .btn-cta written out longhand. Premium reads as one button, repeated —
+   of .btn-cta written out longhand. Premium reads as one button, repeated;
    so both variants live here and every section calls them. */
 
 const BTN_BASE =
@@ -200,7 +201,7 @@ function Arrow() {
   return <IconArrowRight className="h-4 w-4 shrink-0 transition-transform duration-300 ease-out group-hover:translate-x-0.5 motion-reduce:transform-none" />;
 }
 
-/** Primary conversion button. Orange, ink label — never white on orange. */
+/** Primary conversion button. Orange, ink label, never white on orange. */
 export function CtaButton({ href, children, size = "lg", arrow = false, full = false, className = "" }: ButtonProps) {
   return (
     <ButtonShell

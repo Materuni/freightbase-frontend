@@ -15,6 +15,7 @@ import { Logo } from "@/components/Logo";
 import { FloatingContainer } from "@/components/marketing/FloatingContainer";
 import { SectionHead, IconBadge, PhotoCard, CtaButton, GhostButton } from "@/components/marketing/ui";
 import { LiveOperations } from "@/components/marketing/ProductViews";
+import { organizationSchema, safeJsonLd, softwareSchema } from "@/lib/seo";
 
 /* ── Section 03: business categories, not unverified customer logos (doc §6) ── */
 const BUSINESS_TYPES = [
@@ -42,10 +43,10 @@ const BEFORE_AFTER = [
 
 /* ── Section 07: departments (doc §10) ── */
 const DEPARTMENTS = [
-  { Icon: IconLayers, name: "Operations", desc: "Manage jobs, trips, assignments and daily operational activity." },
-  { Icon: IconFile, name: "Clearing", desc: "Manage customs files, documentation, clearance progress and responsibilities." },
-  { Icon: IconTruck, name: "Fleet", desc: "Manage vehicles, drivers, availability, maintenance and fuel." },
-  { Icon: IconInvoice, name: "Finance", desc: "Manage invoicing, receivables, customer balances and payments." },
+  { Icon: IconLayers, name: "Operations", desc: "Manage jobs, trips, assignments and daily operational activity.", href: "/transport-management-system" },
+  { Icon: IconFile, name: "Clearing", desc: "Manage customs files, documentation, clearance progress and responsibilities.", href: "/clearing-forwarding-software" },
+  { Icon: IconTruck, name: "Fleet", desc: "Manage vehicles, drivers, availability, maintenance and fuel.", href: "/fleet-management-software" },
+  { Icon: IconInvoice, name: "Finance", desc: "Manage invoicing, receivables, customer balances and payments.", href: "/logistics-invoicing-software" },
   { Icon: IconTrend, name: "Management", desc: "See company-wide operational and financial performance." },
 ];
 
@@ -62,13 +63,13 @@ const OUTCOMES = [
 /* ── Section 11: solutions by business type (doc §14) ── */
 const SOLUTIONS = [
   { img: "/img/sector-clearing.webp", alt: "Container terminal seen from above", kicker: "Customs & documentation",
-    title: "Clearing & Forwarding", desc: "Manage customs files, documentation and clearance progress without chasing updates." },
+    title: "Clearing & Forwarding", desc: "Manage customs files, documentation and clearance progress without chasing updates.", href: "/clearing-forwarding-software" },
   { img: "/img/sector-transport.webp", alt: "Haulage truck on a trunk road at dusk", kicker: "Vehicles & drivers",
-    title: "Transport & Haulage", desc: "Know where vehicles are assigned, what is active and where capacity is available." },
+    title: "Transport & Haulage", desc: "Know where vehicles are assigned, what is active and where capacity is available.", href: "/transport-management-system" },
   { img: "/img/sector-forwarding.webp", alt: "Containers laid out across a shipping terminal", kicker: "Jobs & billing",
-    title: "Freight Forwarding", desc: "Connect customer jobs, transport activity, operational updates and billing." },
+    title: "Freight Forwarding", desc: "Connect customer jobs, transport activity, operational updates and billing.", href: "/freight-forwarding-software" },
   { img: "/img/sector-transit.webp", alt: "Cargo yard on a working quayside", kicker: "Bonded cargo",
-    title: "Transit & Bonded Cargo", desc: "Keep cargo files, transport activity and commercial records connected." },
+    title: "Transit & Bonded Cargo", desc: "Keep cargo files, transport activity and commercial records connected.", href: "/clearing-forwarding-software" },
 ];
 
 /* ── Section 12: capabilities, grouped rather than a flat wall (doc §15) ── */
@@ -111,18 +112,18 @@ const PLANS = [
   { code: "enterprise", name: "Enterprise", price: "Custom", per: "", desc: "For larger, high-volume or multi-branch logistics businesses.", features: ["Unlimited team members", "Everything in Operations", "Multi-branch and cash control", "Priority support", "Guided onboarding"] },
 ];
 
-/* ── Section 18: FAQ (doc §22) — answers reflect what the platform does today ── */
+/* ── Section 18: FAQ (doc §22); answers reflect what the platform does today ── */
 const FAQ = [
   { q: "What type of logistics companies can use Shehena?", a: "Clearing and forwarding agents, transport and haulage operators, freight forwarders, and transit or bonded cargo operators. It suits companies running clearing, transport, or both together." },
   { q: "Can we manage both clearing and transport in the same system?", a: "Yes. Clearance files and trips live in the same workspace and both connect to the same client, job and invoice records, so a job that is cleared and then hauled stays one continuous record." },
-  { q: "Can we move across from Excel?", a: "You start by entering your current clients, vehicles and drivers, then run today's jobs in Shehena — you don't need to re-key your entire history first. There is no self-serve spreadsheet import yet; talk to us during onboarding and we'll help you get your core records in." },
+  { q: "Can we move across from Excel?", a: "You start by entering your current clients, vehicles and drivers, then run today's jobs in Shehena. You don't need to re-key your entire history first. There is no self-serve spreadsheet import yet; talk to us during onboarding and we'll help you get your core records in." },
   { q: "Can multiple branches use the same workspace?", a: "Yes. Branches, branch transactions, daily balances and branch-level cash control are part of the platform, so a multi-branch operation works from one company workspace." },
   { q: "Can different departments have different permissions?", a: "Yes. Team members are assigned an owner, administrator, staff or viewer role, and departments plus finance and head-of-department scopes control what each person can open and change." },
   { q: "Can finance see different information from operations?", a: "Yes. Finance and cashier scopes gate the invoicing, payments, payroll and cash screens separately from the operational ones, so an operations user does not automatically see company financials." },
   { q: "Do we need an internal IT team?", a: "No. Registration provisions your workspace, subdomain, database and first administrator account automatically. There are no servers to run and nothing to install." },
   { q: "How long does setup take?", a: "Creating the company takes a couple of minutes. How quickly you are running day to day depends on how much of your fleet, client and driver information you add up front." },
   { q: "Is our company data private?", a: "Yes. Every workspace runs on its own isolated database schema rather than a shared table filtered by company. Another company's staff cannot reach your records." },
-  { q: "Does Shehena track vehicles by GPS?", a: "No. Shehena records the operational status of a trip and vehicle as your team updates it — assigned, loading, in transit, delivered. It is not a GPS telematics system and does not show a live map." },
+  { q: "Does Shehena track vehicles by GPS?", a: "No. Shehena records the operational status of a trip and vehicle as your team updates it: assigned, loading, in transit, delivered. It is not a GPS telematics system and does not show a live map." },
   { q: "What happens as our company grows?", a: "Move between plans as your team and volume grow. Departments, branches, roles and multi-user access are already part of the platform, so growing does not mean changing system." },
 ];
 
@@ -141,11 +142,15 @@ export default function Home() {
   /* The wrapper below uses overflow-x-clip rather than -hidden on purpose:
      `overflow-x: hidden` computes overflow-y to `auto`, which makes the
      wrapper the scrollport for any descendant with position:sticky. The
-     header then sticks to a box that never scrolls — i.e. not at all.
+     header then sticks to a box that never scrolls, i.e. not at all.
      `clip` guards against sideways overflow without creating a scroll
      container. */
   return (
     <div className="marketing overflow-x-clip bg-white text-ink-700">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd([organizationSchema, softwareSchema]) }}
+      />
       {/* ══ 01 · Navigation ══════════════════════════════════
           The rule sits on the inner container rather than the header, so it
           stops at the content column the way the reference layout does. */}
@@ -172,6 +177,8 @@ export default function Home() {
         </div>
       </header>
 
+      <main>
+
       {/* ══ 02 · Banner + the job it carries ═════════════════
           A clean white banner: the headline and the container are the only
           two things on it. The photograph that used to sit behind this was
@@ -182,6 +189,10 @@ export default function Home() {
             Run your logistics company
             <span className="mt-2 block text-accent-500 sm:mt-4">from one system.</span>
           </h1>
+          <p className="mx-auto mt-7 max-w-3xl text-base leading-relaxed text-ink-600 sm:text-lg">
+            Manage clients, clearing files, fleet, trips, fuel, invoices and payments in one connected
+            system built for logistics businesses.
+          </p>
 
           {/* Control row. The reference puts a pickup/destination lookup here;
               there is no rating or tracking engine behind this product, so a
@@ -288,7 +299,7 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-6 py-24">
         <SectionHead
           title="Your logistics company has outgrown spreadsheets."
-          sub="Most logistics companies already run a complete operation — it is just spread across five places that never talk to each other."
+          sub="Most logistics companies already run a complete operation, but it is spread across five places that never talk to each other."
         />
         <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {FRAGMENTS.map((f) => (
@@ -305,7 +316,7 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-6">
           <SectionHead
             title="One operation. One source of truth."
-            sub="The same five questions get asked in every logistics office every day — and every department needs the answer. In Shehena they all come from the same records, updated once."
+            sub="The same five questions get asked in every logistics office every day, and every department needs the answer. In Shehena they all come from the same records, updated once."
           />
           <div className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-ink-200 bg-ink-200 lg:grid-cols-2">
             <div className="bg-white">
@@ -344,6 +355,11 @@ export default function Home() {
                 <IconBadge tone="brand"><d.Icon className="h-5 w-5" /></IconBadge>
                 <h3 className="mt-6 font-display text-lg font-extrabold text-ink-900">{d.name}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-ink-500">{d.desc}</p>
+                {"href" in d && d.href && (
+                  <Link href={d.href} className="mt-4 inline-flex text-sm font-semibold text-brand-700 hover:text-accent-700">
+                    Explore {d.name.toLowerCase()} software
+                  </Link>
+                )}
               </div>
             ))}
             <div className="flex flex-col justify-center rounded-2xl border border-brand-200 bg-brand-50 p-7">
@@ -362,7 +378,7 @@ export default function Home() {
           <SectionHead
             onDark
             title="Your entire operation. Live."
-            sub="Know what is happening right now — across trips, trucks, clearance files and customer balances."
+            sub="Know what is happening right now across trips, trucks, clearance files and customer balances."
             className="mb-14"
           />
           <LiveOperations />
@@ -396,7 +412,7 @@ export default function Home() {
             <p className="mt-5 text-lg leading-relaxed text-ondark/80">
               {PLATFORM_NAME} turns daily logistics activity into a live view of operations, fleet
               activity and financial performance. Open it in the morning and understand what is
-              happening across the company — without calling four people first.
+              happening across the company without calling four people first.
             </p>
             <p className="mt-6 font-display text-xl font-extrabold text-accent-400">
               What&rsquo;s moving. What&rsquo;s waiting. What&rsquo;s owed.
@@ -435,6 +451,7 @@ export default function Home() {
               kicker={sol.kicker}
               title={sol.title}
               desc={sol.desc}
+              href={sol.href}
               className="aspect-[16/11]"
             />
           ))}
@@ -444,7 +461,7 @@ export default function Home() {
       {/* ══ 12 · Core capabilities ═══════════════════════ */}
       {/* Set as a typographic index, not cards. It sits between the solution
           photographs above and the corridor photograph below, so the page
-          needs a quiet breath here — anything boxed or gridded read as a
+          needs a quiet breath here; anything boxed or gridded read as a
           spreadsheet, which is what the product replaces. */}
       <section className="bg-ink-50 py-24">
         <div className="mx-auto max-w-6xl px-6">
@@ -490,7 +507,7 @@ export default function Home() {
             </h2>
             <p className="mt-5 text-lg leading-relaxed text-ondark/80">
               From local deliveries to cross-border freight, {PLATFORM_NAME} gives logistics teams one
-              system to run the operation behind every shipment — priced and built for operators here,
+              system to run the operation behind every shipment, priced and built for operators here,
               not adapted from somewhere else.
             </p>
           </div>
@@ -684,6 +701,8 @@ export default function Home() {
         </div>
       </section>
 
+      </main>
+
       {/* ══ Footer ═══════════════════════════════════════════ */}
       <div className="bg-sand-50 px-4 sm:px-6">
         <footer id="footer" className="relative mx-auto min-h-[620px] max-w-[1400px] overflow-hidden rounded-t-[2.75rem] bg-ink-950 px-7 pb-72 pt-16 text-white sm:rounded-t-[4.5rem] sm:px-14 sm:pb-80 sm:pt-20 lg:px-20">
@@ -711,10 +730,10 @@ export default function Home() {
             <nav aria-label="Solutions" className="text-sm">
               <h3 className="font-display text-lg font-bold text-white">Solutions</h3>
               <div className="mt-5 flex flex-col gap-3.5 text-ondark/65">
-                <a href="#solutions" className="hover:text-accent-400">Clearing</a>
-                <a href="#solutions" className="hover:text-accent-400">Transport</a>
-                <a href="#solutions" className="hover:text-accent-400">Freight forwarding</a>
-                <a href="#solutions" className="hover:text-accent-400">Transit cargo</a>
+                <Link href="/clearing-forwarding-software" className="hover:text-accent-400">Clearing software</Link>
+                <Link href="/transport-management-system" className="hover:text-accent-400">Transport management</Link>
+                <Link href="/fleet-management-software" className="hover:text-accent-400">Fleet management</Link>
+                <Link href="/freight-forwarding-software" className="hover:text-accent-400">Freight forwarding</Link>
               </div>
             </nav>
 

@@ -23,10 +23,11 @@ const PROOF_POINTS = [
 ];
 
 export function AuthSplitShell({
-  title, subtitle, children, footer,
+  title, subtitle, children, footer, insetVisual = false,
 }: {
-  title: string; subtitle: string;
+  title: string; subtitle: React.ReactNode;
   children: React.ReactNode; footer?: React.ReactNode;
+  insetVisual?: boolean;
 }) {
   return (
     <div className="marketing grid min-h-screen bg-white lg:grid-cols-2">
@@ -53,7 +54,9 @@ export function AuthSplitShell({
       </div>
 
       {/* ── Branded panel ── */}
-      <div className="relative hidden isolate overflow-hidden bg-ink-950 lg:block">
+      <div className={`relative hidden isolate overflow-hidden bg-ink-950 lg:block ${
+        insetVisual ? "lg:m-3 lg:rounded-[2rem]" : ""
+      }`}>
         <Image
           src="/img/cta-ship.webp"
           alt=""

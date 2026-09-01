@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Archivo } from "next/font/google";
 import { THEME_BOOTSTRAP } from "@/lib/theme";
 import { PLATFORM_NAME } from "@/lib/brand";
+import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/seo";
 
 /** UI + body text across the product app and marketing site. */
 const jakarta = Plus_Jakarta_Sans({
@@ -27,8 +28,29 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
-  title: `${PLATFORM_NAME} — The operating system for logistics companies`,
-  description: `Run your logistics company from one system. ${PLATFORM_NAME} connects clients, clearing files, fleet, drivers, trips, fuel, invoices and payments in one platform built for clearing, forwarding and transport businesses.`,
+  metadataBase: new URL(SITE_URL),
+  title: `Logistics Management Software Tanzania | ${PLATFORM_NAME}`,
+  description: `Run your logistics company from one system. ${PLATFORM_NAME} manages clearing files, fleet, drivers, trips, fuel, invoicing and payments for logistics companies in Tanzania and East Africa.`,
+  alternates: { canonical: "/" },
+  robots: { index: true, follow: true },
+  openGraph: {
+    type: "website",
+    locale: "en_TZ",
+    url: "/",
+    siteName: PLATFORM_NAME,
+    title: `Logistics Management Software Tanzania | ${PLATFORM_NAME}`,
+    description: `Run your logistics company from one system. ${PLATFORM_NAME} manages clearing files, fleet, drivers, trips, fuel, invoicing and payments for logistics companies in Tanzania and East Africa.`,
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 900, alt: "Shehena logistics management software for East African operators" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `Logistics Management Software Tanzania | ${PLATFORM_NAME}`,
+    description: `Run your logistics company from one system. ${PLATFORM_NAME} manages clearing files, fleet, drivers, trips, fuel, invoicing and payments for logistics companies in Tanzania and East Africa.`,
+    images: [DEFAULT_OG_IMAGE],
+  },
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+    : undefined,
   manifest: "/manifest.webmanifest",
   applicationName: PLATFORM_NAME,
   icons: {
