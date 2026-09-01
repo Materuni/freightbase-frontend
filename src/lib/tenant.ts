@@ -2,9 +2,9 @@
 //
 // Dev (docker-compose):   BASE_DOMAIN=localhost, API_PORT=8010, APP_PORT=3005
 //   → http://<sub>.localhost:3005 (UI)  /  http://<sub>.localhost:8010 (API)
-// Prod (image build args): BASE_DOMAIN=shehena.kezmak.co.tz,
-//                          API_BASE_DOMAIN=api.shehena.kezmak.co.tz, no ports
-//   → https://<sub>.shehena.kezmak.co.tz  /  https://<sub>.api.shehena.kezmak.co.tz
+// Prod (image build args): BASE_DOMAIN=shehena.co.tz,
+//                          API_BASE_DOMAIN=api.shehena.co.tz, no ports
+//   → https://<sub>.shehena.co.tz  /  https://<sub>.api.shehena.co.tz
 //
 // The presence of a port var is what marks local dev (http); without ports we
 // assume TLS-terminating Traefik in front and emit https with no port.
@@ -52,7 +52,7 @@ export function workspaceHandoffUrl(
 }
 
 /** Full URL of a tenant's workspace app, given the domain the backend stores.
- * The backend's Domain rows are API hosts (e.g. "acme.api.shehena.kezmak.co.tz",
+ * The backend's Domain rows are API hosts (e.g. "acme.api.shehena.co.tz",
  * or "acme.localhost" in dev) — only the first label carries the tenant. */
 export function workspaceUrlFromDomain(domain: string): string {
   return workspaceUrl(domain.split(".")[0]);
