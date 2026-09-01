@@ -40,11 +40,43 @@ export function workspaceUrl(sub: string): string {
   return `${APP_SCHEME}://${sub}.${BASE}${APP_SUFFIX}`;
 }
 
+/** Extract a safe tenant label from either a plain subdomain or a full app/API
+ * host returned by the backend. Reserved infrastructure hosts must never be
+ * treated as workspaces (for example, `api.shehena.co.tz`). */
+export function workspaceSubdomainFromDomain(value?: string | null): string | null {
+  if (!value) return null;
+  const raw = value.trim().toLowerCase();
+  if (!raw) return null;
+
+  let hostname = raw;
+  try {
+    hostname = new URL(raw.includes("://") ? raw : `https://${raw}`).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+
+  const reservedHosts = new Set([BASE, `www.${BASE}`, API_BASE, `www.${API_BASE}`]);
+  if (reservedHosts.has(hostname)) return null;
+
+  let candidate = hostname;
+  if (hostname.endsWith(`.${API_BASE}`)) {
+    candidate = hostname.slice(0, -(API_BASE.length + 1)).split(".")[0];
+  } else if (hostname.endsWith(`.${BASE}`)) {
+    candidate = hostname.slice(0, -(BASE.length + 1)).split(".")[0];
+  }
+
+  if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(candidate)) return null;
+  if (["api", "www"].includes(candidate)) return null;
+  return candidate;
+}
+
 /** Full URL of a tenant's workspace app, given the domain the backend stores.
  * The backend's Domain rows are API hosts (e.g. "acme.api.shehena.kezmak.co.tz",
  * or "acme.localhost" in dev) — only the first label carries the tenant. */
 export function workspaceUrlFromDomain(domain: string): string {
-  return workspaceUrl(domain.split(".")[0]);
+  const sub = workspaceSubdomainFromDomain(domain);
+  if (!sub) throw new Error("Invalid workspace domain");
+  return workspaceUrl(sub);
 }
 
 /** The apex marketing/sign-up site, linkable from any tenant subdomain. */
