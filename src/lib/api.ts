@@ -2,40 +2,23 @@ import axios from "axios";
 import { apiBase } from "./tenant";
 import { useAuth, isAuthHydrated } from "./auth";
 import { usePermissions } from "./permissions";
-import { getOnboardingToken } from "./onboarding";
 
 export const api = axios.create();
 
-/** Flatten DRF/axios error payloads into a single user-facing string. */
-export function apiErrorMessage(error: unknown, fallback: string): string {
-  const data = (error as { response?: { data?: unknown } })?.response?.data;
-  if (!data) return fallback;
-  if (typeof data === "string") return data;
-  if (typeof data !== "object" || data === null) return fallback;
-
-  const obj = data as Record<string, unknown>;
-  if (typeof obj.detail === "string") return obj.detail;
-  if (Array.isArray(obj.detail)) return obj.detail.map(String).join(" ");
-
-  const parts = Object.values(obj)
-    .flatMap((value) => (Array.isArray(value) ? value : [value]))
-    .filter(Boolean)
-    .map(String);
-  return parts.length ? parts.join(" ") : fallback;
-}
-
 const AUTH_PATHS = [
-  "/auth/login/", "/auth/resolve/", "/auth/handoff/", "/auth/refresh/",
-  "/auth/register/", "/auth/invite/", "/auth/check-subdomain/",
+  "/auth/login/",
+  "/auth/resolve/",
+  "/auth/handoff/",
+  "/auth/refresh/",
+  "/auth/register/",
+  "/auth/otp/",
+  "/auth/onboarding/",
+  "/auth/invite/",
+  "/auth/password-reset/",
 ];
-const ONBOARDING_PATHS = ["/auth/otp/", "/auth/onboarding/complete/"];
 
 function isAuthRequest(url?: string) {
   return AUTH_PATHS.some((p) => url?.includes(p));
-}
-
-function isOnboardingRequest(url?: string) {
-  return ONBOARDING_PATHS.some((p) => url?.includes(p));
 }
 
 let isRefreshing = false;
@@ -58,12 +41,11 @@ function forceLogout() {
 
 api.interceptors.request.use((config) => {
   config.baseURL = apiBase();
-  if (isOnboardingRequest(config.url)) {
-    const token = getOnboardingToken();
-    if (token) config.headers.Authorization = `Bearer ${token}`;
-  } else if (!isAuthRequest(config.url)) {
+  // Public auth calls must not receive a leftover workspace token. Onboarding
+  // calls provide their short-lived onboarding token explicitly.
+  if (!isAuthRequest(config.url) && !(config as any)._onboarding) {
     const token = useAuth.getState().access;
-    if (token) config.headers.Authorization = `Bearer ${token}`;
+    if (token && !config.headers.Authorization) config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
@@ -74,7 +56,7 @@ api.interceptors.response.use(
     const original = error.config as typeof error.config & { _retry?: boolean };
     const status = error.response?.status;
 
-    if (status === 401 && typeof window !== "undefined" && original && !original._retry && !isAuthRequest(original.url)) {
+    if (status === 401 && typeof window !== "undefined" && original && !original._retry && !isAuthRequest(original.url) && !(original as any)._onboarding) {
       const refresh = useAuth.getState().refresh;
       if (!refresh) {
         forceLogout();
@@ -110,7 +92,7 @@ api.interceptors.response.use(
       }
     }
 
-    if (status === 401 && typeof window !== "undefined" && isAuthRequest(original?.url)) {
+    if (status === 401 && typeof window !== "undefined" && (isAuthRequest(original?.url) || (original as any)?._onboarding)) {
       // Let login/handoff pages handle their own auth errors.
     } else if (status === 401 && typeof window !== "undefined" && original?._retry) {
       forceLogout();

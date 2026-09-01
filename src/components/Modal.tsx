@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { getModalActionIconKind, ModalActionIconBadge } from "@/components/ModalActionIcon";
 
 const SIZES = { sm: "max-w-lg", md: "max-w-xl", lg: "max-w-2xl", xl: "max-w-3xl" } as const;
@@ -46,13 +47,13 @@ export function Modal({
   hideHeader?: boolean;
   children: ReactNode;
 }) {
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
   const kind = tone === "danger" ? "reject" : getModalActionIconKind(title);
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/40 p-4 backdrop-blur-[2px]" onClick={onClose}>
+  return createPortal(
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-ink-950/40 p-4 backdrop-blur-[2px]" onClick={onClose}>
       <div
-        className={`card-elevated relative flex max-h-[90vh] w-full flex-col rounded-2xl bg-white ${
+        className={`card-elevated relative flex max-h-[90vh] w-full flex-col rounded-2xl border border-ink-100 bg-white ${
           overflow === "visible" ? "overflow-visible" : "overflow-hidden"
         } ${SIZES[size]}`}
         onClick={(e) => e.stopPropagation()}
@@ -60,7 +61,7 @@ export function Modal({
         {hideHeader ? (
           <button
             onClick={onClose}
-            className="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-lg bg-ink-100 text-ink-400 transition hover:bg-ink-200 hover:text-ink-700"
+            className="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full bg-ink-100 text-ink-400 transition hover:bg-ink-200 hover:text-ink-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25"
             aria-label="Close"
           >
             ✕
@@ -76,7 +77,7 @@ export function Modal({
             </div>
             <button
               onClick={onClose}
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-ink-100 text-ink-400 transition hover:bg-ink-200 hover:text-ink-700"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink-100 text-ink-400 transition hover:bg-ink-200 hover:text-ink-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25"
               aria-label="Close"
             >
               ✕
@@ -87,6 +88,7 @@ export function Modal({
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

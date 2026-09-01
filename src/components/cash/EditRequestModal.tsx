@@ -152,10 +152,11 @@ export function EditRequestModal({
             } : undefined}
           />
         </div>
-        <TextArea label="Description" value={description} onChange={(e) => setDescription(e.target.value)} required rows={3} />
+        <TextArea label="Description" placeholder="What is this request for?" value={description} onChange={(e) => setDescription(e.target.value)} required rows={3} />
         <div className="grid grid-cols-3 gap-3">
           <Field
             label="Amount"
+            placeholder="0.00"
             type="text"
             inputMode="decimal"
             value={amount}

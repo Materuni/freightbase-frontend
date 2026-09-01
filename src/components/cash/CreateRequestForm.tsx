@@ -12,7 +12,7 @@ import {
   validateFormattedAmount,
   formatAmountForAPI,
 } from "@/lib/amountFormatting";
-import { Button, Field, TextArea, Select, Card } from "@/components/primitives";
+import { Button, Card, Checkbox, Field, Select, TextArea } from "@/components/primitives";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { DocumentUploadCard } from "@/components/DocumentUploadCard";
 import { formatCashCategoryLabel, formatClientName } from "@/lib/textFormatting";
@@ -297,18 +297,13 @@ export function CreateRequestForm() {
               initialOption={clearanceFile ? { value: clearanceFile, label: prefillFileLabel || "Selected file" } : null}
               error={errors.clearance_file}
             />
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="container_deposit"
-                checked={isContainerDeposit}
-                onChange={(e) => setIsContainerDeposit(e.target.checked)}
-                className="h-4 w-4 rounded border-ink-300 text-brand-600"
-              />
-              <label htmlFor="container_deposit" className="text-sm text-ink-700">
-                Refundable container deposit request
-              </label>
-            </div>
+            <Checkbox
+              className="flex"
+              id="container_deposit"
+              label="Refundable container deposit request"
+              checked={isContainerDeposit}
+              onChange={(e) => setIsContainerDeposit(e.target.checked)}
+            />
             {isContainerDeposit && (
               <div className="grid grid-cols-1 gap-6 border-l-2 border-ink-100 pl-4 md:grid-cols-2">
                 <Select label="Shipping line *" value={shippingLine} onChange={(e) => setShippingLine(e.target.value)} error={errors.shipping_line}>

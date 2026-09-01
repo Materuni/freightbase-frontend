@@ -350,14 +350,14 @@ function CheckpointModal({ checkpoint, onClose, onDone }: {
       {checkpoint && (
         <form onSubmit={submit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
-            <Field label="From odometer" type="number" value={fromOdo} onChange={(e) => setFromOdo(e.target.value)} />
-            <Field label="To odometer" type="number" value={toOdo} onChange={(e) => setToOdo(e.target.value)} />
+            <Field label="From odometer" placeholder="e.g. 125000" type="number" value={fromOdo} onChange={(e) => setFromOdo(e.target.value)} />
+            <Field label="To odometer" placeholder="e.g. 125480" type="number" value={toOdo} onChange={(e) => setToOdo(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <Field label="Checkpoint date" type="date" value={checkpointDate} onChange={(e) => setCheckpointDate(e.target.value)} />
-            <Field label="Fuel ratio override" type="number" step="0.01" value={ratioOverride} onChange={(e) => setRatioOverride(e.target.value)} hint="Leave blank to use the segment ratio" />
+            <Field label="Fuel ratio override" placeholder="e.g. 3.5" type="number" step="0.01" value={ratioOverride} onChange={(e) => setRatioOverride(e.target.value)} hint="Leave blank to use the segment ratio" />
           </div>
-          <Field label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <Field label="Notes" placeholder="Add a note (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
           {error && <p className="text-sm text-error-600">{error}</p>}
           <div className="flex justify-end gap-3">
             <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
@@ -452,10 +452,10 @@ function RecordCheckpointModal({ open, trip, assignments, onClose, onDone }: {
           ))}
         </Select>
         {assignmentId && (
-          <Field label="From odometer" type="number" value={fromOdo} onChange={(e) => setFromOdo(e.target.value)} hint="Required for the first checkpoint on this truck" />
+          <Field label="From odometer" placeholder="e.g. 125000" type="number" value={fromOdo} onChange={(e) => setFromOdo(e.target.value)} hint="Required for the first checkpoint on this truck" />
         )}
         <Field label="Checkpoint date" type="date" value={checkpointDate} onChange={(e) => setCheckpointDate(e.target.value)} />
-        <TextArea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
+        <TextArea label="Notes" placeholder="Add a note (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
         {error && <p className="text-sm text-error-600">{error}</p>}
         <div className="flex justify-end gap-3">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
@@ -519,8 +519,8 @@ function AttributeBalanceModal({ open, trip, assignments, onClose, onDone }: {
             <option key={a.id} value={a.id}>{a.truck_unit_display || a.vehicle_name} · {a.driver_name}</option>
           ))}
         </Select>
-        <Field label="Liters (optional)" type="number" step="0.01" value={liters} onChange={(e) => setLiters(e.target.value)} hint="Leave blank to attribute the truck’s current balance" />
-        <TextArea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
+        <Field label="Liters (optional)" placeholder="0.00" type="number" step="0.01" value={liters} onChange={(e) => setLiters(e.target.value)} hint="Leave blank to attribute the truck’s current balance" />
+        <TextArea label="Notes" placeholder="Add a note (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
         {error && <p className="text-sm text-error-600">{error}</p>}
         <div className="flex justify-end gap-3">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>

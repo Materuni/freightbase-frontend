@@ -12,7 +12,8 @@ const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "localhost";
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_DOMAIN || BASE;
 const API_PORT = process.env.NEXT_PUBLIC_API_PORT || "";
 const APP_PORT = process.env.NEXT_PUBLIC_APP_PORT || "";
-const SCHEME = API_PORT || APP_PORT ? "http" : "https";
+const API_SCHEME = process.env.NEXT_PUBLIC_API_SCHEME || (API_PORT ? "http" : "https");
+const APP_SCHEME = process.env.NEXT_PUBLIC_APP_SCHEME || (APP_PORT ? "http" : "https");
 const APP_SUFFIX = APP_PORT ? `:${APP_PORT}` : "";
 const API_SUFFIX = API_PORT ? `:${API_PORT}` : "";
 
@@ -31,41 +32,56 @@ export function subdomain(): string | null {
 /** API base for the current host — the matching subdomain on the API domain. */
 export function apiBase(): string {
   const sub = subdomain();
-  return `${SCHEME}://${sub ? `${sub}.` : ""}${API_BASE}${API_SUFFIX}`;
+  return `${API_SCHEME}://${sub ? `${sub}.` : ""}${API_BASE}${API_SUFFIX}`;
 }
 
 /** Full URL of a tenant's workspace app, given just its subdomain label. */
 export function workspaceUrl(sub: string): string {
-  return `${SCHEME}://${sub}.${BASE}${APP_SUFFIX}`;
+  return `${APP_SCHEME}://${sub}.${BASE}${APP_SUFFIX}`;
 }
 
-/** Cross-origin handoff URL — minted after apex login or a subdomain rename. */
-export function workspaceHandoffUrl(
-  sub: string,
-  code: string,
-  next = "/dashboard",
-  extra?: { setup?: boolean },
-): string {
-  const params = new URLSearchParams({ code, next });
-  if (extra?.setup) params.set("setup", "1");
-  return `${workspaceUrl(sub)}/handoff?${params.toString()}`;
+/** Extract a safe tenant label from either a plain subdomain or a full app/API
+ * host returned by the backend. Reserved infrastructure hosts must never be
+ * treated as workspaces (for example, `api.shehena.co.tz`). */
+export function workspaceSubdomainFromDomain(value?: string | null): string | null {
+  if (!value) return null;
+  const raw = value.trim().toLowerCase();
+  if (!raw) return null;
+
+  let hostname = raw;
+  try {
+    hostname = new URL(raw.includes("://") ? raw : `https://${raw}`).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+
+  const reservedHosts = new Set([BASE, `www.${BASE}`, API_BASE, `www.${API_BASE}`]);
+  if (reservedHosts.has(hostname)) return null;
+
+  let candidate = hostname;
+  if (hostname.endsWith(`.${API_BASE}`)) {
+    candidate = hostname.slice(0, -(API_BASE.length + 1)).split(".")[0];
+  } else if (hostname.endsWith(`.${BASE}`)) {
+    candidate = hostname.slice(0, -(BASE.length + 1)).split(".")[0];
+  }
+
+  if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(candidate)) return null;
+  if (["api", "www"].includes(candidate)) return null;
+  return candidate;
 }
 
 /** Full URL of a tenant's workspace app, given the domain the backend stores.
  * The backend's Domain rows are API hosts (e.g. "acme.api.shehena.co.tz",
  * or "acme.localhost" in dev) — only the first label carries the tenant. */
 export function workspaceUrlFromDomain(domain: string): string {
-  return workspaceUrl(domain.split(".")[0]);
-}
-
-/** API base for the apex (public schema) — registration, resolve, workspace-host. */
-export function apexApiBase(): string {
-  return `${SCHEME}://${API_BASE}${API_SUFFIX}`;
+  const sub = workspaceSubdomainFromDomain(domain);
+  if (!sub) throw new Error("Invalid workspace domain");
+  return workspaceUrl(sub);
 }
 
 /** The apex marketing/sign-up site, linkable from any tenant subdomain. */
 export function apexUrl(): string {
-  return `${SCHEME}://${BASE}${APP_SUFFIX}`;
+  return `${APP_SCHEME}://${BASE}${APP_SUFFIX}`;
 }
 
 export const BASE_DOMAIN = BASE;

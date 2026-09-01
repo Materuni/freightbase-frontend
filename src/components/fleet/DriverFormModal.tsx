@@ -12,7 +12,7 @@ interface DriverRecord {
   license_number: string;
   license_issued_date: string | null;
   license_expiry_date: string | null;
-  license_status: {
+  license_status: string | {
     has_license: boolean;
     status: string;
     message: string;
@@ -85,7 +85,8 @@ export function DriverFormModal({ open, driver, onClose, onSaved }: DriverFormMo
     }
   }
 
-  const licenseBadge = driver?.license_status?.status;
+  const licenseBadge = typeof driver?.license_status === "string" ? driver.license_status : driver?.license_status?.status;
+  const licenseMessage = typeof driver?.license_status === "object" ? driver.license_status.message : null;
 
   return (
     <Modal
@@ -99,17 +100,17 @@ export function DriverFormModal({ open, driver, onClose, onSaved }: DriverFormMo
         <div>
           <h3 className="text-sm font-semibold text-ink-900">Identity</h3>
           <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Field label="Full name *" value={fullName} onChange={(e) => setFullName(e.target.value)} />
-            <Field label="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
-            <Field label="License number" value={licenseNumber} onChange={(e) => setLicenseNumber(e.target.value)} />
+            <Field label="Full name *" placeholder="e.g. Amina Juma" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+            <Field label="Phone" placeholder="+255 712 345 678" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <Field label="License number" placeholder="e.g. 4021456789" value={licenseNumber} onChange={(e) => setLicenseNumber(e.target.value)} />
             <Field label="License issued" type="date" value={licenseIssued} onChange={(e) => setLicenseIssued(e.target.value)} />
             <div>
               <Field label="License expiry" type="date" value={licenseExpiry} onChange={(e) => setLicenseExpiry(e.target.value)} />
               {isEdit && licenseBadge && (
                 <div className="mt-2">
                   <Badge value={licenseBadge} />
-                  {driver?.license_status?.message && (
-                    <p className="mt-1 text-xs text-ink-500">{driver.license_status.message}</p>
+                  {licenseMessage && (
+                    <p className="mt-1 text-xs text-ink-500">{licenseMessage}</p>
                   )}
                 </div>
               )}

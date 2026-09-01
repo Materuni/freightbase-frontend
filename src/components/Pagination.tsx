@@ -1,6 +1,7 @@
 "use client";
 
 import { PAGE_SIZE_OPTIONS } from "@/lib/useList";
+import { Select } from "@/components/primitives";
 
 function scrollListPageToTop() {
   if (typeof window === "undefined") return;
@@ -60,22 +61,22 @@ export function Pagination({
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2 sm:justify-end">
         {onPageSizeChange && (
           <div className="flex shrink-0 items-center gap-2">
-            <label htmlFor="pagination-page-size" className="sr-only">Rows per page</label>
             <span className="whitespace-nowrap text-sm text-ink-500">Show:</span>
-            <select
+            <Select
               id="pagination-page-size"
+              aria-label="Rows per page"
               value={pageSize}
               onChange={(e) => {
                 onPageSizeChange(Number(e.target.value));
                 onPageChange(1);
                 scrollListPageToTop();
               }}
-              className="h-11 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm text-ink-700 shadow-sm outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10"
+              className="w-24"
             >
               {pageSizeOptions.map((n) => (
                 <option key={n} value={n}>{n}</option>
               ))}
-            </select>
+            </Select>
             <span className="whitespace-nowrap text-sm text-ink-500">per page</span>
           </div>
         )}

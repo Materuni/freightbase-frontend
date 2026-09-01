@@ -387,7 +387,7 @@ export function TripFinanceTab({
           <p className="text-sm leading-relaxed text-ink-600">
             {cancelCharge?.description || "This charge"} will be marked cancelled and will no longer bill on this trip.
           </p>
-          <TextArea label="Cancellation reason *" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={3} required />
+          <TextArea label="Cancellation reason *" placeholder="Why is this payment being cancelled?" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={3} required />
           <ModalQuestion tone="danger">Cancel this charge? It will no longer appear as billable.</ModalQuestion>
           <ModalActions>
             <Button type="button" variant="ghost" onClick={() => setCancelCharge(null)}>Back</Button>
@@ -485,8 +485,8 @@ function PaymentModal({ open, trip, payment, onClose, onDone }: {
         </div>
         <Field label="Payment date *" type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} />
         <Field label="Payment method" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} placeholder="Cash, bank transfer…" />
-        <Field label="Reference number" value={referenceNumber} onChange={(e) => setReferenceNumber(e.target.value)} />
-        <TextArea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
+        <Field label="Reference number" placeholder="e.g. TXN-4821" value={referenceNumber} onChange={(e) => setReferenceNumber(e.target.value)} />
+        <TextArea label="Notes" placeholder="Add a note for this payment (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
         {error && <p className="text-sm text-error-600">{error}</p>}
         <div className="flex justify-end gap-3">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
@@ -559,7 +559,7 @@ function ChargeModal({ open, trip, assignments, onClose, onDone }: {
         <Select label="Charge type *" value={chargeType} onChange={(e) => setChargeType(e.target.value)}>
           {CHARGE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
         </Select>
-        <Field label="Description *" value={description} onChange={(e) => setDescription(e.target.value)} />
+        <Field label="Description *" placeholder="What is this charge for?" value={description} onChange={(e) => setDescription(e.target.value)} />
         <div className="grid grid-cols-2 gap-4">
           <Field label="Amount *" value={displayAmount} onChange={(e) => setDisplayAmount(formatAmountForDisplay(parseAmountFromDisplay(e.target.value), currency))} placeholder={getAmountPlaceholder(currency)} />
           <Select label="Currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
@@ -581,7 +581,7 @@ function ChargeModal({ open, trip, assignments, onClose, onDone }: {
             <option key={a.id} value={a.id}>{a.vehicle_name} · {a.driver_name}</option>
           ))}
         </Select>
-        <TextArea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
+        <TextArea label="Notes" placeholder="Add a note for this charge (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
         {error && <p className="text-sm text-error-600">{error}</p>}
         <div className="flex justify-end gap-3">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>

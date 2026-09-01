@@ -1,5 +1,10 @@
 node_modules
 .next
+.next-dev
 .env*.local
 next-env.d.ts
 tsconfig.tsbuildinfo
+docs/shehena-api-frontend-implementation-2026-08-31.md
+docs/shehena-api-gap-audit-2026-08-31.md
+docs/shehena-api-gap-audit-2026-08-31.pdf
+docs/shehena-homepage-upgrade-prompt.md

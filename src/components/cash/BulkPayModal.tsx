@@ -142,7 +142,7 @@ export function BulkPayModal({
           <Select label="Payment method" value={method} onChange={(e) => setMethod(e.target.value)}>
             {PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
           </Select>
-          <Field label="Shared charges (optional)" type="text" inputMode="decimal" value={charges}
+          <Field label="Shared charges (optional)" placeholder="0.00" type="text" inputMode="decimal" value={charges}
             onChange={(e) => setCharges(maskAmountInput(e.target.value, currency))} hint="One fee for the whole batch, e.g. a single bank transfer fee." />
         </div>
 
@@ -156,7 +156,7 @@ export function BulkPayModal({
           </p>
         )}
 
-        <TextArea label="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
+        <TextArea label="Notes (optional)" placeholder="Add a note for this batch (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
 
         {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>}
 

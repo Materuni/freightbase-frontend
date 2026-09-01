@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { Button, Card, Badge, Field, Select, TableSkeletonRows } from "@/components/primitives";
+import { Badge, Button, Card, Checkbox, Field, Select, TableSkeletonRows } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { DetailTabs } from "@/components/DetailTabs";
 import { IconBuilding } from "@/components/icons";
@@ -54,7 +54,7 @@ function DepartmentsTab() {
       <div className="mb-4 flex justify-end">
         <Button onClick={() => { setEdit(null); setOpen(true); }}>+ New department</Button>
       </div>
-      {err && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{err}</p>}
+      {err && <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{err}</p>}
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -132,13 +132,13 @@ function DepartmentModal({ open, initial, onClose, onSaved }: {
     <Modal open={open} onClose={onClose} title={initial ? "Edit department" : "New department"}
       subtitle={initial ? "Rename or recategorise this department." : "Departments group staff for routing, approvals, and seats."}>
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required autoFocus />
-        <Field label="Code" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} required hint="Short unique code, e.g. FIN or OPS." />
+        <Field label="Name" placeholder="e.g. Finance" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required autoFocus />
+        <Field label="Code" placeholder="e.g. FIN" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} required hint="Short unique code, e.g. FIN or OPS." />
         <Select label="Category" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
           {DEPARTMENT_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
         </Select>
-        <Field label="Description" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
-        {err && <p className="text-sm text-red-600">{err}</p>}
+        <Field label="Description" placeholder="What does this department handle?" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+        {err && <p className="text-sm text-error-600">{err}</p>}
         <div className="flex justify-end gap-3 pt-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
           <Button type="submit" loading={busy} loadingLabel="Saving…">Save</Button>
@@ -174,7 +174,7 @@ function JobCategoriesTab() {
       {departments.length === 0 && (
         <p className="mb-4 text-sm text-ink-500">Create a department first, then add job categories under it.</p>
       )}
-      {err && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{err}</p>}
+      {err && <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{err}</p>}
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -253,26 +253,19 @@ function JobCategoryModal({ open, initial, departments, onClose, onSaved }: {
     <Modal open={open} onClose={onClose} title={initial ? "Edit job category" : "New job category"}
       subtitle={initial ? "Update this seat’s name or department." : "A job title under a department — Cashier, Accountant, Secretary, and so on."}>
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required autoFocus />
+        <Field label="Name" placeholder="e.g. Accountant" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required autoFocus />
         <Select label="Department" value={f.department} onChange={(e) => setF({ ...f, department: e.target.value })} required>
           {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </Select>
-        <Field label="Description" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
-        <label className="flex items-start gap-2 text-sm text-ink-800">
-          <input
-            type="checkbox"
-            className="mt-0.5 h-4 w-4 rounded border-ink-300 text-brand-600"
-            checked={f.can_process_payments}
-            onChange={(e) => setF({ ...f, can_process_payments: e.target.checked })}
-          />
-          <span>
-            Can process cash payments
-            <span className="mt-0.5 block text-xs font-normal text-ink-500">
-              People with this job title may pay (and cancel) cash requests. Head of department still pays only via the Head of Finance setting.
-            </span>
-          </span>
-        </label>
-        {err && <p className="text-sm text-red-600">{err}</p>}
+        <Field label="Description" placeholder="What does this job cover?" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+        <Checkbox
+          className="flex"
+          label="Can process cash payments"
+          hint="People with this job title may pay (and cancel) cash requests. Head of department still pays only via the Head of Finance setting."
+          checked={f.can_process_payments}
+          onChange={(e) => setF({ ...f, can_process_payments: e.target.checked })}
+        />
+        {err && <p className="text-sm text-error-600">{err}</p>}
         <div className="flex justify-end gap-3 pt-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
           <Button type="submit" loading={busy} loadingLabel="Saving…">Save</Button>

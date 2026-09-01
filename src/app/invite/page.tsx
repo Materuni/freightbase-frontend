@@ -20,7 +20,7 @@ function passwordScore(pw: string) {
 export default function InvitePage() {
   return (
     <Suspense fallback={
-      <AuthSplitShell eyebrow="Invite" title="Loading invite…" subtitle="Checking this invite link.">
+      <AuthSplitShell title="Loading invite…" subtitle="Checking this invite link.">
         <div className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
       </AuthSplitShell>
     }>
@@ -76,7 +76,7 @@ function InviteAcceptForm() {
 
   if (loadErr) {
     return (
-      <AuthSplitShell eyebrow="Invite" title="Invite unavailable" subtitle={loadErr}
+      <AuthSplitShell title="Invite unavailable" subtitle={loadErr}
         footer={<p className="text-sm text-ink-500">Need an account? <Link href="/login" className="font-semibold text-brand-600">Sign in</Link></p>}>
         <Link href="/login" className="inline-flex items-center rounded-xl brand-gradient px-5 py-2.5 text-sm font-semibold text-white">Back to sign in</Link>
       </AuthSplitShell>
@@ -85,7 +85,7 @@ function InviteAcceptForm() {
 
   if (opening) {
     return (
-      <AuthSplitShell eyebrow="One moment" title="Opening your workspace…" subtitle="Signing you in.">
+      <AuthSplitShell title="Opening your workspace…" subtitle="Signing you in.">
         <div className="flex items-center gap-3 text-sm text-ink-500">
           <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
           Please wait…
@@ -96,7 +96,7 @@ function InviteAcceptForm() {
 
   if (!preview) {
     return (
-      <AuthSplitShell eyebrow="Invite" title="Loading invite…" subtitle="Checking this invite link.">
+      <AuthSplitShell title="Loading invite…" subtitle="Checking this invite link.">
         <div className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
       </AuthSplitShell>
     );
@@ -106,7 +106,6 @@ function InviteAcceptForm() {
 
   return (
     <AuthSplitShell
-      eyebrow="You're invited"
       title={`Join ${preview.tenant_name}`}
       subtitle={`${preview.email} · ${preview.role} access. Create your name and password to get in.`}
       footer={<p className="text-sm text-ink-500">Already on {PLATFORM_NAME}? <Link href="/login" className="font-semibold text-brand-600">Sign in</Link></p>}
@@ -115,23 +114,23 @@ function InviteAcceptForm() {
         {preview.needs_account && (
           <>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="First name" name="given-name" autoComplete="given-name" value={f.first_name}
+              <Field label="First name" placeholder="e.g. Amina" name="given-name" autoComplete="given-name" value={f.first_name}
                 onChange={(e) => setF({ ...f, first_name: e.target.value })} required autoFocus />
-              <Field label="Last name" name="family-name" autoComplete="family-name" value={f.last_name}
+              <Field label="Last name" placeholder="e.g. Juma" name="family-name" autoComplete="family-name" value={f.last_name}
                 onChange={(e) => setF({ ...f, last_name: e.target.value })} required />
             </div>
-            <Field label="Password" type="password" name="new-password" autoComplete="new-password" value={f.password}
+            <Field label="Password" placeholder="At least 8 characters" type="password" name="new-password" autoComplete="new-password" value={f.password}
               onChange={(e) => setF({ ...f, password: e.target.value })} minLength={8} required />
             <div className="flex gap-1" aria-hidden>
               {[0, 1, 2, 3].map((i) => (
                 <span key={i} className={`h-1 flex-1 rounded-full ${i < score ? "bg-brand-500" : "bg-ink-200"}`} />
               ))}
             </div>
-            <Field label="Confirm password" type="password" name="confirm-password" autoComplete="new-password" value={confirm}
+            <Field label="Confirm password" placeholder="Re-enter your password" type="password" name="confirm-password" autoComplete="new-password" value={confirm}
               onChange={(e) => setConfirm(e.target.value)} minLength={8} required />
           </>
         )}
-        {err && <p className="text-sm text-red-600">{err}</p>}
+        {err && <p className="text-sm text-error-600">{err}</p>}
         <Button type="submit" loading={busy} loadingLabel="Joining…" className="w-full">
           {preview.needs_account ? "Create account and join" : "Join workspace"}
         </Button>

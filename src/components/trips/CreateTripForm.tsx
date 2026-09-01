@@ -22,11 +22,13 @@ import {
   type CurrencyCode,
   type FxFieldConfig,
 } from "@/lib/fxRates";
-import { Button, Field, TextArea, Select, Card } from "@/components/primitives";
+import { Button, Card, Field, Radio, Select, TextArea } from "@/components/primitives";
 import { SearchableSelect, type SearchableOption } from "@/components/SearchableSelect";
 import { fetchAllListItems } from "@/lib/fetchAllListItems";
 import { DestinationSelect } from "@/components/DestinationSelect";
 import { IconTruck, IconUsers } from "@/components/icons";
+import { WorkflowStepper } from "@/components/WorkflowStepper";
+import { FormSection, StickyActionBar } from "@/components/application";
 import type { DraftAssignment } from "./types";
 import { formatClientName } from "@/lib/textFormatting";
 import { cargoTypeLabel, containerTypeLabel, directionLabel, formatDate, quotationModeLabel, truckUnitLabel } from "./formatters";
@@ -46,10 +48,12 @@ const CONTAINER_TYPES = [
 ];
 
 const STEPS = [
-  { key: 1, label: "Trip information" },
-  { key: 2, label: "Truck assignment" },
-  { key: 3, label: "Review & submit" },
+  { key: 1, label: "Trip information", description: "Route and schedule" },
+  { key: 2, label: "Truck assignment", description: "Fleet, cargo and rates" },
+  { key: 3, label: "Review & submit", description: "Confirm everything" },
 ] as const;
+
+const TRIP_DRAFT_KEY = "shehena:create-trip-draft:v1";
 
 function newAssignmentId() {
   return `truck_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -162,6 +166,9 @@ export function CreateTripForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [draftSavedAt, setDraftSavedAt] = useState<Date | null>(null);
+  const [partialTrip, setPartialTrip] = useState<{ id: string; assigned: number; total: number } | null>(null);
+  const draftReady = useRef(false);
 
   const editingTruck = editingTruckId ? assignments.find((a) => a.tempId === editingTruckId) : null;
   const editingTruckIndex = editingTruckId ? assignments.findIndex((a) => a.tempId === editingTruckId) : -1;
@@ -188,6 +195,57 @@ export function CreateTripForm() {
   useEffect(() => {
     scrollToFormTop();
   }, [step]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(TRIP_DRAFT_KEY);
+      if (raw) {
+        const draft = JSON.parse(raw);
+        setStep(Math.max(1, Math.min(3, Number(draft.step) || 1)));
+        setClient(draft.client || "");
+        setClientLabel(draft.clientLabel || "");
+        setOrigin(draft.origin || "");
+        setDestination(draft.destination || "");
+        setDirection(draft.direction === "return" ? "return" : "go");
+        setDepartureDate(draft.departureDate || "");
+        setExpectedReturnDate(draft.expectedReturnDate || "");
+        setDescription(draft.description || "");
+        setSpecialInstructions(draft.specialInstructions || "");
+        setCurrency(draft.currency || "TZS");
+        setQuotationMode(draft.quotationMode === "manual" ? "manual" : "auto");
+        setTotalQuotation(draft.totalQuotation || "");
+        setDisplayTotalQuotation(draft.displayTotalQuotation || "");
+        setAdvancePercentage(draft.advancePercentage || "");
+        if (draft.fxRates) setFxRates(draft.fxRates);
+        if (Array.isArray(draft.assignments)) setAssignments(draft.assignments);
+        if (draft.savedAt) setDraftSavedAt(new Date(draft.savedAt));
+      }
+    } catch {
+      localStorage.removeItem(TRIP_DRAFT_KEY);
+    } finally {
+      draftReady.current = true;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!draftReady.current || partialTrip) return;
+    const timer = window.setTimeout(() => {
+      const savedAt = new Date();
+      localStorage.setItem(TRIP_DRAFT_KEY, JSON.stringify({
+        step, client, clientLabel, origin, destination, direction, departureDate,
+        expectedReturnDate, description, specialInstructions, currency,
+        quotationMode, totalQuotation, displayTotalQuotation, advancePercentage,
+        fxRates, assignments, savedAt: savedAt.toISOString(),
+      }));
+      setDraftSavedAt(savedAt);
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [
+    step, client, clientLabel, origin, destination, direction, departureDate,
+    expectedReturnDate, description, specialInstructions, currency,
+    quotationMode, totalQuotation, displayTotalQuotation, advancePercentage,
+    fxRates, assignments, partialTrip,
+  ]);
 
   useEffect(() => {
     setClientsLoading(true);
@@ -500,6 +558,7 @@ export function CreateTripForm() {
   }
 
   async function submit() {
+    if (partialTrip) return;
     if (!validateStep1() || !validateStep2()) {
       const nextStep = validateStep1() ? 2 : 1;
       setStep(nextStep);
@@ -508,6 +567,8 @@ export function CreateTripForm() {
     }
     setSaving(true);
     setBanner(null);
+    let createdTripId: string | null = null;
+    let assignedCount = 0;
     try {
       const rows = assignments.filter((a) => a.vehicle && a.driver);
       const totalFromTrucks = rows.reduce((sum, r) => sum + amountNumber(r.displayAmount), 0);
@@ -533,6 +594,7 @@ export function CreateTripForm() {
       payload.fx_rates = buildFxRatesPayload(currency, fxRates, fxFieldConfigs);
 
       const { data: trip } = await api.post("/api/v1/trips/", payload);
+      createdTripId = String(trip.id);
 
       for (const row of rows) {
         const assignmentPayload: Record<string, unknown> = {
@@ -558,10 +620,20 @@ export function CreateTripForm() {
           assignmentPayload.special_instructions = row.special_instructions.trim();
         }
         await api.post("/api/v1/truck-assignments/", assignmentPayload);
+        assignedCount += 1;
       }
 
+      localStorage.removeItem(TRIP_DRAFT_KEY);
       router.push(`/trips/${trip.id}`);
     } catch (err: any) {
+      if (createdTripId) {
+        localStorage.removeItem(TRIP_DRAFT_KEY);
+        setPartialTrip({ id: createdTripId, assigned: assignedCount, total: assignments.length });
+        setBanner(`The trip was created, but only ${assignedCount} of ${assignments.length} truck assignments were saved. Open the trip to finish the remaining assignments.`);
+        setStep(3);
+        scrollToFormTop();
+        return;
+      }
       const d = err.response?.data;
       if (d && typeof d === "object") {
         const fieldErrors: Record<string, string> = {};
@@ -596,21 +668,35 @@ export function CreateTripForm() {
   return (
     <div ref={formTopRef}>
     <Card className="w-full overflow-hidden">
-      <div className="border-b border-ink-100 px-6 py-4">
-        <div className="flex flex-wrap items-center gap-2">
-          {STEPS.map((s, i) => (
-            <div key={s.key} className="flex items-center gap-2">
-              <span className={`grid h-7 w-7 place-items-center rounded-full text-xs font-bold ${
-                step === s.key ? "bg-brand-600 text-white" : step > s.key ? "bg-brand-100 text-brand-700" : "bg-ink-100 text-ink-500"
-              }`}>{s.key}</span>
-              <span className={`text-sm font-medium ${step === s.key ? "text-ink-900" : "text-ink-500"}`}>{s.label}</span>
-              {i < STEPS.length - 1 && <span className="mx-1 text-ink-300">→</span>}
-            </div>
-          ))}
-        </div>
+      <div className="border-b border-ink-100 bg-ink-50/50 px-4 py-4 sm:px-6">
+        <WorkflowStepper
+          steps={[...STEPS]}
+          current={step - 1}
+          onStepClick={(index) => { setBanner(null); setStep(index + 1); }}
+        />
       </div>
 
       <div className="space-y-6 p-6">
+        <div className="flex min-h-5 items-center justify-between gap-3 text-xs text-ink-400">
+          <span>Step {step} of {STEPS.length}</span>
+          {draftSavedAt && !partialTrip && <span>Draft saved {draftSavedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}
+        </div>
+
+        {(banner || Object.keys(errors).length > 0) && (
+          <div role="alert" className="rounded-xl border border-error-100 bg-error-50 px-4 py-3 text-sm text-error-700">
+            <p className="font-semibold">{banner || "Please fix the highlighted fields."}</p>
+            {Object.keys(errors).length > 0 && (
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
+                {[...new Set(Object.values(errors))].slice(0, 6).map((message) => <li key={message}>{message}</li>)}
+              </ul>
+            )}
+            {partialTrip && (
+              <Link href={`/trips/${partialTrip.id}`} className="mt-3 inline-flex font-semibold text-brand-700 underline underline-offset-2">
+                Open created trip
+              </Link>
+            )}
+          </div>
+        )}
         {step === 1 && (
           <>
             <div>
@@ -618,18 +704,19 @@ export function CreateTripForm() {
               <p className="text-sm text-ink-500">Enter the basic information about the trip. The trip reference is assigned automatically when you submit.</p>
             </div>
 
-            <SearchableSelect
-              label="Client *"
-              placeholder={clientsLoading ? "Loading clients…" : "Select a client…"}
-              value={client}
-              onChange={(v, opt) => { setClient(v); setClientLabel(opt?.label ?? ""); }}
-              options={clientOptions}
-              loadingOptions={clientsLoading}
-              formatLabel={formatClientName}
-              error={errors.client}
-            />
+            <FormSection title="Route details" description="Choose the client, route and direction of travel.">
+              <SearchableSelect
+                label="Client *"
+                placeholder={clientsLoading ? "Loading clients…" : "Select a client…"}
+                value={client}
+                onChange={(v, opt) => { setClient(v); setClientLabel(opt?.label ?? ""); }}
+                options={clientOptions}
+                loadingOptions={clientsLoading}
+                formatLabel={formatClientName}
+                error={errors.client}
+              />
 
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <DestinationSelect
                 label="Point of loading / origin"
                 value={origin}
@@ -646,34 +733,28 @@ export function CreateTripForm() {
                 error={errors.destination}
                 hint="Same catalog as origin — keeps route stats consistent."
               />
-            </div>
-
-            <div>
-              <span className="mb-2 block text-sm font-medium text-ink-700">Trip direction</span>
-              <div className="flex flex-wrap gap-6">
-                <label className="inline-flex cursor-pointer items-center gap-2">
-                  <input type="radio" name="direction" checked={direction === "go"} onChange={() => setDirection("go")}
-                    className="h-4 w-4 border-ink-300 text-brand-600 focus:ring-brand-500/30" />
-                  <span className="text-sm font-medium text-ink-800">Go</span>
-                </label>
-                <label className="inline-flex cursor-pointer items-center gap-2">
-                  <input type="radio" name="direction" checked={direction === "return"} onChange={() => setDirection("return")}
-                    className="h-4 w-4 border-ink-300 text-brand-600 focus:ring-brand-500/30" />
-                  <span className="text-sm font-medium text-ink-800">Return</span>
-                </label>
               </div>
-              <p className="mt-1 text-xs text-ink-400">Outbound (Go) or return leg (Return) for organization.</p>
-            </div>
 
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <Field label="Departure date *" type="date" value={departureDate} onChange={(e) => setDepartureDate(e.target.value)} error={errors.departure_date} />
-              <Field label="Expected return date" type="date" value={expectedReturnDate} onChange={(e) => setExpectedReturnDate(e.target.value)} />
-            </div>
+              <div>
+                <span className="mb-2 block text-sm font-medium text-ink-700">Trip direction</span>
+                <div className="flex flex-wrap gap-6">
+                  <Radio name="direction" label="Go" checked={direction === "go"} onChange={() => setDirection("go")} />
+                  <Radio name="direction" label="Return" checked={direction === "return"} onChange={() => setDirection("return")} />
+                </div>
+                <p className="mt-1 text-xs text-ink-400">Outbound (Go) or return leg (Return) for organization.</p>
+              </div>
+            </FormSection>
 
-            <TextArea label="Trip description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
-              placeholder="Enter a general description of the trip (optional)" />
-            <TextArea label="Special instructions" value={specialInstructions} onChange={(e) => setSpecialInstructions(e.target.value)} rows={3}
-              placeholder="Enter any special instructions for all trucks on this trip (optional)" />
+            <FormSection title="Schedule and instructions" description="Set the dates and add information shared by every assigned truck.">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <Field label="Departure date *" type="date" value={departureDate} onChange={(e) => setDepartureDate(e.target.value)} error={errors.departure_date} />
+                <Field label="Expected return date" type="date" value={expectedReturnDate} onChange={(e) => setExpectedReturnDate(e.target.value)} />
+              </div>
+              <TextArea label="Trip description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
+                placeholder="Enter a general description of the trip (optional)" />
+              <TextArea label="Special instructions" value={specialInstructions} onChange={(e) => setSpecialInstructions(e.target.value)} rows={3}
+                placeholder="Enter any special instructions for all trucks on this trip (optional)" />
+            </FormSection>
           </>
         )}
 
@@ -731,18 +812,10 @@ export function CreateTripForm() {
                 <div>
                   <span className="mb-2 block text-sm font-medium text-ink-700">Quotation mode *</span>
                   <div className="flex flex-wrap gap-6">
-                    <label className="inline-flex cursor-pointer items-center gap-2">
-                      <input type="radio" name="quotationMode" checked={quotationMode === "auto"}
-                        onChange={() => handleQuotationModeChange("auto")}
-                        className="h-4 w-4 border-ink-300 text-brand-600 focus:ring-brand-500/30" />
-                      <span className="text-sm font-medium text-ink-800">Auto</span>
-                    </label>
-                    <label className="inline-flex cursor-pointer items-center gap-2">
-                      <input type="radio" name="quotationMode" checked={quotationMode === "manual"}
-                        onChange={() => handleQuotationModeChange("manual")}
-                        className="h-4 w-4 border-ink-300 text-brand-600 focus:ring-brand-500/30" />
-                      <span className="text-sm font-medium text-ink-800">Manual</span>
-                    </label>
+                    <Radio name="quotationMode" label="Auto" checked={quotationMode === "auto"}
+                      onChange={() => handleQuotationModeChange("auto")} />
+                    <Radio name="quotationMode" label="Manual" checked={quotationMode === "manual"}
+                      onChange={() => handleQuotationModeChange("manual")} />
                   </div>
                   <p className="mt-1 text-xs text-ink-400">
                     {quotationMode === "manual"
@@ -1201,24 +1274,21 @@ export function CreateTripForm() {
           </>
         )}
 
-        {banner && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{banner}</p>}
-
-        <div className="flex justify-between gap-3 border-t border-ink-100 pt-6">
-          <div>
-            {step > 1 ? (
+        <StickyActionBar leading={
+            step > 1 ? (
               <Button type="button" variant="ghost" onClick={() => setStep((s) => s - 1)}>Back</Button>
             ) : (
               <Link href="/trips"><Button type="button" variant="ghost">Cancel</Button></Link>
-            )}
-          </div>
-          <div className="flex gap-3">
+            )
+          }>
             {step < 3 ? (
               <Button type="button" onClick={nextStep}>Continue</Button>
+            ) : partialTrip ? (
+              <Link href={`/trips/${partialTrip.id}`}><Button type="button">Open trip</Button></Link>
             ) : (
               <Button type="button" loading={saving} onClick={submit}>Create trip</Button>
             )}
-          </div>
-        </div>
+        </StickyActionBar>
       </div>
     </Card>
     </div>

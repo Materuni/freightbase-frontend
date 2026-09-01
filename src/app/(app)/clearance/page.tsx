@@ -4,7 +4,7 @@ import Link from "next/link";
 import { DEFAULT_PAGE_SIZE, useList, usePagedList } from "@/lib/useList";
 import { stripFilterParams, usePersistedFilters } from "@/lib/persistFilters";
 import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
-import { Button, Card, Badge } from "@/components/primitives";
+import { Button, Card, Badge, Select } from "@/components/primitives";
 import { IconFile } from "@/components/icons";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { downloadPostFile } from "@/lib/download";
@@ -159,13 +159,13 @@ export default function ClearanceFilesPage() {
             placeholder="Search container…" className={filterFieldClass} />
         </FilterField>
         <FilterField label="File type">
-          <select value={filters.file_type ?? ""} onChange={(e) => setFilter("file_type", e.target.value)} className={filterFieldClass}>
+          <Select value={filters.file_type ?? ""} onChange={(e) => setFilter("file_type", e.target.value)}>
             <option value="">All</option>
             {fileTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
+          </Select>
         </FilterField>
         <FilterField label="Status">
-          <select value={filters.file_status ?? ""} onChange={(e) => setFilter("file_status", e.target.value)} className={filterFieldClass}>
+          <Select value={filters.file_status ?? ""} onChange={(e) => setFilter("file_status", e.target.value)}>
             <option value="">All</option>
             <option value="Opened">Opened</option>
             <option value="Not Assigned">Not Assigned</option>
@@ -176,7 +176,7 @@ export default function ClearanceFilesPage() {
             <option value="Pending_under_finance">Pending under finance</option>
             <option value="Pending_under_md">Pending under MD</option>
             <option value="Closed">Closed</option>
-          </select>
+          </Select>
         </FilterField>
         <SearchableSelect
           label="Latest clearance status"

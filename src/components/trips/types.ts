@@ -232,11 +232,7 @@ export interface TripFinancialSummary {
   };
   estimated_profit: string;
   margin_percent: number;
-  actual_spend: string;
-  variance: string;
-  expenses_by_currency?: Record<string, { requested: string; approved: string; paid: string }>;
-  missing_fx_currencies?: string[];
-  multi_currency_note?: string | null;
+  multi_currency_note: string | null;
   per_assignment: {
     assignment_id: string;
     truck_unit: string;

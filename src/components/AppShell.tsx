@@ -5,14 +5,14 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth, useAuthHydrated } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
 import { api } from "@/lib/api";
+import { workspaceUrlFromDomain, apexUrl } from "@/lib/tenant";
 import { toggleTheme } from "@/lib/theme";
 import { PLATFORM_NAME } from "@/lib/brand";
-import { ingestSchemaStatus, useWorkspaceReady, useWorkspaceStatus, useWorkspaceStatusPoll, clearWaitingForSchema, takePendingHandoff } from "@/lib/workspaceStatus";
-import { workspaceHandoffUrl } from "@/lib/tenant";
 import { RouteProgress } from "@/components/RouteProgress";
+import { LogoMark } from "@/components/Logo";
 import {
   IconGrid, IconUsers, IconTruck, IconFile, IconInvoice, IconFuel,
-  IconSearch, IconBell, IconSun, IconMoon, IconChevronDown, IconCard, IconShield, IconCash, IconMail, IconReport, IconBuilding, IconLayers,
+  IconSearch, IconBell, IconSun, IconMoon, IconChevronDown, IconCheck, IconCard, IconShield, IconCash, IconMail, IconReport, IconBuilding, IconLayers,
 } from "@/components/icons";
 
 type Perm = ReturnType<typeof usePermissions.getState>;
@@ -55,31 +55,37 @@ const NAV: NavEntry[] = [
   { label: "Client Management", Icon: IconUsers, subItems: [
     { href: "/clients", label: "All Clients" },
     { href: "/clients/create", label: "Create Client" },
+    { href: "/clients/contracts", label: "Contracts & Contacts" },
   ] },
   { label: "Clearance Management", Icon: IconFile, subItems: [
     { href: "/clearance", label: "All Files" },
     { href: "/clearance/create", label: "Create File" },
+    { href: "/clearance/control", label: "Workflow Control" },
   ] },
   { label: "Cash Management", Icon: IconCash, subItems: [
     { href: "/cash", label: "All Requests" },
     { href: "/cash/create", label: "Create Request" },
     { href: "/cash/deposits", label: "Container Deposits" },
     { href: "/cash/insights", label: "Insights" },
+    { href: "/cash/control", label: "Approvals & Deposits" },
   ] },
   { label: "Bond Management", Icon: IconShield, subItems: [
     { href: "/bond", label: "Bond Files" },
     { href: "/bond?action=create", label: "Create Bond File" },
     { href: "/bond/accounts", label: "Bond Accounts" },
+    { href: "/bond/control", label: "Lifecycle & Billing" },
   ] },
   { label: "Transportation", Icon: IconTruck, subItems: [
     { href: "/trips", label: "All Trips" },
     { href: "/trips/create", label: "Create Trip" },
     { href: "/vehicles", label: "Vehicles" },
     { href: "/drivers", label: "Drivers" },
+    { href: "/vehicles/compliance", label: "Fleet Compliance" },
   ] },
   { label: "Fuel Management", Icon: IconFuel, subItems: [
     { href: "/fuel", label: "Fuel Orders" },
     { href: "/fuel?action=create", label: "Create Order" },
+    { href: "/fuel/ledger", label: "Fuel Control Centre" },
   ] },
   { label: "Letters Management", Icon: IconMail, subItems: [
     { href: "/letters", label: "All Letters" },
@@ -94,15 +100,9 @@ const NAV: NavEntry[] = [
     { href: "/finance/advances", label: "Advances" },
     { href: "/finance/fines", label: "Staff fines" },
     { href: "/finance/payroll-profiles", label: "Payroll profiles" },
+    { href: "/finance/people", label: "Leave & Payment Audit" },
   ] },
   { href: "/reports", label: "Reports", Icon: IconReport },
-];
-const NAV_ACCOUNT: NavEntry[] = [
-  { label: "My Account", Icon: IconUsers, subItems: [
-    { href: "/account", label: "Profile" },
-    { href: "/account/salaries", label: "Salaries" },
-    { href: "/account/loans", label: "Loans" },
-  ] },
 ];
 const NAV_TEAM: NavEntry[] = [
   { label: "User Management", Icon: IconUsers, require: (p) => p.isOwnerOrHOD, subItems: [
@@ -110,7 +110,7 @@ const NAV_TEAM: NavEntry[] = [
     { href: "/team/departments", label: "Departments" },
     { href: "/team/bulk", label: "Bulk updates" },
   ] },
-  { href: "/settings", label: "Cash settings", Icon: IconLayers },
+  { href: "/settings", label: "Workspace settings", Icon: IconLayers },
   { href: "/billing", label: "Billing", Icon: IconCard },
 ];
 
@@ -132,19 +132,19 @@ const ROUTE_KEYWORDS: Record<string, string> = {
   fine: "/finance/fines", fines: "/finance/fines",
   eom: "/finance/projected-eom", "end of month": "/finance/projected-eom",
   "payroll profile": "/finance/payroll-profiles",
+  leave: "/finance/people", settlement: "/finance/people",
   fuel: "/fuel",
+  maintenance: "/vehicles/compliance", insurance: "/vehicles/compliance", compliance: "/vehicles/compliance",
+  contract: "/clients/contracts", personnel: "/clients/contracts",
   team: "/team", staff: "/team", users: "/team",
   department: "/team/departments", departments: "/team/departments",
   "bulk update": "/team/bulk",
   billing: "/billing", plan: "/billing", subscription: "/billing", upgrade: "/billing",
   settings: "/settings", "cash settings": "/settings",
   category: "/settings", categories: "/settings",
-  account: "/account", profile: "/account", "my account": "/account",
-  "my salaries": "/account/salaries", "my loans": "/account/loans",
-  "guarantor loans": "/account/loans?tab=guarantor", "request a loan": "/account/loans/new",
-  "my advances": "/account/salaries?tab=advances",
 };
 
+interface Workspace { tenant_id: string; tenant_name: string; domain: string; role: string; code: string; is_current: boolean; }
 interface Notif { id: string; title: string; body: string; level: string; link: string; read_at: string | null; created_at: string; }
 
 function timeAgo(iso: string) {
@@ -164,14 +164,6 @@ function timeAgo(iso: string) {
  * rendering for a cosmetic distinction. */
 function hrefPath(href: string) {
   return href.split("?")[0];
-}
-
-/** Two-letter mark from the company name (e.g. "Kilimanjaro Traders" → "KT"). */
-function workspaceInitials(name: string | null) {
-  const parts = (name ?? "").trim().split(/\s+/).filter((w) => w && !/^(the|and|&|of)$/i.test(w));
-  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  if (parts[0]) return parts[0].slice(0, 2).toUpperCase();
-  return "W";
 }
 
 /**
@@ -250,42 +242,32 @@ function NavList({ items, perm, path }: { items: NavEntry[]; perm: Perm; path: s
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
-  const { access, email, displayName, tenantName, logout, setSession } = useAuth();
+  const { access, refresh, email, displayName, tenantName, logout, setSession } = useAuth();
   const perm = usePermissions();
+  const [ready, setReady] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null);
+  const [wsLoading, setWsLoading] = useState(false);
   const [notifs, setNotifs] = useState<Notif[] | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
 
   const hydrated = useAuthHydrated();
-  const workspaceReady = useWorkspaceReady();
-  const schemaStatus = useWorkspaceStatus((s) => s.schemaStatus);
-  const ready = hydrated && Boolean(access);
-  useWorkspaceStatusPoll();
 
   useEffect(() => {
     if (!hydrated) return;
-    if (!access) router.replace("/login");
+    if (!access) { router.replace("/login"); return; }
+    setReady(true);
   }, [hydrated, access, router]);
-
-  useEffect(() => {
-    if (schemaStatus !== "ready") return;
-    const pending = takePendingHandoff();
-    if (!pending) return;
-    window.location.href = workspaceHandoffUrl(pending.subdomain, pending.code, pending.next, { setup: true });
-  }, [schemaStatus]);
 
   useEffect(() => {
     if (!access) return;
     api.get("/api/v1/auth/me/")
-      .then((r) => {
-        setSession({ displayName: r.data.display_name ?? r.data.email });
-        ingestSchemaStatus(r.data.schema_status);
-      })
+      .then((r) => setSession({ displayName: r.data.display_name ?? r.data.email }))
       .catch(() => {});
   }, [access, setSession]);
 
@@ -316,6 +298,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     document.title = tenantName ? `${tenantName} · ${PLATFORM_NAME}` : PLATFORM_NAME;
   }, [tenantName]);
 
+  useEffect(() => {
+    if (!userMenuOpen || workspaces !== null) return;
+    setWsLoading(true);
+    api.get("/api/v1/auth/workspaces/")
+      .then((r) => setWorkspaces(r.data.workspaces))
+      .catch(() => setWorkspaces([]))
+      .finally(() => setWsLoading(false));
+  }, [userMenuOpen, workspaces]);
+
   const loadNotifs = () => {
     api.get("/api/v1/notifications/")
       .then((r) => { setNotifs(r.data.results); setUnreadCount(r.data.unread_count); })
@@ -323,11 +314,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    if (!ready || !workspaceReady) return;
+    if (!ready) return;
     loadNotifs();
     const t = setInterval(loadNotifs, 60000);
     return () => clearInterval(t);
-  }, [ready, workspaceReady]);
+  }, [ready]);
 
   useEffect(() => {
     if (!ready) return;
@@ -350,7 +341,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     loadNotifs();
   }
 
-  if (!hydrated || !access) return <div className="grid h-screen place-items-center text-ink-400">Loading…</div>;
+  async function signOut() {
+    try { await api.post("/api/v1/auth/logout/", { refresh }); }
+    finally {
+      logout();
+      usePermissions.getState().clear();
+      window.location.replace(`${apexUrl()}/login`);
+    }
+  }
+
+  if (!hydrated || !ready) return <div className="grid h-screen place-items-center text-ink-400">Loading…</div>;
 
   function quickSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -358,17 +358,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (hit) { router.push(hit[1]); setQuery(""); }
   }
 
+  function switchTo(w: Workspace) {
+    if (w.is_current) { setUserMenuOpen(false); return; }
+    window.location.href = `${workspaceUrlFromDomain(w.domain)}/handoff?code=${encodeURIComponent(w.code)}`;
+  }
+
   return (
-    <div className="flex h-screen bg-ink-50">
+    <div className="app-ui flex h-screen bg-ink-50">
       {sidebarOpen && <div className="fixed inset-0 z-30 bg-ink-950/40 lg:hidden" onClick={() => setSidebarOpen(false)} />}
 
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col border-r border-ink-100 bg-white transition-transform duration-200 lg:static lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : ""}`}>
         <Link href="/dashboard" className="flex items-center gap-2.5 px-5 py-5 hover:bg-ink-50/80">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl brand-gradient text-[13px] font-extrabold text-white">
-            {workspaceInitials(tenantName)}
+          <div className="grid h-9 w-9 shrink-0 place-items-center">
+            <LogoMark className="h-8" />
           </div>
           <div className="min-w-0">
-            <div className="font-display truncate text-sm font-extrabold tracking-tight text-ink-900">
+            <div className="truncate text-sm font-bold tracking-tight text-ink-900">
               {tenantName ?? "Workspace"}
             </div>
             <div className="text-[11px] font-medium text-ink-400">
@@ -385,22 +390,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <div>
-            <div className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-ink-400">Personal</div>
-            <div className="space-y-1">
-              <NavList items={NAV_ACCOUNT} perm={perm} path={path} />
-            </div>
-          </div>
-          <div>
             <div className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-ink-400">Organization</div>
             <div className="space-y-1">
               <NavList items={NAV_TEAM} perm={perm} path={path} />
             </div>
           </div>
         </nav>
+
       </aside>
 
       <div className="flex flex-1 flex-col overflow-hidden">
-        <header className="flex items-center gap-4 border-b border-ink-100 bg-white px-4 py-3.5 sm:px-8">
+        <header className="relative z-[100] flex items-center gap-4 border-b border-ink-100 bg-white px-4 py-3.5 sm:px-8">
           <button onClick={() => setSidebarOpen(true)} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-ink-500 hover:bg-ink-50 lg:hidden" aria-label="Open menu">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="h-5 w-5"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
           </button>
@@ -432,7 +432,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </span>
               </button>
               {notifOpen && (
-                <div className="absolute right-0 z-20 mt-2 w-80 rounded-2xl border border-ink-100 bg-white p-1.5 shadow-xl">
+                <div className="absolute right-0 z-[110] mt-2 w-80 rounded-2xl border border-ink-100 bg-white p-1.5 shadow-lift">
                   <div className="flex items-center justify-between px-3 py-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-ink-400">Notifications</span>
                     {unreadCount > 0 && (
@@ -470,23 +470,66 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div className="grid h-9 w-9 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">
                   {displayName?.[0]?.toUpperCase() ?? email?.[0]?.toUpperCase()}
                 </div>
-                <span className="hidden text-sm font-semibold text-ink-800 sm:block">{displayName ?? email}</span>
+                <span className="hidden min-w-0 text-left sm:block">
+                  <span className="block max-w-44 truncate text-sm font-semibold leading-4 text-ink-800">{displayName ?? "Account"}</span>
+                  {email && <span className="mt-0.5 block max-w-44 truncate text-[11px] leading-4 text-ink-400">{email}</span>}
+                </span>
                 <IconChevronDown className="hidden h-4 w-4 text-ink-400 sm:block" />
               </button>
               {userMenuOpen && (
-                <div className="absolute right-0 z-20 mt-2 w-56 rounded-2xl border border-ink-100 bg-white p-1.5 shadow-xl">
-                  <div className="px-3 py-2">
-                    <div className="truncate text-sm font-semibold text-ink-900">{displayName ?? email}</div>
-                    {email && displayName && displayName !== email && (
-                      <div className="truncate text-xs text-ink-400">{email}</div>
-                    )}
-                    {tenantName && (
-                      <div className="mt-1 truncate text-xs text-ink-500">{tenantName}</div>
-                    )}
-                  </div>
+                <div className="absolute right-0 z-[110] mt-2 w-72 rounded-2xl border border-ink-100 bg-white p-1.5 shadow-lift">
+                  <Link href="/account" onClick={() => setUserMenuOpen(false)}
+                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
+                    My account
+                  </Link>
+                  <Link href="/account/salaries" onClick={() => setUserMenuOpen(false)}
+                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
+                    My salaries
+                  </Link>
+                  <Link href="/account/loans" onClick={() => setUserMenuOpen(false)}
+                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
+                    My loans
+                  </Link>
+                  <Link href="/account/guarantor-loans" onClick={() => setUserMenuOpen(false)}
+                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
+                    Guarantor loans
+                  </Link>
+                  <Link href="/account/advances" onClick={() => setUserMenuOpen(false)}
+                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
+                    My advances
+                  </Link>
+                  <Link href="/finance/people" onClick={() => setUserMenuOpen(false)}
+                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
+                    Leave & payroll profile
+                  </Link>
                   <div className="my-1 h-px bg-ink-100" />
-                  <button onClick={() => { logout(); usePermissions.getState().clear(); useWorkspaceStatus.getState().clear(); clearWaitingForSchema(); router.replace("/login"); }}
-                    className="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50">
+
+                  <div className="px-3 pb-1.5 pt-2 text-[11px] font-bold uppercase tracking-wider text-ink-400">Your workspaces</div>
+                  {wsLoading && <div className="px-3 py-2 text-sm text-ink-400">Loading…</div>}
+                  {workspaces?.map((w) => (
+                    <button key={w.tenant_id} onClick={() => switchTo(w)}
+                      className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition ${
+                        w.is_current ? "bg-brand-50 text-brand-700" : "text-ink-700 hover:bg-ink-50"}`}>
+                      <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-ink-100 text-[10px] font-bold text-ink-600">
+                        {w.tenant_name.slice(0, 2).toUpperCase()}
+                      </div>
+                      <span className="flex-1 truncate">
+                        <span className="block truncate font-medium">{w.tenant_name}</span>
+                        <span className="block text-[11px] capitalize text-ink-400">{w.role}</span>
+                      </span>
+                      {w.is_current && <IconCheck className="h-4 w-4 shrink-0 text-brand-600" />}
+                    </button>
+                  ))}
+                  {workspaces && workspaces.length === 0 && !wsLoading && (
+                    <div className="px-3 py-2 text-sm text-ink-400">No other workspaces.</div>
+                  )}
+
+                  <a href={`${apexUrl()}/register`} className="mt-1 block rounded-xl px-3 py-2 text-sm font-medium text-brand-600 hover:bg-brand-50">
+                    + Create new workspace
+                  </a>
+                  <div className="my-1 h-px bg-ink-100" />
+                  <button onClick={signOut}
+                    className="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-error-600 hover:bg-error-50">
                     Sign out
                   </button>
                 </div>

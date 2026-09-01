@@ -56,6 +56,7 @@ export function BranchApprovalModal({
         </p>
         <TextArea
           label={mode === "approve" ? "Approval note (optional)" : "Rejection reason (optional)"}
+          placeholder={mode === "approve" ? "Add a note with your approval" : "Explain why this is being rejected"}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           rows={3}

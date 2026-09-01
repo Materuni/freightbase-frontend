@@ -12,6 +12,7 @@ import {
 } from "@/components/clearance/ClearanceFileWorkflow";
 import { ClearanceFileDetailSections } from "@/components/clearance/ClearanceDetailsSections";
 import { ClearanceExpensesSection } from "@/components/clearance/ClearanceExpenses";
+import { ClearanceWorkflowOverview } from "@/components/clearance/ClearanceWorkflowOverview";
 import type { ClearanceFileDetail } from "@/components/clearance/types";
 import { formatClientName } from "@/lib/textFormatting";
 
@@ -89,8 +90,10 @@ function ClearanceFileDetailContent({
       </div>
 
       {wf.err && (
-        <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{wf.err}</p>
+        <p className="rounded-xl border border-error-100 bg-error-50 px-4 py-3 text-sm text-error-700">{wf.err}</p>
       )}
+
+      <ClearanceWorkflowOverview file={file} />
 
       <ClearanceFileDetailSections
         file={file}

@@ -102,7 +102,7 @@ export default function Reports() {
         h1{font-size:18px;margin-bottom:4px} p{color:#666;font-size:12px;margin-top:0}
         table{width:100%;border-collapse:collapse;margin-top:16px}
         th,td{border:1px solid #ddd;padding:6px 10px;text-align:left;font-size:12px}
-        th{background:#f5f5f5}
+        th{background:#eff3f3}
       </style></head><body>
         <h1>${j.report_name}</h1>
         <p>Generated ${new Date(j.created_at).toLocaleString()} · ${j.row_count} rows</p>
@@ -148,7 +148,7 @@ export default function Reports() {
           )}
           <Button onClick={generate} disabled={generating || !selected}>{generating ? "Generating…" : "Generate report"}</Button>
         </div>
-        {err && <p className="mt-3 text-sm text-red-600">{err}</p>}
+        {err && <p className="mt-3 text-sm text-error-600">{err}</p>}
       </Card>
 
       <Card className="overflow-hidden">
@@ -176,7 +176,7 @@ export default function Reports() {
                   <td className="px-5 py-3.5">
                     <Badge value={j.status} />
                     {j.status === "failed" && j.error_message && (
-                      <div className="mt-1 max-w-xs truncate text-xs text-red-500" title={j.error_message}>{j.error_message}</div>
+                      <div className="mt-1 max-w-xs truncate text-xs text-error-500" title={j.error_message}>{j.error_message}</div>
                     )}
                   </td>
                   <td className="px-5 py-3.5 text-ink-500">{timeAgo(j.created_at)}</td>

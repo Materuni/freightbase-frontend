@@ -64,7 +64,7 @@ export function CancelPaymentModal({
             ? `This reverses ${amountLabel} on ${request.request_number}. Cash/mobile amounts are credited back to the paying branch; the request's paid total is reduced by this tranche only.`
             : `This reverses ${amountLabel} already paid on ${request.request_number}. The paying branch is credited back the full amount.`}
         </p>
-        <TextArea label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} required autoFocus />
+        <TextArea label="Reason" placeholder="Why is this payment being cancelled?" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} required autoFocus />
         {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>}
         <ModalQuestion tone="danger">
           {single

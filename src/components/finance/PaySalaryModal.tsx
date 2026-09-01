@@ -81,9 +81,9 @@ export function PaySalaryModal({
           {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
         </Select>
         <Field label="Transaction charges" value={charges} onChange={(e) => setCharges(e.target.value)} placeholder="0" />
-        <Field label="Reference" value={reference} onChange={(e) => setReference(e.target.value)} />
-        <TextArea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
-        {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+        <Field label="Reference" placeholder="e.g. TXN-4821" value={reference} onChange={(e) => setReference(e.target.value)} />
+        <TextArea label="Notes" placeholder="Add a note for this payment (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
       </div>
       <div className="mt-5 flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>

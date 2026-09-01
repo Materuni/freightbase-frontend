@@ -6,11 +6,13 @@ import { api } from "@/lib/api";
 import { DEFAULT_PAGE_SIZE, useList, usePagedList } from "@/lib/useList";
 import { stripFilterParams, usePersistedFilters } from "@/lib/persistFilters";
 import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
+import { fieldPlaceholder } from "@/lib/placeholders";
 import { Button, Card, Badge, Field, Select, RowActionButton } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { Pagination } from "@/components/Pagination";
-import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterDateRange, FilterField } from "@/components/ListFiltersCollapse";
+import { ListTabRibbon, countActiveFilters, filterFieldClass, FilterDateRange, FilterField } from "@/components/ListFiltersCollapse";
+import { DataTableToolbar, EmptyState, ErrorState, PageHeader, Skeleton } from "@/components/application";
 
 export interface Column {
   key: string;
@@ -25,6 +27,8 @@ export interface FormField {
   label: string;
   type?: "text" | "number" | "date" | "select";
   required?: boolean;
+  /** Overrides the placeholder derived from `label` by `fieldPlaceholder`. */
+  placeholder?: string;
   options?: { value: string; label: string }[];
   optionsFrom?: { endpoint: string; labelKey: string; formatLabel?: (raw: string) => string };
 }
@@ -257,12 +261,11 @@ export function ResourcePage({
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">{icon && <span className="text-brand-500">{icon}</span>} {title}</h1>
-          <p className="text-sm text-ink-500">{subtitle}</p>
-        </div>
-        {canCreate && (
+      <PageHeader
+        title={title}
+        subtitle={subtitle}
+        icon={icon}
+        actions={canCreate ? (
           createHref ? (
             <Link href={createHref}><Button>{createLabel}</Button></Link>
           ) : onNewClick ? (
@@ -270,14 +273,14 @@ export function ResourcePage({
           ) : (
             <Button onClick={openCreate}>{createLabel}</Button>
           )
-        )}
-      </div>
+        ) : undefined}
+      />
 
       {analytics && <div className="mb-6">{analytics}</div>}
 
       <Card className="overflow-visible">
       {(search || hasStrip || tabs?.length) && (
-        <ListFilterBar
+        <DataTableToolbar
           embedded
           searchValue={searchInput}
           onSearchChange={setSearchInput}
@@ -349,20 +352,19 @@ export function ResourcePage({
               }
               return (
                 <FilterField key={f.name} label={f.label}>
-                  <select
+                  <Select
                     value={filterValues[f.name] ?? ""}
                     disabled={disabled}
                     onChange={(e) => setFilter(f.name, e.target.value)}
-                    className={filterFieldClass}
                   >
                     <option value="">All</option>
                     {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </select>
+                  </Select>
                 </FilterField>
               );
             })
             : null}
-        </ListFilterBar>
+        </DataTableToolbar>
       )}
 
         <div className="overflow-x-auto">
@@ -378,19 +380,20 @@ export function ResourcePage({
                 <tr key={`skeleton-${i}`} className="border-b border-ink-100 last:border-0">
                   {columns.map((c) => (
                     <td key={c.key} className="px-5 py-3.5">
-                      <div className="h-4 w-full max-w-32 animate-pulse rounded bg-ink-100" />
+                      <Skeleton className="h-4 w-full max-w-32" />
                     </td>
                   ))}
                     {showRowActions && <td className="px-5 py-3.5" />}
                 </tr>
               ))}
-              {error && <tr><td colSpan={colSpan} className="px-5 py-10 text-center text-red-500">{error}</td></tr>}
+              {error && <tr><td colSpan={colSpan}><ErrorState title="Could not load this list" message={error} /></td></tr>}
               {!loading && !error && items.length === 0 && (
-                <tr><td colSpan={colSpan} className="px-5 py-10 text-center text-ink-400">
-                  {filtersActive ? "Nothing matches your search/filters."
-                    : canCreate ? `Nothing here yet — create your first ${title.toLowerCase().replace(/s$/, "")}.`
-                    : "Nothing here yet."}
-                </td></tr>
+                <tr><td colSpan={colSpan}><EmptyState
+                  title={filtersActive ? "No matching results" : "Nothing here yet"}
+                  description={filtersActive ? "Try changing your search or filters."
+                    : canCreate ? `Create your first ${title.toLowerCase().replace(/s$/, "")}.`
+                    : "New records will appear here."}
+                /></td></tr>
               )}
               {items.map((row: any) => (
                 <tr key={row.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
@@ -434,7 +437,7 @@ export function ResourcePage({
           {formFields.map((f) => (
             <FormInput key={f.name} field={f} value={form[f.name] ?? ""} onChange={(v) => setForm((s) => ({ ...s, [f.name]: v }))} />
           ))}
-          {formError && <p className="text-sm text-red-600">{formError}</p>}
+          {formError && <p className="text-sm text-error-600">{formError}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="ghost" onClick={closeForm}>Cancel</Button>
             <Button type="submit" loading={saving}>{editRow ? "Save" : "Create"}</Button>
@@ -449,7 +452,7 @@ export function ResourcePage({
             {rowAction.fields.map((f) => (
               <FormInput key={f.name} field={f} value={actionForm[f.name] ?? ""} onChange={(v) => setActionForm((s) => ({ ...s, [f.name]: v }))} />
             ))}
-            {actionError && <p className="text-sm text-red-600">{actionError}</p>}
+            {actionError && <p className="text-sm text-error-600">{actionError}</p>}
             <div className="flex justify-end gap-3 pt-2">
               <Button type="button" variant="ghost" onClick={() => setActionRow(null)}>Cancel</Button>
               <Button type="submit" loading={actionSaving}>Confirm</Button>
@@ -471,12 +474,13 @@ function FormInput({ field, value, onChange }: { field: FormField; value: any; o
     });
     return (
       <Select label={field.label} required={field.required} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Select…</option>
+        <option value="">{field.placeholder ?? "Select…"}</option>
         {opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </Select>
     );
   }
   return <Field label={field.label} type={field.type ?? "text"} required={field.required}
+    placeholder={field.placeholder ?? fieldPlaceholder(field.label, field.type)}
     value={value} onChange={(e) => onChange(e.target.value)} />;
 }
 

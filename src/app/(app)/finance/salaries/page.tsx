@@ -6,7 +6,7 @@ import { usePermissions } from "@/lib/permissions";
 import { DEFAULT_PAGE_SIZE, usePagedList } from "@/lib/useList";
 import { usePersistedFilters } from "@/lib/persistFilters";
 import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
-import { Button, Card, Badge, Select, RowActionButton, TableSkeletonRows } from "@/components/primitives";
+import { Badge, Button, Card, Checkbox, RowActionButton, Select, TableSkeletonRows } from "@/components/primitives";
 import { ListFilterBar, ListTabRibbon, countActiveFilters } from "@/components/ListFiltersCollapse";
 import { Pagination } from "@/components/Pagination";
 import { ConfirmModal } from "@/components/cash/ConfirmModal";
@@ -139,7 +139,7 @@ export default function SalariesPage() {
         )}
       </div>
 
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
 
       <Card className="overflow-x-auto p-0">
       <ListFilterBar searchValue={searchInput} onSearchChange={setSearchInput} searchPlaceholder="Search employee…"
@@ -170,7 +170,12 @@ export default function SalariesPage() {
         <table className="w-full text-left text-sm">
           <thead className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
             <tr>
-              {canSeeAll && <th className="px-4 py-3"><input type="checkbox" onChange={(e) => setSelected(e.target.checked ? new Set(displayed.map((r) => r.id)) : new Set())} /></th>}
+              {canSeeAll && <th className="px-4 py-3"><Checkbox
+                aria-label="Select all salaries"
+                checked={displayed.length > 0 && displayed.every((r) => selected.has(r.id))}
+                indeterminate={selected.size > 0 && !displayed.every((r) => selected.has(r.id))}
+                onChange={(e) => setSelected(e.target.checked ? new Set(displayed.map((r) => r.id)) : new Set())}
+              /></th>}
               <th className="px-4 py-3">Employee</th>
               <th className="px-4 py-3">Period</th>
               <th className="px-4 py-3">Net</th>
@@ -185,7 +190,7 @@ export default function SalariesPage() {
               <tr key={row.id} className="border-t border-ink-100">
                 {canSeeAll && (
                   <td className="px-4 py-3">
-                    <input type="checkbox" checked={selected.has(row.id)} onChange={() => {
+                    <Checkbox checked={selected.has(row.id)} aria-label={`Select ${row.employee_name}`} onChange={() => {
                       setSelected((prev) => { const n = new Set(prev); n.has(row.id) ? n.delete(row.id) : n.add(row.id); return n; });
                     }} />
                   </td>

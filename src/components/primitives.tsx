@@ -1,8 +1,10 @@
 "use client";
-import type { ButtonHTMLAttributes, ChangeEvent, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
-import { useId } from "react";
+import type { ButtonHTMLAttributes, ChangeEvent, InputHTMLAttributes, KeyboardEvent as ReactKeyboardEvent, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { Children, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { formatDisplayLabel } from "@/lib/textFormatting";
 import { DatePicker } from "@/components/form/DatePicker";
+import { IconCheck, IconChevronDown, IconPlus } from "@/components/icons";
 
 export function Spinner({ className = "" }: { className?: string }) {
   return (
@@ -16,19 +18,27 @@ export function Spinner({ className = "" }: { className?: string }) {
 export function Button({
   variant = "primary", className = "", loading = false, loadingLabel, disabled, children, type, ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "ghost" | "subtle" | "danger";
+  variant?: "primary" | "cta" | "secondary" | "ghost" | "subtle" | "danger";
   loading?: boolean;
   /** Shown with the spinner while `loading`. Defaults to Submitting… / Processing…. */
   loadingLabel?: string;
 }) {
-  const base = "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
+  const base = "inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition outline-none [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 focus-visible:ring-4 focus-visible:ring-brand-500/25 disabled:cursor-not-allowed disabled:opacity-50";
+  // CTA hierarchy (doc §25A): `cta` is the orange conversion action,
+  // `primary` the deep-teal workhorse, `secondary` the teal outline.
+  // Note `cta` uses dark ink on orange — white on #FF7C46 is 2.55:1 and
+  // fails WCAG AA, while ink-900 on it is 6.1:1.
   const variants = {
-    primary: "bg-brand-600 text-white shadow-sm hover:bg-brand-700",
-    ghost: "border border-ink-200 bg-white text-ink-700 hover:bg-ink-50",
+    primary: "bg-deep-600 text-white shadow-sm hover:bg-deep-700 hover:shadow-card",
+    cta: "btn-cta font-bold hover:brightness-100",
+    secondary: "border border-ink-200 bg-white text-ink-700 shadow-sm hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700",
+    ghost: "bg-transparent text-ink-600 hover:bg-ink-100 hover:text-ink-800",
     subtle: "bg-brand-50 text-brand-700 hover:bg-brand-100",
     danger: "bg-error-600 text-white shadow-sm hover:bg-error-700",
   } as const;
   const busyLabel = loadingLabel ?? (type === "submit" ? "Submitting…" : "Processing…");
+  const isLegacyCreateLabel = typeof children === "string" && /^\+\s*New\b/.test(children);
+  const content = isLegacyCreateLabel ? String(children).replace(/^\+\s*/, "") : children;
   return (
     <button type={type} className={`${base} ${variants[variant]} ${className}`} disabled={disabled || loading} {...props}>
       {loading ? (
@@ -36,7 +46,9 @@ export function Button({
           <Spinner className="h-4 w-4" />
           {busyLabel}
         </>
-      ) : children}
+      ) : (
+        <>{isLegacyCreateLabel && <IconPlus aria-hidden />}{content}</>
+      )}
     </button>
   );
 }
@@ -106,12 +118,12 @@ export function RowActionButton({ tone = "brand", className = "", children, ...p
 }
 
 const fieldBase =
-  "w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm font-medium text-ink-800 shadow-sm outline-none transition placeholder:font-normal placeholder:text-ink-400 focus:ring-4";
-const fieldOk = "border-ink-200 focus:border-brand-500 focus:ring-brand-500/10";
-const fieldErr = "border-error-400 focus:border-error-500 focus:ring-error-500/10";
+  "w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm font-medium text-ink-800 shadow-sm outline-none transition placeholder:font-normal placeholder:text-ink-400 focus:ring-4";
+const fieldOk = "border-[var(--color-field-border)] focus:border-brand-600 focus:ring-brand-600/15";
+const fieldErr = "border-error-500 focus:border-error-600 focus:ring-error-500/15";
 
-export function Field({ label, hint, error, className = "", type, id, value, onChange, disabled, required, min, max, placeholder, ...props }:
-  InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: string; error?: string }) {
+export function Field({ label, hint, error, className = "", dense = false, type, id, value, onChange, disabled, required, min, max, placeholder, ...props }:
+  InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: string; error?: string; dense?: boolean }) {
   const autoId = useId();
   const fieldId = id ?? autoId;
   if (type === "date") {
@@ -140,7 +152,7 @@ export function Field({ label, hint, error, className = "", type, id, value, onC
       <input
         id={fieldId}
         type={type}
-        className={`${fieldBase} ${error ? fieldErr : fieldOk} ${className}`}
+        className={`${fieldBase} ${dense ? "!px-2 !py-1.5" : ""} ${error ? fieldErr : fieldOk} ${className}`}
         value={value}
         onChange={onChange}
         disabled={disabled}
@@ -159,12 +171,12 @@ export function Field({ label, hint, error, className = "", type, id, value, onC
   );
 }
 
-export function TextArea({ label, hint, error, className = "", ...props }:
-  TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; hint?: string; error?: string }) {
+export function TextArea({ label, hint, error, className = "", dense = false, ...props }:
+  TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; hint?: string; error?: string; dense?: boolean }) {
   return (
     <label className="block">
       {label && <span className="mb-1.5 block text-sm font-medium text-ink-700">{label}</span>}
-      <textarea className={`${fieldBase} resize-none ${error ? fieldErr : fieldOk} ${className}`} rows={3} {...props} />
+      <textarea className={`${fieldBase} resize-none ${dense ? "!px-2 !py-1.5" : ""} ${error ? fieldErr : fieldOk} ${className}`} rows={3} {...props} />
       {error ? (
         <span className="mt-1 block text-xs font-medium text-error-600">{error}</span>
       ) : hint ? (
@@ -174,23 +186,369 @@ export function TextArea({ label, hint, error, className = "", ...props }:
   );
 }
 
-export function Select({ label, hint, error, children, className = "", ...props }:
-  SelectHTMLAttributes<HTMLSelectElement> & { label?: string; hint?: string; error?: string }) {
+interface SelectOption {
+  value: string;
+  /** Original `<option>` children, so rendering matches what the caller wrote. */
+  node: ReactNode;
+  /** Flattened text — used by the trigger, typeahead and the hidden native select. */
+  text: string;
+  disabled?: boolean;
+  group?: string;
+}
+
+function optionText(node: ReactNode): string {
+  if (node == null || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(optionText).join("");
+  if (isValidElement(node)) return optionText((node.props as { children?: ReactNode }).children);
+  return "";
+}
+
+/** Flattens `<option>` / `<optgroup>` children — including the fragments and
+ * arrays that `{items.map(…)}` produces — into a plain option list. */
+function collectOptions(children: ReactNode, out: SelectOption[] = [], group?: string): SelectOption[] {
+  Children.forEach(children, (child) => {
+    if (!isValidElement(child)) return;
+    const props = child.props as { children?: ReactNode; value?: string | number; disabled?: boolean; label?: string };
+    if (child.type === "optgroup") {
+      collectOptions(props.children, out, props.label);
+    } else if (child.type === "option") {
+      const text = optionText(props.children);
+      out.push({ value: props.value != null ? String(props.value) : text, node: props.children ?? text, text, disabled: props.disabled, group });
+    } else if (props.children) {
+      collectOptions(props.children, out, group);
+    }
+  });
+  return out;
+}
+
+const DROPDOWN_MAX_HEIGHT = 264;
+
+/** `useLayoutEffect` that stays quiet during Next's server render. */
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/**
+ * Drop-in replacement for a native `<select>`: same `value` / `onChange` /
+ * `<option>` children API, but the open menu is our own panel rather than the
+ * OS popup, so it matches the rest of the app in both themes.
+ *
+ * The panel is portalled and positioned `fixed` so it is never clipped by a
+ * modal's scroll container, and a visually hidden native select is kept in the
+ * DOM so `required`, form submission and autofill still behave natively.
+ */
+export function Select({ label, hint, error, children, className = "", dense = false, placeholder = "Select…", value, onChange, disabled, required, id, "aria-label": ariaLabel, ...props }:
+  Omit<SelectHTMLAttributes<HTMLSelectElement>, "placeholder"> & { label?: string; hint?: string; error?: string; dense?: boolean; placeholder?: string }) {
+  const autoId = useId();
+  const fieldId = id ?? autoId;
+  const listId = `${fieldId}-listbox`;
+  const labelId = `${fieldId}-label`;
+
+  const options = useMemo(() => collectOptions(children), [children]);
+  const current = value == null ? "" : String(value);
+  const selected = options.find((o) => o.value === current);
+
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [pos, setPos] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const typeahead = useRef({ query: "", at: 0 });
+
+  const place = useCallback(() => {
+    const el = triggerRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const gap = 6;
+    const below = window.innerHeight - r.bottom - gap - 8;
+    const above = r.top - gap - 8;
+    const openUp = below < Math.min(DROPDOWN_MAX_HEIGHT, above);
+    const maxHeight = Math.max(120, Math.min(DROPDOWN_MAX_HEIGHT, openUp ? above : below));
+    setPos({ left: r.left, width: r.width, maxHeight, top: openUp ? r.top - gap - maxHeight : r.bottom + gap });
+  }, []);
+
+  useIsoLayoutEffect(() => {
+    if (!open) return;
+    place();
+  }, [open, place]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onDocMouseDown(e: MouseEvent) {
+      const t = e.target as Node;
+      if (triggerRef.current?.contains(t) || panelRef.current?.contains(t)) return;
+      setOpen(false);
+    }
+    // Capture phase so the panel follows a scroll inside a modal, not just the window.
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    document.addEventListener("mousedown", onDocMouseDown);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+      document.removeEventListener("mousedown", onDocMouseDown);
+    };
+  }, [open, place]);
+
+  useEffect(() => {
+    if (!open) return;
+    panelRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [open, activeIndex]);
+
+  function emit(next: string) {
+    onChange?.({ target: { value: next }, currentTarget: { value: next } } as ChangeEvent<HTMLSelectElement>);
+  }
+
+  function pick(index: number) {
+    const opt = options[index];
+    if (!opt || opt.disabled) return;
+    setOpen(false);
+    triggerRef.current?.focus();
+    if (opt.value !== current) emit(opt.value);
+  }
+
+  function openPanel(from = options.findIndex((o) => o.value === current)) {
+    setActiveIndex(from >= 0 ? from : options.findIndex((o) => !o.disabled));
+    setOpen(true);
+  }
+
+  function step(delta: number) {
+    if (options.length === 0) return;
+    let i = activeIndex;
+    for (let n = 0; n < options.length; n++) {
+      i = (i + delta + options.length) % options.length;
+      if (!options[i].disabled) break;
+    }
+    setActiveIndex(i);
+  }
+
+  function onKeyDown(e: ReactKeyboardEvent<HTMLButtonElement>) {
+    if (disabled) return;
+    if (!open) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openPanel();
+      }
+      return;
+    }
+    switch (e.key) {
+      case "ArrowDown": e.preventDefault(); step(1); return;
+      case "ArrowUp": e.preventDefault(); step(-1); return;
+      case "Home": e.preventDefault(); setActiveIndex(options.findIndex((o) => !o.disabled)); return;
+      case "End": e.preventDefault(); setActiveIndex(options.length - 1); return;
+      // Stop here so Escape closes the menu without also closing a host modal.
+      case "Escape": e.preventDefault(); e.stopPropagation(); setOpen(false); return;
+      case "Enter":
+      case " ": e.preventDefault(); pick(activeIndex); return;
+      case "Tab": setOpen(false); return;
+      default: break;
+    }
+    if (e.key.length === 1) {
+      const now = Date.now();
+      typeahead.current = { query: (now - typeahead.current.at < 700 ? typeahead.current.query : "") + e.key.toLowerCase(), at: now };
+      const match = options.findIndex((o) => !o.disabled && o.text.toLowerCase().startsWith(typeahead.current.query));
+      if (match >= 0) setActiveIndex(match);
+    }
+  }
+
+  const chrome = `${dense ? "px-2 py-1.5" : "px-3.5 py-2.5"} ${className.split(/\s+/).some((c) => /^w-/.test(c)) ? "" : "w-full"}`;
+  const triggerClass = `flex cursor-pointer items-center justify-between gap-2 rounded-xl border bg-white text-left text-sm font-medium text-ink-800 shadow-sm outline-none transition focus:ring-4 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-400 ${chrome} ${error ? fieldErr : fieldOk} ${className}`;
+
   return (
-    <label className="block">
-      {label && <span className="mb-1.5 block text-sm font-medium text-ink-700">{label}</span>}
-      <select className={`${fieldBase} ${error ? fieldErr : fieldOk} ${className}`} {...props}>{children}</select>
+    <div className="block">
+      {label && <span id={labelId} className="mb-1.5 block text-sm font-medium text-ink-700">{label}</span>}
+      <div className="relative">
+        <button
+          ref={triggerRef}
+          type="button"
+          id={fieldId}
+          role="combobox"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-activedescendant={open && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
+          aria-labelledby={label ? labelId : undefined}
+          aria-label={ariaLabel}
+          disabled={disabled}
+          onClick={() => (open ? setOpen(false) : openPanel())}
+          onKeyDown={onKeyDown}
+          className={triggerClass}
+        >
+          <span className={`truncate ${selected && selected.value !== "" ? "" : "font-normal text-ink-400"}`}>
+            {selected ? selected.node : placeholder}
+          </span>
+          <IconChevronDown className={`h-4 w-4 shrink-0 text-ink-400 transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
+        {/* Kept for native form semantics: `required`, submission and autofill. */}
+        <select
+          {...props}
+          tabIndex={-1}
+          aria-hidden
+          required={required}
+          disabled={disabled}
+          value={current}
+          onChange={(e) => emit(e.target.value)}
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
+        >
+          {!selected && <option value={current} />}
+          {options.map((o, i) => <option key={`${o.value}-${i}`} value={o.value}>{o.text}</option>)}
+        </select>
+      </div>
       {error ? (
         <span className="mt-1 block text-xs font-medium text-error-600">{error}</span>
       ) : hint ? (
         <span className="mt-1 block text-xs text-ink-400">{hint}</span>
       ) : null}
+
+      {open && !disabled && pos && typeof document !== "undefined" && createPortal(
+        <div
+          ref={panelRef}
+          id={listId}
+          role="listbox"
+          aria-labelledby={label ? labelId : undefined}
+          style={{ top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }}
+          className="fixed z-[70] overflow-y-auto overscroll-contain rounded-xl border border-ink-200 bg-white py-1 shadow-lift"
+        >
+          {options.length === 0 && <div className="px-3.5 py-2.5 text-sm text-ink-400">No options</div>}
+          {options.map((o, i) => {
+            const isSelected = o.value === current;
+            const heading = o.group && o.group !== options[i - 1]?.group
+              ? <div key={`${o.group}-h`} className="px-3.5 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-ink-400">{o.group}</div>
+              : null;
+            return (
+              <div key={`${o.value}-${i}`}>
+                {heading}
+                <div
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={isSelected}
+                  aria-disabled={o.disabled || undefined}
+                  data-active={i === activeIndex}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onMouseEnter={() => !o.disabled && setActiveIndex(i)}
+                  onClick={() => pick(i)}
+                  className={`flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2 text-sm ${
+                    o.disabled ? "cursor-not-allowed text-ink-300"
+                      : i === activeIndex ? "bg-brand-50 text-brand-800"
+                      : isSelected ? "font-semibold text-ink-800" : "text-ink-700"
+                  }`}
+                >
+                  <span className={`truncate ${o.value === "" ? "text-ink-400" : ""}`}>{o.node}</span>
+                  {isSelected && <IconCheck className="h-3.5 w-3.5 shrink-0 text-brand-600" />}
+                </div>
+              </div>
+            );
+          })}
+        </div>,
+        document.body,
+      )}
+    </div>
+  );
+}
+
+/** Shared box/dot chrome for Checkbox and Radio — the native control is kept
+ * for semantics and keyboard behaviour, made transparent on top of our own
+ * mark, and drives every visual state through `peer-*` variants. */
+const controlInput = "peer absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed";
+const controlBox =
+  "pointer-events-none absolute inset-0 border-2 border-ink-300 bg-white transition peer-hover:border-brand-400 peer-checked:border-brand-600 peer-checked:bg-brand-600 peer-indeterminate:border-brand-600 peer-indeterminate:bg-brand-600 peer-focus-visible:ring-4 peer-focus-visible:ring-brand-600/25 peer-disabled:border-ink-200 peer-disabled:bg-ink-100";
+
+function ControlLabel({ label, hint, children, disabled, className = "" }:
+  { label?: ReactNode; hint?: ReactNode; children: ReactNode; disabled?: boolean; className?: string }) {
+  // `inline-flex` suits a bare checkbox in a table cell; a caller stacking them
+  // in a `space-y-*` list passes `flex`, which must not collide with our default.
+  const display = /(^|\s)(flex|grid|block)(\s|$)/.test(className) ? "" : "inline-flex";
+  return (
+    <label className={`${display} items-start gap-2.5 ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"} ${className}`}>
+      {children}
+      {label != null && (
+        <span className="text-sm text-ink-800">
+          {label}
+          {hint != null && <span className="mt-0.5 block text-xs font-normal text-ink-500">{hint}</span>}
+        </span>
+      )}
     </label>
+  );
+}
+
+/** Checkbox with our own mark instead of the OS one. `indeterminate` drives the
+ * native property (and the dash) for "some rows selected" headers. */
+export function Checkbox({ label, hint, indeterminate, className = "", disabled, ...props }:
+  InputHTMLAttributes<HTMLInputElement> & { label?: ReactNode; hint?: ReactNode; indeterminate?: boolean }) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = Boolean(indeterminate);
+  }, [indeterminate]);
+  return (
+    <ControlLabel label={label} hint={hint} disabled={disabled} className={className}>
+      <span className="relative mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center">
+        <input ref={ref} type="checkbox" disabled={disabled} className={controlInput} {...props} />
+        <span aria-hidden className={`${controlBox} rounded-md`} />
+        <IconCheck aria-hidden className="pointer-events-none relative h-3 w-3 text-white opacity-0 transition peer-checked:opacity-100 peer-indeterminate:opacity-0 [stroke-width:3.5]" />
+        <span aria-hidden className="pointer-events-none relative hidden h-0.5 w-2.5 rounded-full bg-white peer-indeterminate:block" />
+      </span>
+    </ControlLabel>
+  );
+}
+
+/** Radio with our own dot — same chrome as Checkbox so a form reads as one set. */
+export function Radio({ label, hint, className = "", disabled, ...props }:
+  InputHTMLAttributes<HTMLInputElement> & { label?: ReactNode; hint?: ReactNode }) {
+  return (
+    <ControlLabel label={label} hint={hint} disabled={disabled} className={className}>
+      <span className="relative mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center">
+        <input type="radio" disabled={disabled} className={controlInput} {...props} />
+        <span aria-hidden className={`${controlBox} rounded-full`} />
+        <span aria-hidden className="pointer-events-none relative h-1.5 w-1.5 scale-0 rounded-full bg-white transition peer-checked:scale-100" />
+      </span>
+    </ControlLabel>
+  );
+}
+
+/** File picker with our own button and filename row — the native input is kept
+ * (visually hidden) so the OS file dialog, `accept` and keyboard access all
+ * still work. Controlled: pass `file` back as `null` to clear it. */
+export function FileInput({ label, hint, error, file, onFileChange, buttonLabel = "Choose file", className = "", disabled, id, ...props }:
+  Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "onChange"> & {
+    label?: string; hint?: string; error?: string; file: File | null;
+    onFileChange: (file: File | null) => void; buttonLabel?: string;
+  }) {
+  const autoId = useId();
+  const fieldId = id ?? autoId;
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    // The parent clearing `file` must also clear the native input, or picking
+    // the same file again would not fire a change event.
+    if (!file && ref.current) ref.current.value = "";
+  }, [file]);
+  return (
+    <div className={className}>
+      {label && <span className="mb-1.5 block text-sm font-medium text-ink-700">{label}</span>}
+      <div className={`flex items-center gap-3 rounded-xl border bg-white py-1.5 pl-1.5 pr-3 shadow-sm transition focus-within:ring-4 ${error ? fieldErr : fieldOk} ${disabled ? "opacity-60" : ""}`}>
+        <input ref={ref} id={fieldId} type="file" disabled={disabled} className="sr-only"
+          onChange={(e) => onFileChange(e.target.files?.[0] ?? null)} {...props} />
+        <label htmlFor={fieldId}
+          className={`shrink-0 rounded-md bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 transition ${disabled ? "cursor-not-allowed" : "cursor-pointer hover:bg-brand-100"}`}>
+          {buttonLabel}
+        </label>
+        <span className={`min-w-0 flex-1 truncate text-sm ${file ? "font-medium text-ink-800" : "text-ink-400"}`}>
+          {file ? file.name : "No file selected"}
+        </span>
+        {file && !disabled && (
+          <button type="button" onClick={() => onFileChange(null)} aria-label={`Remove ${file.name}`}
+            className="shrink-0 cursor-pointer text-sm text-ink-400 transition hover:text-error-600">✕</button>
+        )}
+      </div>
+      {error ? (
+        <span className="mt-1 block text-xs font-medium text-error-600">{error}</span>
+      ) : hint ? (
+        <span className="mt-1 block text-xs text-ink-400">{hint}</span>
+      ) : null}
+    </div>
   );
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`card shadow-sm ${className}`}>{children}</div>;
+  return <div className={`card shadow-card ${className}`}>{children}</div>;
 }
 
 /** Small labelled key/value block reused in detail-page summary grids
