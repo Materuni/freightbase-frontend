@@ -346,7 +346,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     finally {
       logout();
       usePermissions.getState().clear();
-      router.replace("/login");
+      window.location.replace(`${apexUrl()}/login`);
     }
   }
 
