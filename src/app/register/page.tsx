@@ -7,7 +7,7 @@ import { IconArrowRight, IconShield } from "@/components/icons";
 import { Button, Field } from "@/components/primitives";
 import { api } from "@/lib/api";
 import { PLATFORM_NAME } from "@/lib/brand";
-import { workspaceUrl } from "@/lib/tenant";
+import { workspaceSubdomainFromDomain, workspaceUrl } from "@/lib/tenant";
 
 type Stage = "account" | "phone" | "code" | "provisioning";
 
@@ -96,8 +96,13 @@ export default function RegisterPage() {
   }, [cooldown]);
 
   const openWorkspace = useCallback((workspaceSubdomain: string, code: string) => {
+    const safeSubdomain = workspaceSubdomainFromDomain(workspaceSubdomain);
+    if (!safeSubdomain) {
+      setError("Your workspace is ready, but its address is invalid. Please contact support.");
+      return;
+    }
     sessionStorage.removeItem(SESSION_KEY);
-    window.location.assign(`${workspaceUrl(workspaceSubdomain)}/handoff?code=${encodeURIComponent(code)}`);
+    window.location.assign(`${workspaceUrl(safeSubdomain)}/handoff?code=${encodeURIComponent(code)}`);
   }, []);
 
   useEffect(() => {
@@ -114,7 +119,10 @@ export default function RegisterPage() {
         const status = String(data.schema_status || "provisioning").toLowerCase();
         setSchemaStatus(status);
         if (READY_STATUSES.has(status)) {
-          openWorkspace(data.subdomain || subdomain, handoffCode);
+          const readySubdomain = workspaceSubdomainFromDomain(data.workspace_domain)
+            || workspaceSubdomainFromDomain(data.subdomain)
+            || workspaceSubdomainFromDomain(subdomain);
+          openWorkspace(readySubdomain || "", handoffCode);
           return;
         }
         if (FAILED_STATUSES.has(status)) {
@@ -209,12 +217,18 @@ export default function RegisterPage() {
         undefined,
         bearer(onboardingToken),
       );
+      const completedSubdomain = workspaceSubdomainFromDomain(data.workspace_domain)
+        || workspaceSubdomainFromDomain(data.subdomain)
+        || workspaceSubdomainFromDomain(subdomain);
+      if (!completedSubdomain) {
+        throw new Error("The API returned an invalid workspace address.");
+      }
       setHandoffCode(data.handoff_code);
-      setSubdomain(data.subdomain || subdomain);
+      setSubdomain(completedSubdomain);
       setSchemaStatus(String(data.workspace_status || "provisioning").toLowerCase());
       sessionStorage.setItem(SESSION_KEY, JSON.stringify({
         token: onboardingToken,
-        subdomain: data.subdomain || subdomain,
+        subdomain: completedSubdomain,
         email: form.admin_email,
         phone: form.phone.trim(),
         handoffCode: data.handoff_code,
