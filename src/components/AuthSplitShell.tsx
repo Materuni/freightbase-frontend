@@ -25,7 +25,7 @@ const PROOF_POINTS = [
 export function AuthSplitShell({
   title, subtitle, children, footer, insetVisual = false,
 }: {
-  title: string; subtitle: string;
+  title: string; subtitle: React.ReactNode;
   children: React.ReactNode; footer?: React.ReactNode;
   insetVisual?: boolean;
 }) {

@@ -9,7 +9,7 @@ import { api } from "@/lib/api";
 import { PLATFORM_NAME } from "@/lib/brand";
 import { apexUrl, subdomain as currentSubdomain, workspaceSubdomainFromDomain, workspaceUrl } from "@/lib/tenant";
 
-type Stage = "account" | "phone" | "code" | "provisioning";
+type Stage = "account" | "password" | "phone" | "code" | "provisioning";
 
 type RegisterResponse = {
   onboarding_token: string;
@@ -185,6 +185,25 @@ export default function RegisterPage() {
     }
   }
 
+  function continueToPassword(event: React.FormEvent) {
+    event.preventDefault();
+    if (!form.admin_full_name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.admin_email)) return;
+    setError(null);
+    setStage("password");
+  }
+
+  function startFresh() {
+    sessionStorage.removeItem(SESSION_KEY);
+    setStage("account");
+    setForm({ admin_full_name: "", admin_email: "", admin_password: "", phone: "", code: "" });
+    setOnboardingToken("");
+    setHandoffCode("");
+    setSubdomain("");
+    setSchemaStatus("");
+    setCooldown(0);
+    setError(null);
+  }
+
   async function requestOtp(event?: React.FormEvent) {
     event?.preventDefault();
     if (!form.phone.trim()) return setError("Enter the phone number that should receive the verification code.");
@@ -252,6 +271,13 @@ export default function RegisterPage() {
   }
 
   const score = passwordScore(form.admin_password);
+  const identityReady = Boolean(
+    form.admin_full_name.trim()
+    && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.admin_email),
+  );
+  const passwordReady = identityReady && form.admin_password.length >= 8;
+  const phoneReady = Boolean(form.phone.trim());
+  const accountStep = stage === "account" || stage === "password";
 
   // Avoid flashing or running the registration UI on a tenant origin while
   // the browser is being redirected to the apex registration page.
@@ -260,23 +286,34 @@ export default function RegisterPage() {
   return (
     <AuthSplitShell
       insetVisual
-      title={stage === "provisioning" ? "Preparing your workspace" : stage === "phone" ? "Verify your phone" : "Create your account"}
+      title={stage === "provisioning" ? "Preparing your workspace" : stage === "phone" || stage === "code" ? "Confirm it’s you" : "Create your account"}
       subtitle={stage === "provisioning"
         ? "We're setting up a secure space for your team."
+        : stage === "code"
+          ? <>We sent a code to <span className="font-semibold text-ink-700">{form.phone}</span>.</>
         : stage === "phone"
-          ? "We'll send a short one-time code to confirm it's you."
-          : "No card required. Secure setup takes just a few minutes."}
+          ? "Enter your phone number and we'll send you a verification code."
+          : stage === "password"
+            ? "Create a secure password to finish setting up your account."
+            : "Start with your name and work email."}
       footer={stage !== "provisioning" ? (
-        <p className="text-center text-sm text-ink-500">
-          Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-brand-600 underline-offset-4 hover:underline">Sign in</Link>
-        </p>
+        <div className="space-y-3 text-center">
+          <p className="text-sm text-ink-500">
+            Already have an account?{" "}
+            <Link href="/login" className="font-semibold text-brand-600 underline-offset-4 hover:underline">Sign in</Link>
+          </p>
+          {(stage === "phone" || stage === "code") && (
+            <button type="button" onClick={startFresh} className="text-sm font-semibold text-brand-600 underline-offset-4 hover:underline">
+              Start fresh to create your workspace
+            </button>
+          )}
+        </div>
       ) : undefined}
     >
-      {stage === "account" && (
-        <form method="post" onSubmit={createAccount} className="space-y-5">
+      {accountStep && (
+        <form method="post" onSubmit={stage === "account" ? continueToPassword : createAccount} className="space-y-5">
           <Field
-            label="Full name" name="name" autoComplete="name" autoFocus required
+            label="Full name" name="name" autoComplete="name" autoFocus={stage === "account"} required
             placeholder="e.g. Amina Hassan" value={form.admin_full_name}
             onChange={(event) => setForm({ ...form, admin_full_name: event.target.value })}
           />
@@ -286,23 +323,31 @@ export default function RegisterPage() {
             onChange={(event) => setForm({ ...form, admin_email: event.target.value })}
             hint={`Email is unique across ${PLATFORM_NAME}.`}
           />
-          <div>
-            <Field
-              label="Password" type="password" name="new-password" autoComplete="new-password" required minLength={8}
-              placeholder="Create a secure password"
-              value={form.admin_password}
-              onChange={(event) => setForm({ ...form, admin_password: event.target.value })}
-            />
-            <div className="mt-2 flex gap-1" aria-label="Password strength">
-              {[0, 1, 2, 3].map((index) => (
-                <span key={index} className={`h-1 flex-1 rounded-full ${index < score ? score <= 1 ? "bg-error-500" : score === 2 ? "bg-warning-500" : "bg-success-500" : "bg-ink-200"}`} />
-              ))}
+          {stage === "password" && (
+            <div>
+              <Field
+                label="Password" type="password" name="new-password" autoComplete="new-password" autoFocus required minLength={8}
+                placeholder="Create a secure password"
+                value={form.admin_password}
+                onChange={(event) => setForm({ ...form, admin_password: event.target.value })}
+              />
+              <div className="mt-2 flex gap-1" aria-label="Password strength">
+                {[0, 1, 2, 3].map((index) => (
+                  <span key={index} className={`h-1 flex-1 rounded-full ${index < score ? score <= 1 ? "bg-error-500" : score === 2 ? "bg-warning-500" : "bg-success-500" : "bg-ink-200"}`} />
+                ))}
+              </div>
+              <p className="mt-1.5 text-xs text-ink-400">At least 8 characters. Mix letters, numbers and symbols for a stronger password.</p>
             </div>
-            <p className="mt-1.5 text-xs text-ink-400">At least 8 characters. Mix letters, numbers and symbols for a stronger password.</p>
-          </div>
+          )}
           {error && <ErrorBanner message={error} />}
-          <Button type="submit" loading={busy} loadingLabel="Creating account…" className="w-full">
-            Create account <IconArrowRight className="h-4 w-4" />
+          <Button
+            type="submit"
+            disabled={stage === "account" ? !identityReady : !passwordReady}
+            loading={busy}
+            loadingLabel="Creating account…"
+            className="w-full disabled:bg-ink-100 disabled:text-ink-400 disabled:opacity-100 disabled:shadow-none"
+          >
+            {stage === "account" ? "Continue" : "Sign up"}
           </Button>
           <p className="text-center text-xs text-ink-400">By continuing you agree to our Terms and Privacy Policy.</p>
         </form>
@@ -317,32 +362,37 @@ export default function RegisterPage() {
             hint="Include your country code. Code requests are limited to 3 per minute."
           />
           {error && <ErrorBanner message={error} />}
-          <Button type="submit" loading={busy} loadingLabel="Sending code…" className="w-full">
-            Send verification code <IconArrowRight className="h-4 w-4" />
+          <Button
+            type="submit"
+            disabled={!phoneReady}
+            loading={busy}
+            loadingLabel="Sending code…"
+            className="w-full disabled:bg-ink-100 disabled:text-ink-400 disabled:opacity-100 disabled:shadow-none"
+          >
+            Send code <IconArrowRight className="h-4 w-4" />
           </Button>
         </form>
       )}
 
       {stage === "code" && (
         <form method="post" onSubmit={verifyOtp} className="space-y-5">
-          <div>
-            <h2 className="font-display text-lg font-bold tracking-tight text-ink-900">Enter your verification code</h2>
-            <p className="mt-1 text-sm text-ink-500">We sent it to <span className="font-semibold text-ink-700">{form.phone}</span>.</p>
-          </div>
           <Field
             label="Verification code" name="one-time-code" inputMode="numeric" autoComplete="one-time-code" autoFocus required maxLength={10}
-            placeholder="Enter code" value={form.code}
+            placeholder="-  -  -  -  -  -" value={form.code}
             onChange={(event) => setForm({ ...form, code: event.target.value.replace(/\s/g, "") })}
             hint="Verification attempts are limited to 10 per minute."
-            className="text-center font-mono text-lg tracking-[0.3em]"
+            className="h-14 rounded-2xl text-center font-mono !text-xl tracking-[0.35em] placeholder:tracking-[0.45em]"
           />
           {error && <ErrorBanner message={error} />}
           <Button type="submit" loading={busy} loadingLabel="Verifying…" className="w-full">Verify and finish setup</Button>
-          <div className="flex items-center justify-between text-xs">
+          <div className="flex flex-col items-center gap-3 text-xs sm:flex-row sm:justify-between">
             <button type="button" onClick={() => { setError(null); setStage("phone"); }} className="font-semibold text-ink-500 hover:text-ink-800">Change phone</button>
-            <button type="button" disabled={busy || cooldown > 0} onClick={() => requestOtp()} className="font-semibold text-brand-600 disabled:cursor-not-allowed disabled:text-ink-400">
-              {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
-            </button>
+            <p className="text-ink-500">
+              Didn’t get it?{" "}
+              <button type="button" disabled={busy || cooldown > 0} onClick={() => requestOtp()} className="font-bold text-brand-600 hover:underline disabled:cursor-not-allowed disabled:text-ink-400 disabled:no-underline">
+                {cooldown > 0 ? `Send a new code in ${cooldown}s` : "Send a new code"}
+              </button>
+            </p>
           </div>
         </form>
       )}
