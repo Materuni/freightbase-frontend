@@ -190,8 +190,8 @@ export default function Home() {
             <span className="mt-2 block text-accent-500 sm:mt-4">from one system.</span>
           </h1>
           <p className="mx-auto mt-7 max-w-3xl text-base leading-relaxed text-ink-600 sm:text-lg">
-            Shehena is logistics management software for clearing, forwarding, transport and haulage
-            companies in Tanzania and East Africa.
+            Manage clients, clearing files, fleet, trips, fuel, invoices and payments in one connected
+            system built for logistics businesses.
           </p>
 
           {/* Control row. The reference puts a pickup/destination lookup here;
