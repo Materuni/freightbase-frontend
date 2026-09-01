@@ -7,7 +7,7 @@ import { IconArrowRight, IconShield } from "@/components/icons";
 import { Button, Field } from "@/components/primitives";
 import { api } from "@/lib/api";
 import { PLATFORM_NAME } from "@/lib/brand";
-import { workspaceSubdomainFromDomain, workspaceUrl } from "@/lib/tenant";
+import { apexUrl, subdomain as currentSubdomain, workspaceSubdomainFromDomain, workspaceUrl } from "@/lib/tenant";
 
 type Stage = "account" | "phone" | "code" | "provisioning";
 
@@ -57,6 +57,7 @@ function bearer(token: string) {
 }
 
 export default function RegisterPage() {
+  const [apexHostConfirmed, setApexHostConfirmed] = useState(false);
   const [stage, setStage] = useState<Stage>("account");
   const [form, setForm] = useState({
     admin_full_name: "",
@@ -72,6 +73,14 @@ export default function RegisterPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (currentSubdomain()) {
+      window.location.replace(`${apexUrl()}/register`);
+      return;
+    }
+    setApexHostConfirmed(true);
+  }, []);
 
   useEffect(() => {
     try {
@@ -243,6 +252,10 @@ export default function RegisterPage() {
   }
 
   const score = passwordScore(form.admin_password);
+
+  // Avoid flashing or running the registration UI on a tenant origin while
+  // the browser is being redirected to the apex registration page.
+  if (!apexHostConfirmed) return null;
 
   return (
     <AuthSplitShell

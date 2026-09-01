@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
-import { subdomain, workspaceUrlFromDomain } from "@/lib/tenant";
+import { apexUrl, subdomain, workspaceUrlFromDomain } from "@/lib/tenant";
 import { Button, Field } from "@/components/primitives";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
 import { PLATFORM_NAME } from "@/lib/brand";
@@ -85,7 +85,7 @@ export default function LoginPage() {
       subtitle="Enter your email and password to continue."
       footer={
         <p className="text-center text-sm text-ink-500">
-          New to {PLATFORM_NAME}? <Link href="/register" className="font-semibold text-brand-600 hover:underline">Create a workspace</Link>
+          New to {PLATFORM_NAME}? <a href={`${apexUrl()}/register`} className="font-semibold text-brand-600 hover:underline">Create a workspace</a>
         </p>
       }
     >
