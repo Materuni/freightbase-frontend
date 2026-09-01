@@ -15,6 +15,7 @@ import { Logo } from "@/components/Logo";
 import { FloatingContainer } from "@/components/marketing/FloatingContainer";
 import { SectionHead, IconBadge, PhotoCard, CtaButton, GhostButton } from "@/components/marketing/ui";
 import { LiveOperations } from "@/components/marketing/ProductViews";
+import { organizationSchema, safeJsonLd, softwareSchema } from "@/lib/seo";
 
 /* ── Section 03: business categories, not unverified customer logos (doc §6) ── */
 const BUSINESS_TYPES = [
@@ -42,10 +43,10 @@ const BEFORE_AFTER = [
 
 /* ── Section 07: departments (doc §10) ── */
 const DEPARTMENTS = [
-  { Icon: IconLayers, name: "Operations", desc: "Manage jobs, trips, assignments and daily operational activity." },
-  { Icon: IconFile, name: "Clearing", desc: "Manage customs files, documentation, clearance progress and responsibilities." },
-  { Icon: IconTruck, name: "Fleet", desc: "Manage vehicles, drivers, availability, maintenance and fuel." },
-  { Icon: IconInvoice, name: "Finance", desc: "Manage invoicing, receivables, customer balances and payments." },
+  { Icon: IconLayers, name: "Operations", desc: "Manage jobs, trips, assignments and daily operational activity.", href: "/transport-management-system" },
+  { Icon: IconFile, name: "Clearing", desc: "Manage customs files, documentation, clearance progress and responsibilities.", href: "/clearing-forwarding-software" },
+  { Icon: IconTruck, name: "Fleet", desc: "Manage vehicles, drivers, availability, maintenance and fuel.", href: "/fleet-management-software" },
+  { Icon: IconInvoice, name: "Finance", desc: "Manage invoicing, receivables, customer balances and payments.", href: "/logistics-invoicing-software" },
   { Icon: IconTrend, name: "Management", desc: "See company-wide operational and financial performance." },
 ];
 
@@ -62,13 +63,13 @@ const OUTCOMES = [
 /* ── Section 11: solutions by business type (doc §14) ── */
 const SOLUTIONS = [
   { img: "/img/sector-clearing.webp", alt: "Container terminal seen from above", kicker: "Customs & documentation",
-    title: "Clearing & Forwarding", desc: "Manage customs files, documentation and clearance progress without chasing updates." },
+    title: "Clearing & Forwarding", desc: "Manage customs files, documentation and clearance progress without chasing updates.", href: "/clearing-forwarding-software" },
   { img: "/img/sector-transport.webp", alt: "Haulage truck on a trunk road at dusk", kicker: "Vehicles & drivers",
-    title: "Transport & Haulage", desc: "Know where vehicles are assigned, what is active and where capacity is available." },
+    title: "Transport & Haulage", desc: "Know where vehicles are assigned, what is active and where capacity is available.", href: "/transport-management-system" },
   { img: "/img/sector-forwarding.webp", alt: "Containers laid out across a shipping terminal", kicker: "Jobs & billing",
-    title: "Freight Forwarding", desc: "Connect customer jobs, transport activity, operational updates and billing." },
+    title: "Freight Forwarding", desc: "Connect customer jobs, transport activity, operational updates and billing.", href: "/freight-forwarding-software" },
   { img: "/img/sector-transit.webp", alt: "Cargo yard on a working quayside", kicker: "Bonded cargo",
-    title: "Transit & Bonded Cargo", desc: "Keep cargo files, transport activity and commercial records connected." },
+    title: "Transit & Bonded Cargo", desc: "Keep cargo files, transport activity and commercial records connected.", href: "/clearing-forwarding-software" },
 ];
 
 /* ── Section 12: capabilities, grouped rather than a flat wall (doc §15) ── */
@@ -146,6 +147,10 @@ export default function Home() {
      container. */
   return (
     <div className="marketing overflow-x-clip bg-white text-ink-700">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd([organizationSchema, softwareSchema]) }}
+      />
       {/* ══ 01 · Navigation ══════════════════════════════════
           The rule sits on the inner container rather than the header, so it
           stops at the content column the way the reference layout does. */}
@@ -172,6 +177,8 @@ export default function Home() {
         </div>
       </header>
 
+      <main>
+
       {/* ══ 02 · Banner + the job it carries ═════════════════
           A clean white banner: the headline and the container are the only
           two things on it. The photograph that used to sit behind this was
@@ -182,6 +189,10 @@ export default function Home() {
             Run your logistics company
             <span className="mt-2 block text-accent-500 sm:mt-4">from one system.</span>
           </h1>
+          <p className="mx-auto mt-7 max-w-3xl text-base leading-relaxed text-ink-600 sm:text-lg">
+            Shehena is logistics management software for clearing, forwarding, transport and haulage
+            companies in Tanzania and East Africa.
+          </p>
 
           {/* Control row. The reference puts a pickup/destination lookup here;
               there is no rating or tracking engine behind this product, so a
@@ -344,6 +355,11 @@ export default function Home() {
                 <IconBadge tone="brand"><d.Icon className="h-5 w-5" /></IconBadge>
                 <h3 className="mt-6 font-display text-lg font-extrabold text-ink-900">{d.name}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-ink-500">{d.desc}</p>
+                {"href" in d && d.href && (
+                  <Link href={d.href} className="mt-4 inline-flex text-sm font-semibold text-brand-700 hover:text-accent-700">
+                    Explore {d.name.toLowerCase()} software
+                  </Link>
+                )}
               </div>
             ))}
             <div className="flex flex-col justify-center rounded-2xl border border-brand-200 bg-brand-50 p-7">
@@ -435,6 +451,7 @@ export default function Home() {
               kicker={sol.kicker}
               title={sol.title}
               desc={sol.desc}
+              href={sol.href}
               className="aspect-[16/11]"
             />
           ))}
@@ -684,6 +701,8 @@ export default function Home() {
         </div>
       </section>
 
+      </main>
+
       {/* ══ Footer ═══════════════════════════════════════════ */}
       <div className="bg-sand-50 px-4 sm:px-6">
         <footer id="footer" className="relative mx-auto min-h-[620px] max-w-[1400px] overflow-hidden rounded-t-[2.75rem] bg-ink-950 px-7 pb-72 pt-16 text-white sm:rounded-t-[4.5rem] sm:px-14 sm:pb-80 sm:pt-20 lg:px-20">
@@ -711,10 +730,10 @@ export default function Home() {
             <nav aria-label="Solutions" className="text-sm">
               <h3 className="font-display text-lg font-bold text-white">Solutions</h3>
               <div className="mt-5 flex flex-col gap-3.5 text-ondark/65">
-                <a href="#solutions" className="hover:text-accent-400">Clearing</a>
-                <a href="#solutions" className="hover:text-accent-400">Transport</a>
-                <a href="#solutions" className="hover:text-accent-400">Freight forwarding</a>
-                <a href="#solutions" className="hover:text-accent-400">Transit cargo</a>
+                <Link href="/clearing-forwarding-software" className="hover:text-accent-400">Clearing software</Link>
+                <Link href="/transport-management-system" className="hover:text-accent-400">Transport management</Link>
+                <Link href="/fleet-management-software" className="hover:text-accent-400">Fleet management</Link>
+                <Link href="/freight-forwarding-software" className="hover:text-accent-400">Freight forwarding</Link>
               </div>
             </nav>
 

@@ -59,7 +59,7 @@ export default function LoginPage() {
 
   if (workspaces) {
     return (
-      <AuthSplitShell title="Choose your workspace" subtitle="This account belongs to more than one company.">
+      <AuthSplitShell insetVisual title="Choose your workspace" subtitle="This account belongs to more than one company.">
         <div className="space-y-2.5">
           {workspaces.map((w) => (
             <button key={w.tenant_id} onClick={() => goToWorkspace(w)}
@@ -81,6 +81,7 @@ export default function LoginPage() {
 
   return (
     <AuthSplitShell
+      insetVisual
       title="Sign in to your workspace"
       subtitle="Enter your email and password to continue."
       footer={

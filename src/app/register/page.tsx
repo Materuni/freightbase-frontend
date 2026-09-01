@@ -259,6 +259,7 @@ export default function RegisterPage() {
 
   return (
     <AuthSplitShell
+      insetVisual
       title={stage === "provisioning" ? "Preparing your workspace" : stage === "phone" ? "Verify your phone" : "Create your account"}
       subtitle={stage === "provisioning"
         ? "We're setting up a secure space for your team."

@@ -141,12 +141,12 @@ export function IconBadge({
  * guaranteed dark ground under it rather than luck.
  */
 export function PhotoCard({
-  src, alt, kicker, title, desc, className = "", priority = false,
+  src, alt, kicker, title, desc, href, className = "", priority = false,
 }: {
   src: string; alt: string; kicker?: string; title: string;
-  desc?: string; className?: string; priority?: boolean;
+  desc?: string; href?: string; className?: string; priority?: boolean;
 }) {
-  return (
+  const card = (
     <figure className={`photo-scrim-card group relative isolate min-w-0 overflow-hidden rounded-2xl ${className}`}>
       <Image
         src={src}
@@ -164,6 +164,7 @@ export function PhotoCard({
       </figcaption>
     </figure>
   );
+  return href ? <Link href={href} className="block">{card}</Link> : card;
 }
 
 /* ── Buttons ──────────────────────────────────────────────────────────────
