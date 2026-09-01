@@ -4,8 +4,10 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
+import { isWorkspaceNotReadyError, useWorkspaceReady, SETUP_LOADER_LABEL, useWaitingForSchema } from "@/lib/workspaceStatus";
 import { Card, Badge, PageLoader } from "@/components/primitives";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
+import { DashboardOnboardingPrompts } from "@/components/DashboardOnboardingPrompts";
 import { MultiAreaChart, CHART_PRIMARY, CHART_HIGHLIGHT } from "@/components/charts";
 import {
   IconArrowRight,
@@ -31,18 +33,25 @@ function greeting(name: string | null) {
 export default function Home() {
   const displayName = useAuth((s) => s.displayName);
   const canSeeBalances = usePermissions((s) => s.isOwnerOrAdmin || s.isHOD || s.isFinance);
+  const workspaceReady = useWorkspaceReady();
+  const waitingForSchema = useWaitingForSchema();
   const [a, setA] = useState<any>(null);
   const [ar, setAr] = useState<any>(null);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    api.get("/api/v1/analytics/").then((r) => setA(r.data)).catch(() => setErr("Failed to load analytics"));
+    if (!workspaceReady) return;
+    api.get("/api/v1/analytics/")
+      .then((r) => { setA(r.data); setErr(null); })
+      .catch((e) => { if (!isWorkspaceNotReadyError(e)) setErr("Failed to load analytics"); });
     api.get("/api/v1/invoices/receivables/").then((r) => setAr(r.data)).catch(() => {});
-  }, []);
-
-  if (err) return <p className="text-error-500">{err}</p>;
+  }, [workspaceReady]);
 
   const k = a?.kpis;
+
+  if (waitingForSchema) {
+    return <PageLoader label={SETUP_LOADER_LABEL} />;
+  }
 
   return (
     <div className="space-y-8">
@@ -56,9 +65,13 @@ export default function Home() {
         </div>
       </div>
 
+      <DashboardOnboardingPrompts />
+
+      {err && <p className="text-error-500">{err}</p>}
+
       {canSeeBalances && <BranchBalancesCard />}
 
-      {!a && <PageLoader />}
+      {workspaceReady && !a && !err && <PageLoader />}
 
       {k && (
         <section aria-labelledby="dashboard-kpis">

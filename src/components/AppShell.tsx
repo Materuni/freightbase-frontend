@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth, useAuthHydrated } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
 import { api } from "@/lib/api";
-import { workspaceUrlFromDomain, apexUrl } from "@/lib/tenant";
+import { workspaceUrlFromDomain, apexUrl, workspaceHandoffUrl } from "@/lib/tenant";
+import { ingestSchemaStatus, useWorkspaceReady, useWorkspaceStatus, useWorkspaceStatusPoll, clearWaitingForSchema, takePendingHandoff } from "@/lib/workspaceStatus";
 import { toggleTheme } from "@/lib/theme";
 import { PLATFORM_NAME } from "@/lib/brand";
 import { RouteProgress } from "@/components/RouteProgress";
@@ -257,6 +258,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const notifRef = useRef<HTMLDivElement>(null);
 
   const hydrated = useAuthHydrated();
+  const workspaceReady = useWorkspaceReady();
+  const schemaStatus = useWorkspaceStatus((s) => s.schemaStatus);
+  useWorkspaceStatusPoll();
 
   useEffect(() => {
     if (!hydrated) return;
@@ -265,9 +269,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [hydrated, access, router]);
 
   useEffect(() => {
+    if (schemaStatus !== "ready") return;
+    const pending = takePendingHandoff();
+    if (!pending) return;
+    window.location.href = workspaceHandoffUrl(pending.subdomain, pending.code, pending.next, { setup: true });
+  }, [schemaStatus]);
+
+  useEffect(() => {
     if (!access) return;
     api.get("/api/v1/auth/me/")
-      .then((r) => setSession({ displayName: r.data.display_name ?? r.data.email }))
+      .then((r) => {
+        setSession({ displayName: r.data.display_name ?? r.data.email });
+        ingestSchemaStatus(r.data.schema_status);
+      })
       .catch(() => {});
   }, [access, setSession]);
 
@@ -314,11 +328,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !workspaceReady) return;
     loadNotifs();
     const t = setInterval(loadNotifs, 60000);
     return () => clearInterval(t);
-  }, [ready]);
+  }, [ready, workspaceReady]);
 
   useEffect(() => {
     if (!ready) return;
@@ -346,6 +360,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     finally {
       logout();
       usePermissions.getState().clear();
+      useWorkspaceStatus.getState().clear();
+      clearWaitingForSchema();
       window.location.replace(`${apexUrl()}/login`);
     }
   }

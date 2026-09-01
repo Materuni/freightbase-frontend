@@ -1,0 +1,247 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { api } from "@/lib/api";
+import { BASE_DOMAIN, workspaceHandoffUrl } from "@/lib/tenant";
+import { usePermissions } from "@/lib/permissions";
+import { useAuth } from "@/lib/auth";
+import { useWorkspaceStatus, type WorkspaceStatusPayload, markWaitingForSchema, stashPendingHandoff } from "@/lib/workspaceStatus";
+import { Button, Field } from "@/components/primitives";
+import { Modal, ModalActions } from "@/components/Modal";
+import { CompanySizeField } from "@/components/CompanySizeField";
+import { IconCheck } from "@/components/icons";
+
+function slugifyLive(v: string) {
+  return v.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+}
+
+type SubStatus = "idle" | "checking" | "available" | "taken";
+
+type SubSuggestion = {
+  subdomain: string;
+  label: string;
+  preview_domain: string;
+  available: boolean;
+};
+
+const SUGGESTION_LABELS: Record<string, string> = {
+  full: "Full name",
+  medium: "Medium",
+  short: "Short",
+  initials: "Initials",
+  compact: "Compact",
+};
+
+function suggestionLabel(label: string) {
+  return SUGGESTION_LABELS[label] ?? label.replace(/-/g, " ");
+}
+
+export function DashboardOnboardingPrompts() {
+  const canSetup = usePermissions((s) => s.isOwnerOrAdmin);
+  const setSession = useAuth((s) => s.setSession);
+  const tenantName = useAuth((s) => s.tenantName);
+  const status = useWorkspaceStatus((s) => s.payload);
+  const setPayload = useWorkspaceStatus((s) => s.setPayload);
+
+  const [companyName, setCompanyName] = useState("");
+  const [companySize, setCompanySize] = useState("");
+  const [workspaceSubdomain, setWorkspaceSubdomain] = useState("");
+  const [subEdited, setSubEdited] = useState(false);
+  const [subStatus, setSubStatus] = useState<SubStatus>("idle");
+  const [subReason, setSubReason] = useState("");
+  const [suggestions, setSuggestions] = useState<SubSuggestion[]>([]);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [dismissedSetup, setDismissedSetup] = useState(false);
+  const checkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const suggestTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const seeded = useRef(false);
+  const needsCompanySetup = status?.needs_company_setup;
+  const currentSubdomain = status?.subdomain;
+
+  useEffect(() => {
+    if (!status || seeded.current) return;
+    seeded.current = true;
+    setCompanyName(status.company_name || "");
+    setCompanySize(status.company_size || "");
+    setWorkspaceSubdomain(status.subdomain || "");
+  }, [status]);
+
+  useEffect(() => {
+    if (!needsCompanySetup || dismissedSetup) return;
+    if (checkTimer.current) clearTimeout(checkTimer.current);
+    const sub = workspaceSubdomain;
+    if (!sub || sub.length < 3) { setSubStatus("idle"); return; }
+    if (sub === currentSubdomain) { setSubStatus("available"); return; }
+    setSubStatus("checking");
+    checkTimer.current = setTimeout(() => {
+      api.get("/api/v1/auth/check-subdomain/", { params: { value: sub } })
+        .then((r) => {
+          setSubStatus(r.data.available ? "available" : "taken");
+          setSubReason(r.data.reason || "");
+        })
+        .catch(() => setSubStatus("idle"));
+    }, 400);
+    return () => { if (checkTimer.current) clearTimeout(checkTimer.current); };
+  }, [workspaceSubdomain, needsCompanySetup, currentSubdomain, dismissedSetup]);
+
+  useEffect(() => {
+    if (!needsCompanySetup || dismissedSetup) return;
+    if (suggestTimer.current) clearTimeout(suggestTimer.current);
+    const name = companyName.trim();
+    if (name.length < 2) {
+      setSuggestions([]);
+      setSuggestionsLoading(false);
+      return;
+    }
+    setSuggestionsLoading(true);
+    suggestTimer.current = setTimeout(() => {
+      api.get("/api/v1/auth/suggest-subdomains/", { params: { company_name: name } })
+        .then((r) => {
+          const next = r.data.suggestions ?? [];
+          setSuggestions(next);
+          if (!subEdited && next.length > 0) {
+            setWorkspaceSubdomain(next[0].subdomain);
+          }
+        })
+        .catch(() => setSuggestions([]))
+        .finally(() => setSuggestionsLoading(false));
+    }, 400);
+    return () => { if (suggestTimer.current) clearTimeout(suggestTimer.current); };
+  }, [companyName, needsCompanySetup, dismissedSetup, subEdited]);
+
+  async function saveCompanySetup() {
+    if (workspaceSubdomain && subStatus === "taken") return;
+    setBusy(true); setErr(null);
+    try {
+      const { data } = await api.patch("/api/v1/auth/workspace/", {
+        company_name: companyName.trim() || undefined,
+        company_size: companySize || undefined,
+        subdomain: workspaceSubdomain.trim() || undefined,
+      });
+      markWaitingForSchema();
+      if (data.subdomain_changed && data.handoff_code && data.subdomain) {
+        const path = `${window.location.pathname}${window.location.search}`;
+        const next = path || "/dashboard";
+        if (data.schema_status === "ready") {
+          window.location.href = workspaceHandoffUrl(data.subdomain, data.handoff_code, next, { setup: true });
+          return;
+        }
+        stashPendingHandoff({ subdomain: data.subdomain, code: data.handoff_code, next });
+      }
+      setPayload(data as WorkspaceStatusPayload);
+      setDismissedSetup(true);
+      if (data.company_name && data.company_name !== tenantName) {
+        setSession({ tenantName: data.company_name });
+      }
+    } catch (e: any) {
+      const d = e.response?.data;
+      setErr(typeof d === "object" ? Object.values(d).flat().join(" ") : "Could not save workspace details.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function pickSuggestion(s: SubSuggestion) {
+    setSubEdited(true);
+    setWorkspaceSubdomain(s.subdomain);
+  }
+
+  if (!status) return null;
+
+  const showFailed = status.schema_status === "failed";
+  const showCompanySetup = canSetup && status.needs_company_setup && !dismissedSetup && status.schema_status !== "failed";
+
+  if (!showFailed && !showCompanySetup) return null;
+
+  return (
+    <>
+      {showFailed && (
+        <div className="rounded-2xl border border-error-200 bg-error-50 px-5 py-4">
+          <p className="text-sm font-semibold text-error-800">Workspace setup failed</p>
+          <p className="mt-1 text-sm text-error-700">Please refresh or contact support if this continues.</p>
+        </div>
+      )}
+
+      <Modal
+        open={showCompanySetup}
+        onClose={() => { if (!busy) setDismissedSetup(true); }}
+        title="Set up your company"
+        subtitle="Name your company and pick a workspace address. You can skip and finish this later."
+        size="lg"
+        overflow="visible"
+      >
+        <form onSubmit={(e) => { e.preventDefault(); saveCompanySetup(); }} className="space-y-4">
+          <Field label="Company name" name="company_name" value={companyName}
+            onChange={(e) => setCompanyName(e.target.value)} placeholder="Acme Logistics Ltd" autoFocus />
+          <CompanySizeField value={companySize} onChange={setCompanySize} />
+          <div>
+            <span className="mb-1.5 block text-sm font-medium text-ink-700">Workspace address</span>
+            <div className="flex items-stretch overflow-hidden rounded-lg border border-ink-200 bg-white shadow-sm focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/10">
+              <input
+                value={workspaceSubdomain}
+                onChange={(e) => { setSubEdited(true); setWorkspaceSubdomain(slugifyLive(e.target.value)); }}
+                className="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-sm text-ink-800 outline-none"
+                autoComplete="off"
+              />
+              <span className="flex items-center whitespace-nowrap border-l border-ink-100 bg-ink-50 px-3 text-sm text-ink-400">.{BASE_DOMAIN}</span>
+            </div>
+            <div className="mt-1.5 text-xs">
+              {subStatus === "checking" && <span className="text-ink-400">Checking availability…</span>}
+              {subStatus === "available" && workspaceSubdomain && (
+                <span className="flex items-center gap-1 text-emerald-600"><IconCheck className="h-3.5 w-3.5" /> Available</span>
+              )}
+              {subStatus === "taken" && <span className="text-red-600">{subReason || "That name is taken."}</span>}
+            </div>
+            <div className="mt-3">
+              <p className="mb-2 text-xs font-medium text-ink-500">Suggested addresses</p>
+              {suggestionsLoading && (
+                <p className="text-xs text-ink-400">Finding available names…</p>
+              )}
+              {!suggestionsLoading && companyName.trim().length < 2 && (
+                <p className="text-xs text-ink-400">Type a company name for suggestions.</p>
+              )}
+              {!suggestionsLoading && companyName.trim().length >= 2 && suggestions.length === 0 && (
+                <p className="text-xs text-ink-400">No available suggestions — try a custom address above.</p>
+              )}
+              {!suggestionsLoading && suggestions.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {suggestions.map((s) => {
+                    const active = workspaceSubdomain === s.subdomain;
+                    return (
+                      <button
+                        key={s.subdomain}
+                        type="button"
+                        onClick={() => pickSuggestion(s)}
+                        title={suggestionLabel(s.label)}
+                        className={`rounded-lg border px-3 py-1.5 text-left text-xs transition ${
+                          active
+                            ? "border-brand-500 bg-brand-50 text-brand-800"
+                            : "border-ink-200 bg-ink-50 text-ink-700 hover:border-brand-300 hover:bg-brand-50/50"
+                        }`}
+                      >
+                        <span className="block font-semibold">{s.subdomain}</span>
+                        <span className="block text-[10px] uppercase tracking-wide opacity-70">{suggestionLabel(s.label)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+          {err && <p className="text-sm font-medium text-error-700">{err}</p>}
+          <ModalActions>
+            <Button type="button" variant="ghost" onClick={() => setDismissedSetup(true)} disabled={busy}>
+              Skip for now
+            </Button>
+            <Button type="submit" loading={busy} loadingLabel="Saving…"
+              disabled={Boolean(workspaceSubdomain) && subStatus === "taken"}>
+              Save company details
+            </Button>
+          </ModalActions>
+        </form>
+      </Modal>
+    </>
+  );
+}

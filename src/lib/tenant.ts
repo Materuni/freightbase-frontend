@@ -40,6 +40,18 @@ export function workspaceUrl(sub: string): string {
   return `${APP_SCHEME}://${sub}.${BASE}${APP_SUFFIX}`;
 }
 
+/** Cross-origin handoff URL — minted after apex login or a subdomain rename. */
+export function workspaceHandoffUrl(
+  sub: string,
+  code: string,
+  next = "/dashboard",
+  extra?: { setup?: boolean },
+): string {
+  const params = new URLSearchParams({ code, next });
+  if (extra?.setup) params.set("setup", "1");
+  return `${workspaceUrl(sub)}/handoff?${params.toString()}`;
+}
+
 /** Extract a safe tenant label from either a plain subdomain or a full app/API
  * host returned by the backend. Reserved infrastructure hosts must never be
  * treated as workspaces (for example, `api.shehena.co.tz`). */

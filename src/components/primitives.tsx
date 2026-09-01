@@ -406,7 +406,8 @@ export function Select({ label, hint, error, children, className = "", dense = f
           role="listbox"
           aria-labelledby={label ? labelId : undefined}
           style={{ top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }}
-          className="fixed z-[70] overflow-y-auto overscroll-contain rounded-xl border border-ink-200 bg-white py-1 shadow-lift"
+          onMouseDown={(e) => e.stopPropagation()}
+          className="fixed z-[300] overflow-y-auto overscroll-contain rounded-xl border border-ink-200 bg-white py-1 shadow-lift"
         >
           {options.length === 0 && <div className="px-3.5 py-2.5 text-sm text-ink-400">No options</div>}
           {options.map((o, i) => {
