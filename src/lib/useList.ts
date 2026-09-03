@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "./api";
+import { apiList } from "./collections";
 
 export const DEFAULT_PAGE_SIZE = 20;
 export const PAGE_SIZE_OPTIONS = [20, 50, 75, 100];
@@ -34,7 +35,7 @@ export function useList<T = any>(path: string) {
   const [error, setError] = useState<string | null>(null);
   const reload = useCallback(async () => {
     setLoading(true); setError(null);
-    try { const { data } = await api.get(path); setItems(data.results ?? data); }
+    try { const { data } = await api.get(path); setItems(apiList<T>(data)); }
     catch (e: any) { setError(e.response?.data?.detail ?? "Failed to load"); }
     finally { setLoading(false); }
   }, [path]);
@@ -62,7 +63,7 @@ export function usePagedList<T = any>(path: string, page: number, pageSize: numb
         const start = (page - 1) * pageSize;
         setItems(data.slice(start, start + pageSize));
       } else {
-        const results = data.results ?? [];
+        const results = apiList<T>(data);
         setItems(results);
         setCount(typeof data.count === "number" ? data.count : results.length);
       }

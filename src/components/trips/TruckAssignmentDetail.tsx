@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { Button, Badge, SummaryItem } from "@/components/primitives";
 import { IconFuel, IconTruck, IconCash } from "@/components/icons";
 import { TruckAssignmentModal } from "./TruckAssignmentModal";
@@ -32,7 +33,7 @@ export function TruckAssignmentDetail({
     setExpensesLoading(true);
     api.get(`/api/v1/transportation-expenses/?trip=${trip.id}`)
       .then((r) => {
-        const rows: TransportationExpense[] = r.data.results ?? r.data;
+        const rows = apiList<TransportationExpense>(r.data);
         setExpenses(rows.filter((e) => e.assignment === assignment.id));
       })
       .catch(() => setExpenses([]))

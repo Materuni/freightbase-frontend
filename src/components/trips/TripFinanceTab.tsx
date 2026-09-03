@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { usePermissions } from "@/lib/permissions";
 import {
   formatAmountForDisplay,
@@ -125,12 +126,12 @@ export function TripFinanceTab({
   const load = () => {
     setLoading(true);
     Promise.all([
-      api.get(`/api/v1/trip-payments/?trip=${trip.id}`).then((r) => setPayments(r.data.results ?? r.data)).catch(() => setPayments([])),
-      api.get(`/api/v1/trip-additional-charges/?trip=${trip.id}`).then((r) => setCharges(r.data.results ?? r.data)).catch(() => setCharges([])),
-      api.get(`/api/v1/transportation-expenses/?trip=${trip.id}`).then((r) => setExpenses(r.data.results ?? r.data)).catch(() => setExpenses([])),
-      api.get(`/api/v1/cash-requests/?trip=${trip.id}`).then((r) => setCashRequests(r.data.results ?? r.data)).catch(() => setCashRequests([])),
-      api.get(`/api/v1/fuel-orders/?trip=${trip.id}`).then((r) => setFuelOrders(r.data.results ?? r.data)).catch(() => setFuelOrders([])),
-      api.get(`/api/v1/invoices/?trip=${trip.id}`).then((r) => setInvoices(r.data.results ?? r.data)).catch(() => setInvoices([])),
+      api.get(`/api/v1/trip-payments/?trip=${trip.id}`).then((r) => setPayments(apiList(r.data))).catch(() => setPayments([])),
+      api.get(`/api/v1/trip-additional-charges/?trip=${trip.id}`).then((r) => setCharges(apiList(r.data))).catch(() => setCharges([])),
+      api.get(`/api/v1/transportation-expenses/?trip=${trip.id}`).then((r) => setExpenses(apiList(r.data))).catch(() => setExpenses([])),
+      api.get(`/api/v1/cash-requests/?trip=${trip.id}`).then((r) => setCashRequests(apiList(r.data))).catch(() => setCashRequests([])),
+      api.get(`/api/v1/fuel-orders/?trip=${trip.id}`).then((r) => setFuelOrders(apiList(r.data))).catch(() => setFuelOrders([])),
+      api.get(`/api/v1/invoices/?trip=${trip.id}`).then((r) => setInvoices(apiList(r.data))).catch(() => setInvoices([])),
     ]).finally(() => setLoading(false));
   };
 

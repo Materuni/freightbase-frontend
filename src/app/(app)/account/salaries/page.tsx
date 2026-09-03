@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { Card, Badge, TableSkeletonRows } from "@/components/primitives";
 import { errText, money } from "@/components/finance/formatters";
 import type { Salary } from "@/components/finance/types";
@@ -20,7 +21,7 @@ export default function MySalariesPage() {
 
   useEffect(() => {
     api.get("/api/v1/salaries/mine/")
-      .then((r) => setItems(r.data.results ?? r.data))
+      .then((r) => setItems(apiList(r.data)))
       .catch((e) => setError(errText(e, "Could not load salaries.")))
       .finally(() => setLoading(false));
     api.get("/api/v1/salaries/my-deduction-estimate/")

@@ -1,5 +1,6 @@
 import { AxiosResponse } from "axios";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 
 type ListPage<T> = { results?: T[]; next?: string | null };
 
@@ -22,7 +23,7 @@ export async function fetchAllListItems<T>(path: string): Promise<T[]> {
       items.push(...body);
       break;
     }
-    items.push(...(body.results ?? []));
+    items.push(...apiList<T>(body));
     url = body.next ? nextPath(body.next) : null;
   }
   return items;

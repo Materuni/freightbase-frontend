@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { BASE_DOMAIN, workspaceHandoffUrl } from "@/lib/tenant";
 import { usePermissions } from "@/lib/permissions";
 import { useAuth } from "@/lib/auth";
@@ -109,7 +110,7 @@ export function DashboardOnboardingPrompts({
     suggestTimer.current = setTimeout(() => {
       api.get("/api/v1/auth/suggest-subdomains/", { params: { company_name: name } })
         .then((r) => {
-          const next = r.data.suggestions ?? [];
+          const next = apiList<SubSuggestion>(r.data?.suggestions);
           setSuggestions(next);
           if (!subEdited && next.length > 0) {
             setWorkspaceSubdomain(next[0].subdomain);

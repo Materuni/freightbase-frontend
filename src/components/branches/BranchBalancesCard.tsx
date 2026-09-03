@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { usePermissions } from "@/lib/permissions";
 import { Card } from "@/components/primitives";
 import { IconBuilding, IconChevronDown, IconSearch } from "@/components/icons";
@@ -37,7 +38,7 @@ export function BranchBalancesCard() {
     if (!loaded || !canViewAll) return;
     setLoading(true);
     api.get<BranchBalanceRow[]>("/api/v1/branches/balances-summary/")
-      .then((r) => setRows(r.data))
+      .then((r) => setRows(apiList(r.data)))
       .catch(() => setRows([]))
       .finally(() => setLoading(false));
   }, [loaded, canViewAll]);

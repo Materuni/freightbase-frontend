@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
 import { Button, Card, Badge, Avatar, Tag, PageLoader } from "@/components/primitives";
@@ -129,7 +130,7 @@ export default function CashRequestDetail() {
       setReq(r.data);
       try {
         const p = await api.get(`/api/v1/cash-requests/${id}/payments/`);
-        setPayments(p.data);
+        setPayments(apiList(p.data));
       } catch {
         setPayments([]);
       }

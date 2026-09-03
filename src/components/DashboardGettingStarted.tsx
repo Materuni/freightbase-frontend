@@ -30,7 +30,7 @@ function hasAny(data: any) {
   return false;
 }
 
-export function DashboardGettingStarted() {
+export function DashboardGettingStarted({ preview = false }: { preview?: boolean }) {
   const permissions = usePermissions();
   const email = useAuth((state) => state.email);
   const workspaceReady = useWorkspaceReady();
@@ -42,7 +42,13 @@ export function DashboardGettingStarted() {
   const checklistRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (!workspaceReady || !permissions.loaded) return;
+    if (!permissions.loaded) return;
+    if (preview) {
+      setInitialized(true);
+      setTourStep((current) => current ?? 0);
+      return;
+    }
+    if (!workspaceReady) return;
     let seen = false;
     const seenKey = `${SEEN_KEY}:${email?.trim().toLowerCase() || "account"}`;
     try {
@@ -51,10 +57,10 @@ export function DashboardGettingStarted() {
     } catch { /* ignore */ }
     if (!seen) setTourStep(0);
     setInitialized(true);
-  }, [email, permissions.loaded, workspaceReady]);
+  }, [email, permissions.loaded, preview, workspaceReady]);
 
   useEffect(() => {
-    if (!permissions.loaded || !workspaceReady) return;
+    if (!permissions.isOwnerOrAdmin || !workspaceReady) return;
     Promise.allSettled([
       api.get("/api/v1/clients/", { params: { page_size: 1 } }),
       api.get("/api/v1/vehicles/", { params: { page_size: 1 } }),
@@ -68,7 +74,7 @@ export function DashboardGettingStarted() {
         trips: trips.status === "fulfilled" && hasAny(trips.value.data),
       });
     });
-  }, [permissions.loaded, workspaceReady]);
+  }, [permissions.isOwnerOrAdmin, workspaceReady]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -91,10 +97,10 @@ export function DashboardGettingStarted() {
   if (!permissions.loaded || !initialized) return null;
 
   const items = [
-    ...(permissions.isOwnerOrAdmin ? [{ label: "Complete company details", href: "/settings?tab=workspace", done: !needsCompanySetup }] : []),
+    { label: "Complete company details", href: "/settings?tab=workspace", done: !needsCompanySetup },
     { label: "Add your first client", href: "/clients/create", done: completion?.clients ?? false },
     { label: "Add a vehicle", href: "/vehicles?action=create", done: completion?.vehicles ?? false },
-    ...(permissions.isOwnerOrHOD ? [{ label: "Invite a team member", href: "/team", done: completion?.team ?? false }] : []),
+    { label: "Invite a team member", href: "/team", done: completion?.team ?? false },
     { label: "Create your first trip", href: "/trips/create", done: completion?.trips ?? false },
   ];
   const tour = permissions.isOwnerOrHOD ? TOUR : TOUR.filter((item) => item.target !== "team");
@@ -117,24 +123,30 @@ export function DashboardGettingStarted() {
             <p className="mt-1 text-sm text-white/75">I’ll help you through the useful first steps.</p>
           </div>
         </div>
-        <div className="mt-5 flex items-center gap-3">
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/20">
-            <div className="h-full rounded-full bg-accent-400 transition-all" style={{ width: `${(completeCount / items.length) * 100}%` }} />
+        {permissions.isOwnerOrAdmin && (
+          <div className="mt-5 flex items-center gap-3">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/20">
+              <div className="h-full rounded-full bg-accent-400 transition-all" style={{ width: `${(completeCount / items.length) * 100}%` }} />
+            </div>
+            <span className="text-xs font-semibold text-white/75">{completeCount}/{items.length}</span>
           </div>
-          <span className="text-xs font-semibold text-white/75">{completeCount}/{items.length}</span>
-        </div>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 gap-px bg-ink-100">
-        {items.map((item) => (
-          <Link key={item.label} href={item.href} onClick={minimize} className="group flex items-start gap-3 bg-white p-4 transition hover:bg-brand-50/50">
-            <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border ${item.done ? "border-success-500 bg-success-500 text-white" : "border-ink-200 text-ink-300 group-hover:border-brand-400"}`}>
-              {item.done && <IconCheck className="h-3.5 w-3.5" />}
-            </span>
-            <span className="text-sm font-semibold leading-5 text-ink-700">{item.label}</span>
-          </Link>
-        ))}
-      </div>
+      {permissions.isOwnerOrAdmin ? (
+        <div className="grid grid-cols-1 gap-px bg-ink-100">
+          {items.map((item) => (
+            <Link key={item.label} href={item.href} onClick={minimize} className="group flex items-start gap-3 bg-white p-4 transition hover:bg-brand-50/50">
+              <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border ${item.done ? "border-success-500 bg-success-500 text-white" : "border-ink-200 text-ink-300 group-hover:border-brand-400"}`}>
+                {item.done && <IconCheck className="h-3.5 w-3.5" />}
+              </span>
+              <span className="text-sm font-semibold leading-5 text-ink-700">{item.label}</span>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <p className="px-6 py-5 text-sm leading-6 text-ink-500">Take a quick tour whenever you want a refresher on where things live.</p>
+      )}
       <div className="flex items-center justify-between border-t border-ink-100 px-5 py-3">
         <button type="button" onClick={() => { setTourStep(0); minimize(); }} className="text-xs font-semibold text-brand-600 hover:text-brand-800">Show me around</button>
         <button type="button" onClick={minimize} className="ml-auto text-xs font-semibold text-ink-400 hover:text-ink-700">Minimize</button>
@@ -168,12 +180,12 @@ export function DashboardGettingStarted() {
         </button>
       )}
 
-      {tourStep !== null && <NavigationTour steps={tour} step={tourStep} setStep={setTourStep} />}
+      {tourStep !== null && <NavigationTour preview={preview} steps={tour} step={tourStep} setStep={setTourStep} />}
     </>
   );
 }
 
-function NavigationTour({ steps, step, setStep }: { steps: readonly (typeof TOUR)[number][]; step: number; setStep: (step: number | null) => void }) {
+function NavigationTour({ preview, steps, step, setStep }: { preview: boolean; steps: readonly (typeof TOUR)[number][]; step: number; setStep: (step: number | null) => void }) {
   const [rect, setRect] = useState<DOMRect | null>(null);
   const item = steps[step];
 
@@ -190,15 +202,15 @@ function NavigationTour({ steps, step, setStep }: { steps: readonly (typeof TOUR
   const left = targetVisible ? Math.min(window.innerWidth - 360, rect.right + 18) : Math.max(16, window.innerWidth / 2 - 170);
 
   return createPortal(
-    <div className="fixed inset-0 z-[300]" role="dialog" aria-modal="true" aria-label="Workspace tour">
+    <div className="fixed inset-0 z-[300]" role="dialog" aria-modal="true" aria-label="Workspace tour" onClick={() => setStep(null)}>
       {targetVisible ? (
         <div className="pointer-events-none fixed rounded-xl ring-4 ring-accent-400" style={{ top: rect.top - 4, left: rect.left - 4, width: rect.width + 8, height: rect.height + 8, boxShadow: "0 0 0 9999px rgb(10 31 38 / 0.68)" }} />
       ) : (
         <div className="pointer-events-none fixed inset-0 bg-ink-950/70" />
       )}
-      <div className="fixed w-[340px] max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-white p-5 shadow-2xl" style={{ top, left }}>
+      <div className="fixed w-[340px] max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-white p-5 shadow-2xl" style={{ top, left }} onClick={(event) => event.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold uppercase tracking-[0.14em] text-brand-600">{step + 1} of {steps.length}</span>
+          <span className="text-xs font-bold uppercase tracking-[0.14em] text-brand-600">{preview ? "Preview · " : ""}{step + 1} of {steps.length}</span>
           <button type="button" onClick={() => setStep(null)} className="text-xs font-semibold text-ink-400 hover:text-ink-700">Skip tour</button>
         </div>
         <div className="mt-4 flex gap-3">

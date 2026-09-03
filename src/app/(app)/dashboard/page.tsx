@@ -72,7 +72,7 @@ export default function Home() {
         </div>
       </div>
 
-      <DashboardGettingStarted />
+      <DashboardGettingStarted preview={waitingForSchema} />
 
       {err && <p className="text-error-500">{err}</p>}
 

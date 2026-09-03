@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { Button, Card, Field, PageLoader } from "@/components/primitives";
 
 interface WorkflowType { id: string; name: string; description: string }
@@ -17,7 +18,7 @@ export default function WorkflowTypeDetail() {
   const [saving, setSaving] = useState(false);
 
   const load = () => {
-    api.get(`/api/v1/clearance-workflow-types/${id}/`).then((r) => { setWt(r.data); setStages(r.data.stages ?? []); }).catch(() => {});
+    api.get(`/api/v1/clearance-workflow-types/${id}/`).then((r) => { setWt(r.data); setStages(apiList(r.data?.stages)); }).catch(() => setStages([]));
   };
   useEffect(() => { if (id) load(); }, [id]);
 

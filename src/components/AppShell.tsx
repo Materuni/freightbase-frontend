@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth, useAuthHydrated } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { workspaceUrlFromDomain, apexUrl, workspaceHandoffUrl } from "@/lib/tenant";
 import { ingestSchemaStatus, useWorkspaceReady, useWorkspaceStatus, useWorkspaceStatusPoll, clearWaitingForSchema, takePendingHandoff } from "@/lib/workspaceStatus";
 import { toggleTheme } from "@/lib/theme";
@@ -361,14 +362,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (!userMenuOpen || workspaces !== null) return;
     setWsLoading(true);
     api.get("/api/v1/auth/workspaces/")
-      .then((r) => setWorkspaces(r.data.workspaces))
+      .then((r) => setWorkspaces(apiList<Workspace>(r.data?.workspaces)))
       .catch(() => setWorkspaces([]))
       .finally(() => setWsLoading(false));
   }, [userMenuOpen, workspaces]);
 
   const loadNotifs = () => {
     api.get("/api/v1/notifications/")
-      .then((r) => { setNotifs(r.data.results); setUnreadCount(r.data.unread_count); })
+      .then((r) => { setNotifs(apiList<Notif>(r.data)); setUnreadCount(Number(r.data?.unread_count || 0)); })
       .catch(() => {});
   };
 

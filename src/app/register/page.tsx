@@ -431,6 +431,9 @@ export default function RegisterPage() {
               <Link href="/login" className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-ink-200 px-4 text-sm font-semibold text-ink-600 hover:bg-ink-50">
                 Return to sign in
               </Link>
+              <a href="mailto:support@shehena.co.tz?subject=Workspace%20provisioning%20help" className="inline-flex h-10 items-center justify-center px-3 text-sm font-semibold text-brand-600 hover:text-brand-800">
+                Contact support
+              </a>
             </div>
           )}
         </div>

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { Button, Card, Badge, TextArea, TableSkeletonRows } from "@/components/primitives";
 import { ConfirmModal } from "@/components/cash/ConfirmModal";
 import { errText, money } from "@/components/finance/formatters";
@@ -16,7 +17,7 @@ export default function GuarantorLoansPage() {
   const [busy, setBusy] = useState(false);
 
   const load = () => api.get("/api/v1/loans/as-guarantor/")
-    .then((r) => setItems(r.data.results ?? r.data))
+    .then((r) => setItems(apiList(r.data)))
     .catch((e) => setError(errText(e, "Could not load guarantor loans.")))
     .finally(() => setLoading(false));
   useEffect(() => { load(); }, []);

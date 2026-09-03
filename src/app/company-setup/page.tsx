@@ -77,6 +77,7 @@ export default function CompanySetupPage() {
           <div className="mt-6 space-y-3">
             <Button type="button" loading={checking} loadingLabel="Checking…" onClick={retryLoading} className="w-full">Try again</Button>
             <Link href="/login" className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-ink-200 text-sm font-semibold text-ink-600 hover:bg-ink-50">Return to sign in</Link>
+            <a href="mailto:support@shehena.co.tz?subject=Company%20setup%20help" className="inline-flex h-10 w-full items-center justify-center text-sm font-semibold text-brand-600 hover:text-brand-800">Contact support</a>
           </div>
         </section>
       </main>

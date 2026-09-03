@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { downloadFile, fetchFileText } from "@/lib/download";
 import { Button, Card, Badge, Select } from "@/components/primitives";
 import { IconReport } from "@/components/icons";
@@ -56,13 +57,14 @@ export default function Reports() {
   const [err, setErr] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const load = () => api.get("/api/v1/reports/").then((r) => setJobs(r.data.results ?? r.data)).catch(() => {});
+  const load = () => api.get("/api/v1/reports/").then((r) => setJobs(apiList(r.data))).catch(() => setJobs([]));
   useEffect(() => {
     load();
     api.get("/api/v1/report-types/").then((r) => {
-      setTypes(r.data);
-      if (r.data.length) setSelected((s) => s || r.data[0].id);
-    }).catch(() => {});
+      const reportTypes = apiList<ReportType>(r.data);
+      setTypes(reportTypes);
+      if (reportTypes.length) setSelected((s) => s || reportTypes[0].id);
+    }).catch(() => setTypes([]));
   }, []);
 
   const selectedType = useMemo(() => types.find((t) => t.id === selected), [types, selected]);

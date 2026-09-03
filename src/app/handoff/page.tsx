@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
+import { useWorkspaceStatus, type WorkspaceStatusPayload } from "@/lib/workspaceStatus";
 import { Logo } from "@/components/Logo";
 import { Button, Spinner } from "@/components/primitives";
 import { WorkspaceSetupExperience } from "@/components/WorkspaceSetupExperience";
@@ -66,11 +67,17 @@ function HandoffExchange() {
     setState("loading");
 
     api.post("/api/v1/auth/handoff/", { code }, { signal: controller.signal, timeout: 30_000 })
-      .then(({ data }) => {
+      .then(async ({ data }) => {
         window.clearTimeout(slowTimer);
         setSession({ access: data.access, refresh: data.refresh, email: data.email,
           tenantName: data.tenant?.name, role: data.role });
         setPermissions({ role: data.role ?? null, archetype: data.archetype ?? null });
+        try {
+          const status = await api.get<WorkspaceStatusPayload>("/api/v1/auth/workspace-status/");
+          useWorkspaceStatus.getState().setPayload(status.data);
+        } catch {
+          // The destination page has its own retry state if preloading fails.
+        }
         router.replace(destination);
       })
       .catch((error) => {
@@ -147,6 +154,9 @@ function HandoffStatus({ state, onRetry }: { state: HandoffState; onRetry: () =>
             <Link href="/login" className="inline-flex min-h-10 items-center justify-center rounded-xl border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700">
               Return to sign in
             </Link>
+            <a href="mailto:support@shehena.co.tz?subject=Workspace%20handoff%20help" className="inline-flex min-h-10 items-center justify-center px-3 py-2.5 text-sm font-semibold text-brand-600 hover:text-brand-800">
+              Contact support
+            </a>
           </div>
         )}
       </section>

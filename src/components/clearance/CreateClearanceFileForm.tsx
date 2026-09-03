@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { fetchAllListItems } from "@/lib/fetchAllListItems";
 import { Button, Field, TextArea, Select, Card } from "@/components/primitives";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -78,7 +79,7 @@ export function CreateClearanceFileForm() {
     setSubTypesLoading(true);
     api.get("/api/v1/clearance-sub-file-types/", { params: { clearance_file_type: fileType, page_size: 200 } })
       .then((r) => {
-        const rows = r.data.results ?? r.data ?? [];
+        const rows = apiList<Lookup>(r.data);
         setSubTypes(rows);
         setSubType("");
       })
