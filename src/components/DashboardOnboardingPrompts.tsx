@@ -9,7 +9,7 @@ import { markWaitingForSchema, stashPendingHandoff, useWorkspaceStatus, type Wor
 import { Button, Field } from "@/components/primitives";
 import { Modal, ModalActions } from "@/components/Modal";
 import { CompanySizeField } from "@/components/CompanySizeField";
-import { IconCheck } from "@/components/icons";
+import { IconArrowRight, IconCheck } from "@/components/icons";
 
 function slugifyLive(v: string) {
   return v.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
@@ -65,6 +65,7 @@ export function DashboardOnboardingPrompts({
   const [setupOpen, setSetupOpen] = useState(false);
   const checkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const suggestTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const suggestionsRef = useRef<HTMLDivElement>(null);
   const seeded = useRef(false);
   const needsCompanySetup = status?.needs_company_setup;
   const currentSubdomain = status?.subdomain;
@@ -158,6 +159,10 @@ export function DashboardOnboardingPrompts({
     setWorkspaceSubdomain(s.subdomain);
   }
 
+  function slideSuggestions(direction: -1 | 1) {
+    suggestionsRef.current?.scrollBy({ left: direction * 220, behavior: "smooth" });
+  }
+
   function skipCompanySetup() {
     setSetupOpen(false);
     onSkip?.();
@@ -206,32 +211,45 @@ export function DashboardOnboardingPrompts({
           )}
           {subStatus === "taken" && <span className="text-red-600">{subReason || "That name is taken."}</span>}
         </div>
-        {subStatus === "taken" && (
-          <div className="mt-3">
-            <p className="mb-2 text-xs font-medium text-ink-500">Try one of these available addresses</p>
+        {(suggestionsLoading || suggestions.length > 0) && (
+          <div className="mt-3 rounded-xl border border-ink-100 bg-ink-50/70 p-3">
+            <p className="mb-2 text-xs font-semibold text-ink-600">
+              {subStatus === "taken" ? "Try an available address" : "Suggested workspace addresses"}
+            </p>
             {suggestionsLoading && <p className="text-xs text-ink-400">Finding available names…</p>}
             {!suggestionsLoading && suggestions.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {suggestions.map((s) => {
-                const active = workspaceSubdomain === s.subdomain;
-                return (
-                  <button
-                    key={s.subdomain}
-                    type="button"
-                    onClick={() => pickSuggestion(s)}
-                    title={suggestionLabel(s.label)}
-                    className={`rounded-lg border px-3 py-1.5 text-left text-xs transition ${
-                      active
-                        ? "border-brand-500 bg-brand-50 text-brand-800"
-                        : "border-ink-200 bg-ink-50 text-ink-700 hover:border-brand-300 hover:bg-brand-50/50"
-                    }`}
-                  >
-                    <span className="block font-semibold">{s.subdomain}</span>
-                    <span className="block text-[10px] uppercase tracking-wide opacity-70">{suggestionLabel(s.label)}</span>
-                  </button>
-                );
-              })}
-            </div>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => slideSuggestions(-1)} aria-label="Previous domain suggestions"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-ink-200 bg-white text-ink-500 shadow-sm transition hover:border-brand-300 hover:text-brand-700">
+                  <IconArrowRight className="h-3.5 w-3.5 rotate-180" />
+                </button>
+                <div ref={suggestionsRef} className="flex min-w-0 flex-1 gap-2 overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {suggestions.filter((suggestion) => suggestion.available !== false).map((suggestion) => {
+                    const active = workspaceSubdomain === suggestion.subdomain;
+                    return (
+                      <button
+                        key={suggestion.subdomain}
+                        type="button"
+                        onClick={() => pickSuggestion(suggestion)}
+                        title={suggestionLabel(suggestion.label)}
+                        aria-pressed={active}
+                        className={`shrink-0 rounded-lg border px-3 py-2 text-left text-xs transition ${
+                          active
+                            ? "border-brand-500 bg-white text-brand-800 shadow-sm ring-2 ring-brand-500/10"
+                            : "border-ink-200 bg-white text-ink-700 hover:border-brand-300 hover:bg-brand-50/50"
+                        }`}
+                      >
+                        <span className="block font-semibold">{suggestion.subdomain}</span>
+                        <span className="block text-[10px] uppercase tracking-wide opacity-70">{suggestionLabel(suggestion.label)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <button type="button" onClick={() => slideSuggestions(1)} aria-label="Next domain suggestions"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-ink-200 bg-white text-ink-500 shadow-sm transition hover:border-brand-300 hover:text-brand-700">
+                  <IconArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
             )}
           </div>
         )}

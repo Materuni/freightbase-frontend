@@ -200,7 +200,7 @@ function hrefPath(href: string) {
  * responsive mode, so none of Thosmamis's isExpanded/isHovered label-hiding
  * logic is needed).
  */
-function NavList({ items, perm, path }: { items: NavEntry[]; perm: Perm; path: string }) {
+function NavList({ items, perm, path, navigationReady }: { items: NavEntry[]; perm: Perm; path: string; navigationReady: boolean }) {
   const [openLabel, setOpenLabel] = useState<string | null>(null);
 
   useEffect(() => {
@@ -237,9 +237,10 @@ function NavList({ items, perm, path }: { items: NavEntry[]; perm: Perm; path: s
                     });
                     const subActive = !longerSiblingMatch && (path === thisBase || path.startsWith(`${thisBase}/`));
                     return (
-                      <Link key={s.href} href={s.href}
+                      <Link key={s.href} href={s.href} aria-disabled={!navigationReady}
+                        onClick={(event) => { if (!navigationReady) event.preventDefault(); }}
                         className={`block rounded-lg px-2.5 py-1.5 text-sm transition ${
-                          subActive ? "font-semibold text-brand-700" : "text-ink-500 hover:text-ink-800"}`}>
+                          !navigationReady ? "cursor-wait text-ink-300" : subActive ? "font-semibold text-brand-700" : "text-ink-500 hover:text-ink-800"}`}>
                         {s.label}
                       </Link>
                     );
@@ -252,10 +253,12 @@ function NavList({ items, perm, path }: { items: NavEntry[]; perm: Perm; path: s
 
         if (!n.href) return null;
         const active = path === n.href || path.startsWith(`${n.href}/`);
+        const linkReady = navigationReady || n.href === "/dashboard";
         return (
-          <Link key={n.href} href={n.href} data-tour={n.tourId}
+          <Link key={n.href} href={n.href} data-tour={n.tourId} aria-disabled={!linkReady}
+            onClick={(event) => { if (!linkReady) event.preventDefault(); }}
             className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-              active ? "bg-brand-50 text-brand-700" : "text-ink-500 hover:bg-ink-50 hover:text-ink-800"}`}>
+              !linkReady ? "cursor-wait text-ink-300" : active ? "bg-brand-50 text-brand-700" : "text-ink-500 hover:bg-ink-50 hover:text-ink-800"}`}>
             <n.Icon className={`h-[18px] w-[18px] ${active ? "text-brand-600" : "text-ink-400"}`} />
             {n.label}
           </Link>
@@ -463,13 +466,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div>
             <div className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-ink-400">Menu</div>
             <div className="space-y-1">
-              <NavList items={NAV} perm={perm} path={path} />
+              <NavList items={NAV} perm={perm} path={path} navigationReady={workspaceReady} />
             </div>
           </div>
           <div>
             <div className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-ink-400">Organization</div>
             <div className="space-y-1">
-              <NavList items={NAV_TEAM} perm={perm} path={path} />
+              <NavList items={NAV_TEAM} perm={perm} path={path} navigationReady={workspaceReady} />
             </div>
           </div>
         </nav>

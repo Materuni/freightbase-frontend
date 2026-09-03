@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
 import { useWorkspaceReady, useWorkspaceStatus } from "@/lib/workspaceStatus";
 import { IconArrowRight, IconCheck, IconGrid, IconSpark } from "@/components/icons";
@@ -30,7 +31,8 @@ function hasAny(data: any) {
 }
 
 export function DashboardGettingStarted() {
-  const canGuide = usePermissions((state) => state.isOwnerOrAdmin);
+  const permissions = usePermissions();
+  const email = useAuth((state) => state.email);
   const workspaceReady = useWorkspaceReady();
   const needsCompanySetup = useWorkspaceStatus((state) => state.payload?.needs_company_setup ?? false);
   const [completion, setCompletion] = useState<Completion | null>(null);
@@ -40,17 +42,19 @@ export function DashboardGettingStarted() {
   const checklistRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    if (!workspaceReady || !permissions.loaded) return;
     let seen = false;
+    const seenKey = `${SEEN_KEY}:${email?.trim().toLowerCase() || "account"}`;
     try {
-      seen = localStorage.getItem(SEEN_KEY) === "1";
-      if (!seen) localStorage.setItem(SEEN_KEY, "1");
+      seen = localStorage.getItem(seenKey) === "1";
+      if (!seen) localStorage.setItem(seenKey, "1");
     } catch { /* ignore */ }
     if (!seen) setTourStep(0);
     setInitialized(true);
-  }, []);
+  }, [email, permissions.loaded, workspaceReady]);
 
   useEffect(() => {
-    if (!canGuide || !workspaceReady) return;
+    if (!permissions.loaded || !workspaceReady) return;
     Promise.allSettled([
       api.get("/api/v1/clients/", { params: { page_size: 1 } }),
       api.get("/api/v1/vehicles/", { params: { page_size: 1 } }),
@@ -64,7 +68,7 @@ export function DashboardGettingStarted() {
         trips: trips.status === "fulfilled" && hasAny(trips.value.data),
       });
     });
-  }, [canGuide, workspaceReady]);
+  }, [permissions.loaded, workspaceReady]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -84,15 +88,16 @@ export function DashboardGettingStarted() {
     };
   }, [expanded]);
 
-  if (!canGuide || !initialized) return null;
+  if (!permissions.loaded || !initialized) return null;
 
   const items = [
-    { label: "Complete company details", href: "/settings?tab=workspace", done: !needsCompanySetup },
+    ...(permissions.isOwnerOrAdmin ? [{ label: "Complete company details", href: "/settings?tab=workspace", done: !needsCompanySetup }] : []),
     { label: "Add your first client", href: "/clients/create", done: completion?.clients ?? false },
     { label: "Add a vehicle", href: "/vehicles?action=create", done: completion?.vehicles ?? false },
-    { label: "Invite a team member", href: "/team", done: completion?.team ?? false },
+    ...(permissions.isOwnerOrHOD ? [{ label: "Invite a team member", href: "/team", done: completion?.team ?? false }] : []),
     { label: "Create your first trip", href: "/trips/create", done: completion?.trips ?? false },
   ];
+  const tour = permissions.isOwnerOrHOD ? TOUR : TOUR.filter((item) => item.target !== "team");
   const completeCount = items.filter((item) => item.done).length;
 
   function minimize() {
@@ -163,14 +168,14 @@ export function DashboardGettingStarted() {
         </button>
       )}
 
-      {tourStep !== null && <NavigationTour step={tourStep} setStep={setTourStep} />}
+      {tourStep !== null && <NavigationTour steps={tour} step={tourStep} setStep={setTourStep} />}
     </>
   );
 }
 
-function NavigationTour({ step, setStep }: { step: number; setStep: (step: number | null) => void }) {
+function NavigationTour({ steps, step, setStep }: { steps: readonly (typeof TOUR)[number][]; step: number; setStep: (step: number | null) => void }) {
   const [rect, setRect] = useState<DOMRect | null>(null);
-  const item = TOUR[step];
+  const item = steps[step];
 
   useEffect(() => {
     const update = () => setRect(document.querySelector(`[data-tour="${item.target}"]`)?.getBoundingClientRect() ?? null);
@@ -193,7 +198,7 @@ function NavigationTour({ step, setStep }: { step: number; setStep: (step: numbe
       )}
       <div className="fixed w-[340px] max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-white p-5 shadow-2xl" style={{ top, left }}>
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold uppercase tracking-[0.14em] text-brand-600">{step + 1} of {TOUR.length}</span>
+          <span className="text-xs font-bold uppercase tracking-[0.14em] text-brand-600">{step + 1} of {steps.length}</span>
           <button type="button" onClick={() => setStep(null)} className="text-xs font-semibold text-ink-400 hover:text-ink-700">Skip tour</button>
         </div>
         <div className="mt-4 flex gap-3">
@@ -202,8 +207,8 @@ function NavigationTour({ step, setStep }: { step: number; setStep: (step: numbe
         </div>
         <div className="mt-5 flex items-center justify-between">
           <button type="button" disabled={step === 0} onClick={() => setStep(step - 1)} className="text-sm font-semibold text-ink-500 disabled:opacity-30">Back</button>
-          <button type="button" onClick={() => step === TOUR.length - 1 ? setStep(null) : setStep(step + 1)} className="inline-flex items-center gap-2 rounded-xl bg-deep-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-deep-700">
-            {step === TOUR.length - 1 ? "Finish" : "Next"} <IconArrowRight className="h-4 w-4" />
+          <button type="button" onClick={() => step === steps.length - 1 ? setStep(null) : setStep(step + 1)} className="inline-flex items-center gap-2 rounded-xl bg-deep-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-deep-700">
+            {step === steps.length - 1 ? "Finish" : "Next"} <IconArrowRight className="h-4 w-4" />
           </button>
         </div>
       </div>

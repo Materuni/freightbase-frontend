@@ -73,6 +73,8 @@ export default function RegisterPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [pollAttempt, setPollAttempt] = useState(0);
 
   useEffect(() => {
     if (currentSubdomain()) {
@@ -89,6 +91,7 @@ export default function RegisterPage() {
         setOnboardingToken(saved.token);
         setSubdomain(saved.subdomain || "");
         setHandoffCode(saved.handoffCode || "");
+        setOtpVerified(Boolean(saved.verified));
         setForm((current) => ({ ...current, admin_email: saved.email || "", phone: saved.phone || "" }));
         setStage(saved.handoffCode ? "provisioning" : saved.phone ? "code" : "phone");
       }
@@ -152,7 +155,7 @@ export default function RegisterPage() {
       stopped = true;
       if (timer) clearTimeout(timer);
     };
-  }, [handoffCode, onboardingToken, openWorkspace, stage, subdomain]);
+  }, [handoffCode, onboardingToken, openWorkspace, pollAttempt, stage, subdomain]);
 
   async function createAccount(event: React.FormEvent) {
     event.preventDefault();
@@ -198,6 +201,7 @@ export default function RegisterPage() {
     setHandoffCode("");
     setSubdomain("");
     setCooldown(0);
+    setOtpVerified(false);
     setError(null);
   }
 
@@ -208,6 +212,7 @@ export default function RegisterPage() {
 
     setBusy(true);
     setError(null);
+    setOtpVerified(false);
     try {
       await api.post("/api/v1/auth/otp/request/", { phone: form.phone.trim() }, bearer(onboardingToken));
       sessionStorage.setItem(SESSION_KEY, JSON.stringify({
@@ -225,18 +230,12 @@ export default function RegisterPage() {
     }
   }
 
-  async function verifyOtp(event: React.FormEvent) {
-    event.preventDefault();
-    if (!form.code.trim()) return setError("Enter the verification code sent to your phone.");
+  async function finishOnboarding() {
     if (!onboardingToken) return setError("Your onboarding session has expired. Please reload and register again.");
 
     setBusy(true);
     setError(null);
     try {
-      await api.post("/api/v1/auth/otp/verify/", {
-        phone: form.phone.trim(),
-        code: form.code.trim(),
-      }, bearer(onboardingToken));
       const { data } = await api.post<CompleteResponse>(
         "/api/v1/auth/onboarding/complete/",
         undefined,
@@ -255,15 +254,49 @@ export default function RegisterPage() {
         subdomain: completedSubdomain,
         email: form.admin_email,
         phone: form.phone.trim(),
+        verified: true,
         handoffCode: data.handoff_code,
         schemaStatus: String(data.workspace_status || "provisioning").toLowerCase(),
       }));
       setStage("provisioning");
     } catch (requestError) {
-      setError(errorMessage(requestError, "We couldn't verify that code. Check it and try again."));
+      setError(errorMessage(requestError, "Your phone is verified, but we couldn't create the workspace. Continue to try again."));
     } finally {
       setBusy(false);
     }
+  }
+
+  async function verifyOtp(event: React.FormEvent) {
+    event.preventDefault();
+    if (otpVerified) {
+      await finishOnboarding();
+      return;
+    }
+    if (!form.code.trim()) return setError("Enter the verification code sent to your phone.");
+    if (!onboardingToken) return setError("Your onboarding session has expired. Please reload and register again.");
+
+    setBusy(true);
+    setError(null);
+    try {
+      await api.post("/api/v1/auth/otp/verify/", {
+        phone: form.phone.trim(),
+        code: form.code.trim(),
+      }, bearer(onboardingToken));
+      setOtpVerified(true);
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+        token: onboardingToken,
+        subdomain,
+        email: form.admin_email,
+        phone: form.phone.trim(),
+        verified: true,
+      }));
+    } catch (requestError) {
+      setError(errorMessage(requestError, "We couldn't verify that code. Check it and try again."));
+      setBusy(false);
+      return;
+    }
+    setBusy(false);
+    await finishOnboarding();
   }
 
   const score = passwordScore(form.admin_password);
@@ -369,12 +402,12 @@ export default function RegisterPage() {
           )}
           {error && <ErrorBanner message={error} />}
           <Button type="submit" disabled={stage === "phone" && !phoneReady} loading={busy}
-            loadingLabel={stage === "phone" ? "Sending code…" : "Verifying…"} className="w-full">
-            {stage === "phone" ? <>Send code <IconArrowRight className="h-4 w-4" /></> : "Verify and create workspace"}
+            loadingLabel={stage === "phone" ? "Sending code…" : otpVerified ? "Creating workspace…" : "Verifying…"} className="w-full">
+            {stage === "phone" ? <>Send code <IconArrowRight className="h-4 w-4" /></> : otpVerified ? "Continue creating workspace" : "Verify and create workspace"}
           </Button>
           {stage === "code" && (
             <div className="flex flex-col items-center gap-3 text-xs sm:flex-row sm:justify-between">
-              <button type="button" onClick={() => { setError(null); setStage("phone"); }} className="font-semibold text-ink-500 hover:text-ink-800">Change phone</button>
+              <button type="button" onClick={() => { setError(null); setOtpVerified(false); setStage("phone"); }} className="font-semibold text-ink-500 hover:text-ink-800">Change phone</button>
               <p className="text-ink-500">
                 Didn’t get it?{" "}
                 <button type="button" disabled={busy || cooldown > 0} onClick={() => requestOtp()} className="font-bold text-brand-600 hover:underline disabled:cursor-not-allowed disabled:text-ink-400 disabled:no-underline">
@@ -387,9 +420,19 @@ export default function RegisterPage() {
       )}
 
       {stage === "provisioning" && (
-        <div>
+        <div className="space-y-4">
           <WorkspaceSetupExperience compact />
           {error && <ErrorBanner message={error} />}
+          {error && (
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button type="button" onClick={() => { setError(null); setPollAttempt((value) => value + 1); }} className="flex-1">
+                Check again
+              </Button>
+              <Link href="/login" className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-ink-200 px-4 text-sm font-semibold text-ink-600 hover:bg-ink-50">
+                Return to sign in
+              </Link>
+            </div>
+          )}
         </div>
       )}
     </AuthSplitShell>

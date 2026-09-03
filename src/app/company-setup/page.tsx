@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DashboardOnboardingPrompts } from "@/components/DashboardOnboardingPrompts";
 import { Logo } from "@/components/Logo";
-import { PageLoader } from "@/components/primitives";
+import { Button, PageLoader } from "@/components/primitives";
+import { api } from "@/lib/api";
 import { useAuth, useAuthHydrated } from "@/lib/auth";
 import { useWorkspaceStatus, useWorkspaceStatusPoll } from "@/lib/workspaceStatus";
 
@@ -18,7 +20,18 @@ export default function CompanySetupPage() {
   const hydrated = useAuthHydrated();
   const access = useAuth((state) => state.access);
   const status = useWorkspaceStatus((state) => state.payload);
+  const setPayload = useWorkspaceStatus((state) => state.setPayload);
+  const [slow, setSlow] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
   useWorkspaceStatusPoll();
+
+  useEffect(() => {
+    if (!hydrated || !access || status) return;
+    const timer = window.setTimeout(() => setSlow(true), 10000);
+    return () => window.clearTimeout(timer);
+  }, [access, hydrated, retryKey, status]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -29,10 +42,43 @@ export default function CompanySetupPage() {
     if (status && !status.needs_company_setup) router.replace("/dashboard");
   }, [access, hydrated, router, status]);
 
-  if (!hydrated || !access || !status) {
+  async function retryLoading() {
+    setChecking(true);
+    setSlow(false);
+    setLoadError(null);
+    try {
+      const { data } = await api.get("/api/v1/auth/workspace-status/");
+      setPayload(data);
+    } catch {
+      setLoadError("We still can’t reach your workspace. Check your connection and try again.");
+      setSlow(true);
+    } finally {
+      setChecking(false);
+      setRetryKey((value) => value + 1);
+    }
+  }
+
+  if (!hydrated || !access || (!status && !slow)) {
     return (
       <main className="grid min-h-dvh place-items-center bg-ink-50 px-6">
         <PageLoader fill={false} label="Loading company setup…" />
+      </main>
+    );
+  }
+
+  if (!status) {
+    return (
+      <main className="grid min-h-dvh place-items-center bg-ink-50 px-6">
+        <section className="w-full max-w-md rounded-3xl border border-ink-100 bg-white p-8 text-center shadow-card">
+          <Logo className="mx-auto h-8" />
+          <h1 className="mt-7 font-display text-2xl font-extrabold text-ink-900">Setup is taking longer than expected</h1>
+          <p className="mt-2 text-sm leading-6 text-ink-500">Your progress is safe. We can check the workspace again without restarting registration.</p>
+          {loadError && <p role="alert" className="mt-4 rounded-xl bg-error-50 px-3 py-2.5 text-xs font-medium text-error-700">{loadError}</p>}
+          <div className="mt-6 space-y-3">
+            <Button type="button" loading={checking} loadingLabel="Checking…" onClick={retryLoading} className="w-full">Try again</Button>
+            <Link href="/login" className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-ink-200 text-sm font-semibold text-ink-600 hover:bg-ink-50">Return to sign in</Link>
+          </div>
+        </section>
       </main>
     );
   }
