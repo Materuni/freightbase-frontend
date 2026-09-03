@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { Button, Badge, SummaryItem } from "@/components/primitives";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import { IconCash, IconLayers, IconTruck, IconUsers } from "@/components/icons";
@@ -48,7 +49,7 @@ export function TripOverviewTab({
   useEffect(() => {
     setExpensesLoading(true);
     api.get(`/api/v1/transportation-expenses/?trip=${trip.id}`)
-      .then((r) => setExpenses(r.data.results ?? r.data))
+      .then((r) => setExpenses(apiList(r.data)))
       .catch(() => setExpenses([]))
       .finally(() => setExpensesLoading(false));
   }, [trip.id]);

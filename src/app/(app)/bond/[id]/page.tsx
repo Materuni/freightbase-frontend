@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { Button, Card, Badge, Field, PageLoader } from "@/components/primitives";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import { IconShield, IconArrowRight } from "@/components/icons";
@@ -31,9 +32,9 @@ export default function InBondFileDetail() {
 
   const load = () => {
     api.get(`/api/v1/in-bond-files/${id}/`).then((r) => setFile(r.data)).catch(() => {});
-    api.get(`/api/v1/chassis-units/?inbond_file=${id}`).then((r) => setChassis(r.data.results ?? r.data)).catch(() => {});
-    api.get(`/api/v1/bond-extensions/?inbond_file=${id}`).then((r) => setExtensions(r.data.results ?? r.data)).catch(() => {});
-    api.get(`/api/v1/ex-bond-files/?inbond_file=${id}`).then((r) => setExbonds(r.data.results ?? r.data)).catch(() => {});
+    api.get(`/api/v1/chassis-units/?inbond_file=${id}`).then((r) => setChassis(apiList(r.data))).catch(() => setChassis([]));
+    api.get(`/api/v1/bond-extensions/?inbond_file=${id}`).then((r) => setExtensions(apiList(r.data))).catch(() => setExtensions([]));
+    api.get(`/api/v1/ex-bond-files/?inbond_file=${id}`).then((r) => setExbonds(apiList(r.data))).catch(() => setExbonds([]));
   };
   useEffect(() => { if (id) load(); }, [id]);
 

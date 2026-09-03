@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { usePermissions } from "@/lib/permissions";
 import { Card, Select } from "@/components/primitives";
 import { formatBranchMoney, type Branch } from "@/components/branches/types";
@@ -28,7 +29,7 @@ export default function DailyBranchBalancesPage() {
 
   useEffect(() => {
     const ep = canViewAll ? "/api/v1/branches/" : "/api/v1/branches/accessible/";
-    api.get(ep).then((r) => setBranches(r.data.results ?? r.data)).catch(() => setBranches([]));
+    api.get(ep).then((r) => setBranches(apiList(r.data))).catch(() => setBranches([]));
   }, [canViewAll]);
 
   useEffect(() => {

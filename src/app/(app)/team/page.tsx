@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { useAuth } from "@/lib/auth";
 import { apexUrl } from "@/lib/tenant";
 import { Button, Card, Badge, Field, Select, Avatar, TableSkeletonRows } from "@/components/primitives";
@@ -48,7 +49,7 @@ export default function TeamUsersPage() {
 
   const load = () =>
     api.get(filters.department ? `/api/v1/auth/team/by-department/${filters.department}/` : "/api/v1/auth/team/")
-      .then((r) => setMembers(r.data.results ?? r.data))
+      .then((r) => setMembers(apiList(r.data)))
       .catch(() => setMembers([]))
       .finally(() => setLoading(false));
   useEffect(() => { setLoading(true); load(); }, [filters.department]);

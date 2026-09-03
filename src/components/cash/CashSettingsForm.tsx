@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { usePermissions } from "@/lib/permissions";
 import { Button, Card, Checkbox, Field, Select } from "@/components/primitives";
 
@@ -59,8 +60,7 @@ export function CashSettingsForm() {
       api.get("/api/v1/job-categories/"),
     ]).then(([config, cats]) => {
       setForm(config.data);
-      const raw = cats.data;
-      setJobs(raw.results ?? raw);
+      setJobs(apiList(cats.data));
     }).catch(() => setErr("Couldn't load cash settings."));
   }, []);
 

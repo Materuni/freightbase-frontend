@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { usePermissions } from "@/lib/permissions";
 import { Button, Card, Checkbox, Select, Field, TextArea } from "@/components/primitives";
 import { ConfirmModal } from "@/components/cash/ConfirmModal";
@@ -32,7 +33,7 @@ export default function ProjectedEomPage() {
   };
   useEffect(() => { load(); }, [month, year]);
   useEffect(() => {
-    api.get("/api/v1/auth/team/").then((r) => setTeam(r.data.results ?? r.data)).catch(() => {});
+    api.get("/api/v1/auth/team/").then((r) => setTeam(apiList(r.data))).catch(() => setTeam([]));
   }, []);
 
   const rows = useMemo(() => {

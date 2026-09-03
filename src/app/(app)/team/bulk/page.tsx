@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { Button, Card, Checkbox, Select } from "@/components/primitives";
 import { ListFilterBar } from "@/components/ListFiltersCollapse";
 import { IconUsers } from "@/components/icons";
@@ -28,7 +29,7 @@ export default function BulkUpdatesPage() {
   const { items: departments } = useList<Department>("/api/v1/departments/");
   const [options, setOptions] = useState<{ roles: Choice[]; archetypes: Choice[] }>({ roles: [], archetypes: [] });
 
-  const load = () => api.get("/api/v1/auth/team/").then((r) => setMembers(r.data)).catch(() => setMembers([]));
+  const load = () => api.get("/api/v1/auth/team/").then((r) => setMembers(apiList(r.data))).catch(() => setMembers([]));
   useEffect(() => { load(); }, []);
   useEffect(() => {
     api.get("/api/v1/auth/team/role-options/").then((r) => setOptions(r.data)).catch(() => {});

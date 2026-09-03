@@ -4,10 +4,10 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
-import { isWorkspaceNotReadyError, useWorkspaceReady, SETUP_LOADER_LABEL, useWaitingForSchema } from "@/lib/workspaceStatus";
+import { isWorkspaceNotReadyError, useWorkspaceReady, useWaitingForSchema } from "@/lib/workspaceStatus";
 import { Card, Badge, PageLoader } from "@/components/primitives";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
-import { DashboardOnboardingPrompts } from "@/components/DashboardOnboardingPrompts";
+import { DashboardGettingStarted } from "@/components/DashboardGettingStarted";
 import { MultiAreaChart, CHART_PRIMARY, CHART_HIGHLIGHT } from "@/components/charts";
 import {
   IconArrowRight,
@@ -49,12 +49,19 @@ export default function Home() {
 
   const k = a?.kpis;
 
-  if (waitingForSchema) {
-    return <PageLoader label={SETUP_LOADER_LABEL} />;
-  }
-
   return (
     <div className="space-y-8">
+      {waitingForSchema && (
+        <div className="flex items-center gap-3 rounded-2xl border border-brand-100 bg-white px-4 py-3 shadow-sm">
+          <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
+          </span>
+          <div>
+            <p className="text-sm font-bold text-ink-800">Finishing your workspace setup…</p>
+            <p className="text-xs text-ink-500">You can look around while we complete the final details in the background.</p>
+          </div>
+        </div>
+      )}
       <div>
         <div>
           <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
@@ -65,11 +72,11 @@ export default function Home() {
         </div>
       </div>
 
-      <DashboardOnboardingPrompts />
+      <DashboardGettingStarted preview={waitingForSchema} />
 
       {err && <p className="text-error-500">{err}</p>}
 
-      {canSeeBalances && <BranchBalancesCard />}
+      {workspaceReady && canSeeBalances && <BranchBalancesCard />}
 
       {workspaceReady && !a && !err && <PageLoader />}
 

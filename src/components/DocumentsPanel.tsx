@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { downloadFile } from "@/lib/download";
 import { Button, Card, FileInput, Select } from "@/components/primitives";
 import { IconFile } from "@/components/icons";
@@ -33,7 +34,7 @@ export function DocumentsPanel({
 
   const load = () => {
     api.get("/api/v1/documents/", { params: { app_label: appLabel, model_name: modelName, object_id: objectId } })
-      .then((r) => setDocs(r.data.results ?? r.data)).catch(() => {});
+      .then((r) => setDocs(apiList(r.data))).catch(() => setDocs([]));
   };
   useEffect(() => { if (objectId) load(); }, [appLabel, modelName, objectId]);
 

@@ -1,13 +1,17 @@
 "use client";
-import { Suspense, useEffect, useState } from "react";
+
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
-import { AuthSplitShell } from "@/components/AuthSplitShell";
-import { PageLoader } from "@/components/primitives";
-import { SETUP_LOADER_LABEL } from "@/lib/workspaceStatus";
+import { useWorkspaceStatus, type WorkspaceStatusPayload } from "@/lib/workspaceStatus";
+import { Logo } from "@/components/Logo";
+import { Button, Spinner } from "@/components/primitives";
+import { WorkspaceSetupExperience } from "@/components/WorkspaceSetupExperience";
+
+type HandoffState = "loading" | "slow" | "error";
 
 /**
  * Lands on a tenant's own subdomain after an apex sign-in. Exchanges the
@@ -17,7 +21,7 @@ import { SETUP_LOADER_LABEL } from "@/lib/workspaceStatus";
  */
 export default function HandoffPage() {
   return (
-    <Suspense fallback={<HandoffStatus state="loading" />}>
+    <Suspense fallback={<HandoffStatus state="loading" onRetry={() => {}} />}>
       <HandoffExchange />
     </Suspense>
   );
@@ -28,54 +32,134 @@ function HandoffExchange() {
   const params = useSearchParams();
   const setSession = useAuth((s) => s.setSession);
   const setPermissions = usePermissions((s) => s.setPermissions);
-  const [state, setState] = useState<"loading" | "error">("loading");
-  const [message, setMessage] = useState("");
-  const setup = params.get("setup") === "1";
+  const codeRef = useRef<string | null>(null);
+  const [handoff] = useState(() => ({
+    code: params.get("code"),
+    next: params.get("next"),
+    setup: params.get("setup") === "1",
+  }));
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<HandoffState>("loading");
 
   useEffect(() => {
-    const code = params.get("code");
-    if (!code) { setState("error"); setMessage("Missing sign-in code."); return; }
+    const code = codeRef.current ?? handoff.code;
+    if (!code) {
+      setState("error");
+      return;
+    }
+    codeRef.current = code;
 
-    const next = params.get("next");
-    const destination = next && next.startsWith("/") ? next : "/dashboard";
+    // A handoff code is a short-lived credential. Keep it in memory for a
+    // possible retry, but remove it from the address bar and browser history.
+    const cleanParams = new URLSearchParams(window.location.search);
+    cleanParams.delete("code");
+    const cleanQuery = cleanParams.toString();
+    window.history.replaceState(
+      { ...window.history.state },
+      "",
+      `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ""}`,
+    );
 
-    api.post("/api/v1/auth/handoff/", { code })
-      .then(({ data }) => {
+    const next = handoff.next;
+    const destination = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+    const controller = new AbortController();
+    const slowTimer = window.setTimeout(() => setState("slow"), 10_000);
+    setState("loading");
+
+    api.post("/api/v1/auth/handoff/", { code }, { signal: controller.signal, timeout: 30_000 })
+      .then(async ({ data }) => {
+        window.clearTimeout(slowTimer);
         setSession({ access: data.access, refresh: data.refresh, email: data.email,
           tenantName: data.tenant?.name, role: data.role });
         setPermissions({ role: data.role ?? null, archetype: data.archetype ?? null });
+        try {
+          const status = await api.get<WorkspaceStatusPayload>("/api/v1/auth/workspace-status/");
+          useWorkspaceStatus.getState().setPayload(status.data);
+        } catch {
+          // The destination page has its own retry state if preloading fails.
+        }
         router.replace(destination);
       })
-      .catch((e) => {
-        setState("error");
-        setMessage(e.response?.data?.detail ?? "This sign-in link is no longer valid.");
+      .catch((error) => {
+        window.clearTimeout(slowTimer);
+        if (error?.code !== "ERR_CANCELED") setState("error");
       });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
-  if (setup && state === "loading") {
-    return <PageLoader label={SETUP_LOADER_LABEL} />;
+    return () => {
+      window.clearTimeout(slowTimer);
+      controller.abort();
+    };
+    // setSession and setPermissions are stable Zustand actions.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt, handoff, router]);
+
+  if (handoff.setup && state === "loading") {
+    return (
+      <main className="grid min-h-dvh place-items-center bg-ink-50 px-6">
+        <WorkspaceSetupExperience />
+      </main>
+    );
   }
 
-  return <HandoffStatus state={state} message={message} />;
+  return <HandoffStatus state={state} onRetry={() => setAttempt((value) => value + 1)} />;
 }
 
-function HandoffStatus({ state, message }: { state: "loading" | "error"; message?: string }) {
+function HandoffStatus({ state, onRetry }: { state: HandoffState; onRetry: () => void }) {
+  const waiting = state === "loading";
+  const slow = state === "slow";
+
   return (
-    <AuthSplitShell
-      title={state === "loading" ? "Signing you in…" : "Couldn't sign you in"}
-      subtitle={state === "loading" ? "Completing sign-in on your workspace." : (message || "Please sign in again.")}
-    >
-      {state === "loading" ? (
-        <div className="flex items-center gap-3 text-sm text-ink-500">
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
-          Please wait…
+    <main className="relative isolate flex min-h-dvh items-center justify-center overflow-hidden bg-ink-50 px-6 py-12">
+      <div className="absolute inset-x-0 top-0 h-1 brand-gradient" aria-hidden />
+      <div className="absolute -left-32 -top-32 -z-10 h-96 w-96 rounded-full bg-brand-100/70 blur-3xl" aria-hidden />
+      <div className="absolute -bottom-40 -right-24 -z-10 h-96 w-96 rounded-full bg-accent-100/60 blur-3xl" aria-hidden />
+
+      <section className="w-full max-w-md rounded-3xl border border-ink-100 bg-white px-7 py-10 text-center shadow-card sm:px-10">
+        <Logo className="mx-auto h-8" />
+
+        <div className="mx-auto mt-10 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
+          {waiting ? (
+            <Spinner className="h-7 w-7" />
+          ) : slow ? (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-8 w-8" aria-hidden>
+              <circle cx="12" cy="12" r="9" /><path strokeLinecap="round" d="M12 7v5l3 2" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-8 w-8 text-error-600" aria-hidden>
+              <circle cx="12" cy="12" r="9" /><path strokeLinecap="round" d="M12 7v6M12 17h.01" />
+            </svg>
+          )}
         </div>
-      ) : (
-        <Link href="/login" className="inline-flex items-center gap-2 rounded-xl brand-gradient px-5 py-2.5 text-sm font-semibold text-white">
-          Back to sign in
-        </Link>
-      )}
-    </AuthSplitShell>
+
+        <div className="mt-6" role="status" aria-live="polite">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink-900">
+            {waiting ? "Opening your workspace…" : slow ? "This is taking longer than usual" : "We couldn't open your workspace"}
+          </h1>
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink-500">
+            {waiting
+              ? "Your secure workspace is almost ready."
+              : slow
+                ? "You can keep waiting, or try the secure connection again."
+                : "The sign-in link may have expired or the connection was interrupted. Please try again."}
+          </p>
+        </div>
+
+        {waiting ? (
+          <div className="mx-auto mt-8 h-1 w-32 overflow-hidden rounded-full bg-brand-100" aria-hidden>
+            <div className="h-full w-1/2 animate-pulse rounded-full bg-brand-500" />
+          </div>
+        ) : (
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <Button type="button" onClick={onRetry}>Try again</Button>
+            <Link href="/login" className="inline-flex min-h-10 items-center justify-center rounded-xl border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700">
+              Return to sign in
+            </Link>
+            <a href="mailto:support@shehena.co.tz?subject=Workspace%20handoff%20help" className="inline-flex min-h-10 items-center justify-center px-3 py-2.5 text-sm font-semibold text-brand-600 hover:text-brand-800">
+              Contact support
+            </a>
+          </div>
+        )}
+      </section>
+    </main>
   );
 }

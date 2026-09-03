@@ -2,6 +2,7 @@ import axios from "axios";
 import { apiBase } from "./tenant";
 import { useAuth, isAuthHydrated } from "./auth";
 import { usePermissions } from "./permissions";
+import { reportError } from "./observability";
 
 export const api = axios.create();
 
@@ -104,6 +105,15 @@ api.interceptors.response.use(
       // was open) — refresh so nav/gated UI catches up on the next render
       // instead of just leaving a stale-but-visible action around.
       usePermissions.getState().refresh();
+    }
+    if (!status || status >= 500) {
+      reportError(error, {
+        area: "api",
+        status,
+        method: original?.method?.toUpperCase(),
+        path: original?.url?.split("?")[0],
+        requestId: error.response?.headers?.["x-request-id"],
+      });
     }
     return Promise.reject(error);
   }

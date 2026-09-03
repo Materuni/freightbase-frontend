@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { Card, Badge, Button } from "@/components/primitives";
 import { IconCard, IconCheck, IconClock, IconUsers } from "@/components/icons";
 
@@ -40,7 +41,7 @@ export default function Billing() {
   const load = () => api.get("/api/v1/billing/subscription/").then((r) => setSub(r.data)).catch(() => setSub(null));
   useEffect(() => {
     load();
-    api.get("/api/v1/plans/").then((r) => setPlans(r.data)).catch(() => setPlans([]));
+    api.get("/api/v1/plans/").then((r) => setPlans(apiList(r.data))).catch(() => setPlans([]));
   }, []);
 
   async function changePlan(code: string) {

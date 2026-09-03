@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { useAuth } from "@/lib/auth";
 import { Button, Card, Badge, Field, TextArea, Select, TableSkeletonRows } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
@@ -21,7 +22,7 @@ export default function MyAdvancesPage() {
   const load = async () => {
     const me = await resolveMyUserId(email);
     const r = await api.get("/api/v1/advance-salary-requests/");
-    const all: Advance[] = r.data.results ?? r.data;
+    const all = apiList<Advance>(r.data);
     setItems(me ? all.filter((row) => row.employee === me) : []);
     setLoading(false);
   };

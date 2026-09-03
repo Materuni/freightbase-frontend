@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { Button, Card, Badge, TableSkeletonRows } from "@/components/primitives";
 import { errText, money } from "@/components/finance/formatters";
 import { formatDisplayLabel } from "@/lib/textFormatting";
@@ -14,7 +15,7 @@ export default function MyLoansPage() {
 
   useEffect(() => {
     api.get("/api/v1/loans/mine/")
-      .then((r) => setItems(r.data.results ?? r.data))
+      .then((r) => setItems(apiList(r.data)))
       .catch((e) => setError(errText(e, "Could not load loans.")))
       .finally(() => setLoading(false));
   }, []);

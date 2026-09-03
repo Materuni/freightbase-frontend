@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { Card, Badge, PageLoader } from "@/components/primitives";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import { IconTruck, IconLayers, IconFuel } from "@/components/icons";
@@ -23,8 +24,8 @@ export default function VehicleDetail() {
   useEffect(() => {
     if (!id) return;
     api.get(`/api/v1/vehicles/${id}/`).then((r) => setVehicle(r.data)).catch(() => {});
-    api.get(`/api/v1/trips/?vehicle=${id}`).then((r) => setTrips(r.data.results ?? r.data)).catch(() => {});
-    api.get(`/api/v1/fuel-orders/?vehicle=${id}`).then((r) => setFuelOrders(r.data.results ?? r.data)).catch(() => {});
+    api.get(`/api/v1/trips/?vehicle=${id}`).then((r) => setTrips(apiList(r.data))).catch(() => setTrips([]));
+    api.get(`/api/v1/fuel-orders/?vehicle=${id}`).then((r) => setFuelOrders(apiList(r.data))).catch(() => setFuelOrders([]));
   }, [id]);
 
   if (!vehicle) return <PageLoader />;

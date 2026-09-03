@@ -8,6 +8,7 @@ import { IconUsers } from "@/components/icons";
 import { ClientForm } from "@/components/clients/ClientForm";
 import { emptyClientForm, type ClientFormValues } from "@/components/clients/types";
 import { formToPayload, validateClientForm } from "@/components/clients/serviceType";
+import { useUnsavedChanges } from "@/lib/useUnsavedChanges";
 
 function parseApiError(err: unknown): Record<string, string> | string {
   const d = (err as { response?: { data?: unknown } }).response?.data;
@@ -27,6 +28,7 @@ export default function CreateClientPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const confirmDiscard = useUnsavedChanges(JSON.stringify(values) !== JSON.stringify(emptyClientForm) && !saving);
 
   async function submit() {
     const nextErrors = validateClientForm(values);
@@ -76,7 +78,7 @@ export default function CreateClientPage() {
           saving={saving}
           submitLabel="Create client"
           onSubmit={submit}
-          onCancel={() => router.push("/clients")}
+          onCancel={() => { if (confirmDiscard()) router.push("/clients"); }}
         />
       </Card>
     </div>

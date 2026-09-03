@@ -10,6 +10,7 @@ import { EditClientModal } from "@/components/clients/EditClientModal";
 import type { Client } from "@/components/clients/types";
 import { IconUsers, IconLayers, IconInvoice, IconFile } from "@/components/icons";
 import { formatClientName } from "@/lib/textFormatting";
+import { firstApiList } from "@/lib/collections";
 
 function money(n: number | string) { return "TZS " + Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 }); }
 
@@ -38,13 +39,13 @@ export default function ClientDetail() {
     loadClient();
     api.get(`/api/v1/clients/${id}/overview/`).then((r) => {
       const data = r.data ?? {};
-      setTrips(data.trips?.results ?? data.trips ?? data.recent_trips ?? []);
-      setInvoices(data.invoices?.results ?? data.invoices ?? data.recent_invoices ?? []);
-      setFiles(data.clearance_files?.results ?? data.clearance_files ?? data.recent_clearance_files ?? []);
+      setTrips(firstApiList(data.trips, data.recent_trips));
+      setInvoices(firstApiList(data.invoices, data.recent_invoices));
+      setFiles(firstApiList(data.clearance_files, data.recent_clearance_files));
     }).catch(() => {
-      api.get(`/api/v1/trips/?client=${id}`).then((r) => setTrips(r.data.results ?? r.data)).catch(() => {});
-      api.get(`/api/v1/invoices/?client=${id}`).then((r) => setInvoices(r.data.results ?? r.data)).catch(() => {});
-      api.get(`/api/v1/clearance-files/?client=${id}`).then((r) => setFiles(r.data.results ?? r.data)).catch(() => {});
+      api.get(`/api/v1/trips/?client=${id}`).then((r) => setTrips(firstApiList(r.data))).catch(() => setTrips([]));
+      api.get(`/api/v1/invoices/?client=${id}`).then((r) => setInvoices(firstApiList(r.data))).catch(() => setInvoices([]));
+      api.get(`/api/v1/clearance-files/?client=${id}`).then((r) => setFiles(firstApiList(r.data))).catch(() => setFiles([]));
     });
   }, [id]);
 

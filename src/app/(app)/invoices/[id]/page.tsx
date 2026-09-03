@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { Button, Card, Badge, Field, Select, PageLoader } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
@@ -30,7 +31,7 @@ export default function InvoiceDetail() {
 
   const load = () => {
     api.get(`/api/v1/invoices/${id}/`).then((r) => setInvoice(r.data)).catch(() => {});
-    api.get(`/api/v1/payments/?invoice=${id}`).then((r) => setPayments(r.data.results ?? r.data)).catch(() => {});
+    api.get(`/api/v1/payments/?invoice=${id}`).then((r) => setPayments(apiList(r.data))).catch(() => setPayments([]));
   };
   useEffect(() => { if (id) load(); }, [id]);
 

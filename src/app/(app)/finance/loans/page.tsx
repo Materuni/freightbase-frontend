@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { Button, Card, Badge, Field, TextArea, Select, RowActionButton, TableSkeletonRows } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { ConfirmModal } from "@/components/cash/ConfirmModal";
@@ -27,7 +28,7 @@ export default function LoansPage() {
 
   const load = () =>
     api.get("/api/v1/loans/")
-      .then((r) => setItems(r.data.results ?? r.data))
+      .then((r) => setItems(apiList(r.data)))
       .catch(() => setItems([]))
       .finally(() => setLoading(false));
   useEffect(() => { load(); }, []);

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { Button, Badge, Field, Select, TextArea, RowActionButton } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { DetailActions } from "@/components/DetailActions";
@@ -63,14 +64,14 @@ export function TripFuelTab({
     setLoading(true);
     const assignmentList = assignments.length
       ? Promise.resolve(assignments)
-      : api.get(`/api/v1/truck-assignments/?trip=${trip.id}`).then((r) => r.data.results ?? r.data);
+      : api.get(`/api/v1/truck-assignments/?trip=${trip.id}`).then((r) => apiList<TruckAssignment>(r.data));
 
     assignmentList
       .then(async (rows: TruckAssignment[]) => {
         const checkpointLists = await Promise.all(
           rows.map((a) =>
             api.get(`/api/v1/fuel-consumption-checkpoints/?truck_assignment=${a.id}`)
-              .then((res) => res.data.results ?? res.data)
+              .then((res) => apiList<FuelConsumptionCheckpoint>(res.data))
               .catch(() => []),
           ),
         );
@@ -80,7 +81,7 @@ export function TripFuelTab({
 
     Promise.all([
       api.get(`/api/v1/trips/${trip.id}/fuel-summary/`).then((r) => setSummary(r.data)).catch(() => setSummary(null)),
-      api.get(`/api/v1/fuel-orders/?trip=${trip.id}`).then((r) => setFuelOrders(r.data.results ?? r.data)).catch(() => setFuelOrders([])),
+      api.get(`/api/v1/fuel-orders/?trip=${trip.id}`).then((r) => setFuelOrders(apiList(r.data))).catch(() => setFuelOrders([])),
     ]).finally(() => setLoading(false));
   };
 

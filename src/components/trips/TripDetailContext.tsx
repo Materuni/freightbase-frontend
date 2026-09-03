@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import type { Trip, TruckAssignment } from "./types";
 
 interface TripDetailContextValue {
@@ -54,7 +55,7 @@ export function useTripDetailLoader(id: string | undefined) {
     if (!id) return;
     setAssignmentsLoading(true);
     api.get(`/api/v1/truck-assignments/?trip=${id}`)
-      .then((r) => setAssignments(r.data.results ?? r.data))
+      .then((r) => setAssignments(apiList(r.data)))
       .catch(() => setAssignments([]))
       .finally(() => setAssignmentsLoading(false));
   }, [id]);

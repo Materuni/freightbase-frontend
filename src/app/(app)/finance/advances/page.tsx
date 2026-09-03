@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { usePermissions } from "@/lib/permissions";
 import { Button, Card, Badge, Field, TextArea, Select, RowActionButton, TableSkeletonRows } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
@@ -24,7 +25,7 @@ export default function AdvancesPage() {
 
   const load = () =>
     api.get("/api/v1/advance-salary-requests/")
-      .then((r) => setItems(r.data.results ?? r.data))
+      .then((r) => setItems(apiList(r.data)))
       .catch(() => setItems([]))
       .finally(() => setLoading(false));
   useEffect(() => { load(); }, []);

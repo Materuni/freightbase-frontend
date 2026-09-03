@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const PRIVATE_OR_AUTH_ROUTE = /^\/(?:account|billing|bond|branches|cash|clearance|clients|dashboard|drivers|finance|fuel|invoices|letters|reports|settings|team|trips|vehicles|login|register|forgot-password|reset-password|invite|handoff)(?:\/|$)/;
+const PRIVATE_OR_AUTH_ROUTE = /^\/(?:account|billing|bond|branches|cash|clearance|clients|company-setup|dashboard|drivers|finance|fuel|invoices|letters|reports|settings|team|trips|vehicles|login|register|forgot-password|reset-password|invite|handoff)(?:\/|$)/;
 const canonicalSite = new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://shehena.co.tz");
 
 export function middleware(request: NextRequest) {

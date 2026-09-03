@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
+import { apiList } from "@/lib/collections";
 import { DEFAULT_PAGE_SIZE, usePagedList } from "@/lib/useList";
 import { usePersistedFilters } from "@/lib/persistFilters";
 import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
@@ -78,8 +79,8 @@ export default function Letters() {
   }, [search, filters]);
   const tabCounts = useTabCounts("/api/v1/letters/", tabCountSpecs, sharedCountParams, filtersReady);
   useEffect(() => {
-    api.get("/api/v1/letter-organizations/").then((r) => setOrgs(r.data.results ?? r.data)).catch(() => {});
-    api.get("/api/v1/letter-categories/").then((r) => setCategories(r.data.results ?? r.data)).catch(() => {});
+    api.get("/api/v1/letter-organizations/").then((r) => setOrgs(apiList(r.data))).catch(() => setOrgs([]));
+    api.get("/api/v1/letter-categories/").then((r) => setCategories(apiList(r.data))).catch(() => setCategories([]));
   }, []);
 
   async function submit(e: React.FormEvent) {
