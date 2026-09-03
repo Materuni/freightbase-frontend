@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Button, Card, Field, Badge, PageLoader } from "@/components/primitives";
 import { CompanySizeField } from "@/components/CompanySizeField";
+import { workspaceHandoffUrl } from "@/lib/tenant";
+import { markWaitingForSchema, stashPendingHandoff, useWorkspaceStatus, type WorkspaceStatusPayload } from "@/lib/workspaceStatus";
+import { useAuth } from "@/lib/auth";
 
 function message(error: any) {
   const data = error?.response?.data;
@@ -11,6 +14,9 @@ function message(error: any) {
 }
 
 export function WorkspaceSettingsForm() {
+  const setPayload = useWorkspaceStatus((state) => state.setPayload);
+  const setSession = useAuth((state) => state.setSession);
+  const tenantName = useAuth((state) => state.tenantName);
   const [status, setStatus] = useState<any | null>(null);
   const [host, setHost] = useState<any | null>(null);
   const [tokenValid, setTokenValid] = useState<boolean | null>(null);
@@ -38,8 +44,19 @@ export function WorkspaceSettingsForm() {
     event.preventDefault(); setSaving(true); setError(null); setNotice(null);
     try {
       const { data } = await api.patch("/api/v1/auth/workspace/", form);
+      markWaitingForSchema();
+      if (data.subdomain_changed && data.handoff_code && data.subdomain) {
+        const next = "/settings?tab=workspace";
+        if (data.schema_status === "ready") {
+          window.location.href = workspaceHandoffUrl(data.subdomain, data.handoff_code, next, { setup: true });
+          return;
+        }
+        stashPendingHandoff({ subdomain: data.subdomain, code: data.handoff_code, next });
+      }
+      setPayload(data as WorkspaceStatusPayload);
+      if (data.company_name && data.company_name !== tenantName) setSession({ tenantName: data.company_name });
       setStatus((current: any) => ({ ...current, ...data }));
-      setNotice("Workspace settings saved. A subdomain change may require signing in on the new address.");
+      setNotice(data.subdomain_changed ? "Workspace saved. We’re moving you to the new address…" : "Workspace settings saved.");
     } catch (reason) { setError(message(reason)); }
     finally { setSaving(false); }
   }

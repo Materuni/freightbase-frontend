@@ -185,7 +185,7 @@ export default function Home() {
           competing with the drawing rather than supporting it. */}
       <section id="workflow" className="relative flow-root bg-white">
         <div className="mx-auto max-w-6xl px-6 pt-16 text-center sm:pt-24">
-          <h1 className="display-poster mx-auto max-w-4xl text-[2.75rem] text-ink-900 sm:text-6xl lg:text-7xl">
+          <h1 className="display-poster mx-auto max-w-4xl text-[2.75rem] text-brand-600 sm:text-6xl lg:text-7xl">
             Run your logistics company
             <span className="mt-2 block text-accent-500 sm:mt-4">from one system.</span>
           </h1>
@@ -217,7 +217,7 @@ export default function Home() {
             <Link
               href="/register"
               aria-label="Start free"
-              className="group hidden h-13 w-13 place-items-center rounded-xl bg-ink-950 text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-brand-600 hover:shadow-[var(--shadow-lift)] motion-reduce:transform-none motion-reduce:transition-none md:grid"
+              className="group hidden h-13 w-13 place-items-center rounded-xl bg-brand-600 text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-brand-600 hover:shadow-[var(--shadow-lift)] motion-reduce:transform-none motion-reduce:transition-none md:grid"
             >
               <IconArrowRight className="h-5 w-5 transition-transform duration-300 ease-out group-hover:translate-x-0.5 motion-reduce:transform-none" />
             </Link>

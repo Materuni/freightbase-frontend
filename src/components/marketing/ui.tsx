@@ -20,7 +20,7 @@ export function SectionHead({
   const centered = align === "center";
   return (
     <div className={`${centered ? "mx-auto max-w-3xl text-center" : "max-w-2xl"} ${className}`}>
-      <h2 className={`text-3xl leading-[1.12] sm:text-4xl lg:text-[2.75rem] ${onDark ? "text-white" : "text-ink-900"}`}>
+      <h2 className={`text-3xl leading-[1.12] sm:text-4xl lg:text-[2.75rem] ${onDark ? "text-white" : "text-brand-600"}`}>
         {title}
       </h2>
       {sub && (

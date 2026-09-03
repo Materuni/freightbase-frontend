@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { IconCash, IconFile, IconInvoice, IconTruck, IconUsers } from "@/components/icons";
+import { IconCash, IconFile, IconTruck, IconUsers } from "@/components/icons";
+import { LogoMark } from "@/components/Logo";
 
 const FEATURES = [
   {
@@ -43,13 +44,16 @@ export function WorkspaceSetupExperience({ compact = false }: { compact?: boolea
 
   return (
     <section className={`mx-auto w-full text-center ${compact ? "max-w-lg py-2" : "max-w-2xl py-8"}`}>
-      <div className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-brand-50 text-brand-700">
-        <span className="absolute inset-0 animate-ping rounded-3xl bg-brand-100 opacity-40" aria-hidden />
-        <IconInvoice className="relative h-8 w-8" />
+      <div className="relative mx-auto w-fit">
+        <div className="relative flex h-20 w-20 items-center justify-center rounded-[1.75rem] bg-white shadow-lg ring-1 ring-brand-100">
+          <span className="absolute inset-0 animate-ping rounded-[1.75rem] bg-brand-100 opacity-30" aria-hidden />
+          <LogoMark className="relative h-11" />
+        </div>
+        <span className="absolute -right-3 -top-2 grid h-7 w-7 place-items-center rounded-full bg-accent-400 text-sm shadow-sm" aria-hidden>✦</span>
       </div>
       <h1 className="mt-6 text-2xl font-extrabold tracking-tight text-ink-900">Setting up your workspace…</h1>
       <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-ink-500">
-        We’re applying your company settings and preparing your dashboard. Explore what will be ready for you.
+        While I prepare everything, tap through a few things Shehena can help your team manage.
       </p>
 
       <div className={`mt-7 rounded-2xl border border-ink-100 bg-white text-left shadow-sm ${compact ? "p-4" : "p-5 sm:p-6"}`}>

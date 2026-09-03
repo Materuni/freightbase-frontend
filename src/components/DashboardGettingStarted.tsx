@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
-import { useWorkspaceStatus } from "@/lib/workspaceStatus";
-import { Button } from "@/components/primitives";
+import { useWorkspaceReady, useWorkspaceStatus } from "@/lib/workspaceStatus";
 import { IconArrowRight, IconCheck, IconGrid, IconSpark } from "@/components/icons";
+import { LogoMark } from "@/components/Logo";
 
-const DISMISSED_KEY = "shehena.getting-started-dismissed";
+const SEEN_KEY = "shehena.getting-started-seen";
 
 type Completion = { clients: boolean; vehicles: boolean; team: boolean; trips: boolean };
 
@@ -31,17 +31,26 @@ function hasAny(data: any) {
 
 export function DashboardGettingStarted() {
   const canGuide = usePermissions((state) => state.isOwnerOrAdmin);
+  const workspaceReady = useWorkspaceReady();
   const needsCompanySetup = useWorkspaceStatus((state) => state.payload?.needs_company_setup ?? false);
   const [completion, setCompletion] = useState<Completion | null>(null);
-  const [dismissed, setDismissed] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [initialized, setInitialized] = useState(false);
   const [tourStep, setTourStep] = useState<number | null>(null);
+  const checklistRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    try { setDismissed(localStorage.getItem(DISMISSED_KEY) === "1"); } catch { /* ignore */ }
+    let seen = false;
+    try {
+      seen = localStorage.getItem(SEEN_KEY) === "1";
+      if (!seen) localStorage.setItem(SEEN_KEY, "1");
+    } catch { /* ignore */ }
+    if (!seen) setTourStep(0);
+    setInitialized(true);
   }, []);
 
   useEffect(() => {
-    if (!canGuide) return;
+    if (!canGuide || !workspaceReady) return;
     Promise.allSettled([
       api.get("/api/v1/clients/", { params: { page_size: 1 } }),
       api.get("/api/v1/vehicles/", { params: { page_size: 1 } }),
@@ -55,12 +64,30 @@ export function DashboardGettingStarted() {
         trips: trips.status === "fulfilled" && hasAny(trips.value.data),
       });
     });
-  }, [canGuide]);
+  }, [canGuide, workspaceReady]);
 
-  if (!canGuide || dismissed) return null;
+  useEffect(() => {
+    if (!expanded) return;
+    function closeOnOutsidePress(event: PointerEvent) {
+      if (checklistRef.current && !checklistRef.current.contains(event.target as Node)) {
+        setExpanded(false);
+      }
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setExpanded(false);
+    }
+    document.addEventListener("pointerdown", closeOnOutsidePress);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePress);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [expanded]);
+
+  if (!canGuide || !initialized) return null;
 
   const items = [
-    { label: "Complete company details", href: "/company-setup", done: !needsCompanySetup },
+    { label: "Complete company details", href: "/settings?tab=workspace", done: !needsCompanySetup },
     { label: "Add your first client", href: "/clients/create", done: completion?.clients ?? false },
     { label: "Add a vehicle", href: "/vehicles?action=create", done: completion?.vehicles ?? false },
     { label: "Invite a team member", href: "/team", done: completion?.team ?? false },
@@ -68,45 +95,73 @@ export function DashboardGettingStarted() {
   ];
   const completeCount = items.filter((item) => item.done).length;
 
-  function dismiss() {
-    try { localStorage.setItem(DISMISSED_KEY, "1"); } catch { /* ignore */ }
-    setDismissed(true);
+  function minimize() {
+    setExpanded(false);
   }
+
+  const checklist = (
+    <section ref={checklistRef} className="fixed bottom-24 right-5 z-[150] max-h-[calc(100dvh-8rem)] w-[410px] max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-3xl border border-ink-100 bg-white shadow-2xl">
+      <div className="brand-gradient px-5 py-5 text-white sm:px-6">
+        <div className="flex items-start gap-3">
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white shadow-sm ring-1 ring-white/30">
+            <LogoMark className="h-7" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-white/70"> Your Shehena guide</div>
+            <h2 className="mt-1 text-xl font-bold">Make this workspace yours</h2>
+            <p className="mt-1 text-sm text-white/75">I’ll help you through the useful first steps.</p>
+          </div>
+        </div>
+        <div className="mt-5 flex items-center gap-3">
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/20">
+            <div className="h-full rounded-full bg-accent-400 transition-all" style={{ width: `${(completeCount / items.length) * 100}%` }} />
+          </div>
+          <span className="text-xs font-semibold text-white/75">{completeCount}/{items.length}</span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-px bg-ink-100">
+        {items.map((item) => (
+          <Link key={item.label} href={item.href} onClick={minimize} className="group flex items-start gap-3 bg-white p-4 transition hover:bg-brand-50/50">
+            <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border ${item.done ? "border-success-500 bg-success-500 text-white" : "border-ink-200 text-ink-300 group-hover:border-brand-400"}`}>
+              {item.done && <IconCheck className="h-3.5 w-3.5" />}
+            </span>
+            <span className="text-sm font-semibold leading-5 text-ink-700">{item.label}</span>
+          </Link>
+        ))}
+      </div>
+      <div className="flex items-center justify-between border-t border-ink-100 px-5 py-3">
+        <button type="button" onClick={() => { setTourStep(0); minimize(); }} className="text-xs font-semibold text-brand-600 hover:text-brand-800">Show me around</button>
+        <button type="button" onClick={minimize} className="ml-auto text-xs font-semibold text-ink-400 hover:text-ink-700">Minimize</button>
+      </div>
+    </section>
+  );
 
   return (
     <>
-      <section className="overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-sm">
-        <div className="brand-gradient px-5 py-5 text-white sm:px-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-white/70"><IconSpark className="h-3.5 w-3.5" /> Getting started</div>
-              <h2 className="mt-2 text-xl font-bold">Make this workspace yours</h2>
-              <p className="mt-1 text-sm text-white/75">A few useful first steps will make daily work easier for your team.</p>
-            </div>
-            <Button type="button" variant="cta" onClick={() => setTourStep(0)}>Show me around</Button>
-          </div>
-          <div className="mt-5 flex items-center gap-3">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/20">
-              <div className="h-full rounded-full bg-accent-400 transition-all" style={{ width: `${(completeCount / items.length) * 100}%` }} />
-            </div>
-            <span className="text-xs font-semibold text-white/75">{completeCount}/{items.length}</span>
-          </div>
-        </div>
+      {expanded && checklist}
 
-        <div className="grid gap-px bg-ink-100 sm:grid-cols-2 xl:grid-cols-5">
-          {items.map((item) => (
-            <Link key={item.label} href={item.href} className="group flex min-h-24 items-start gap-3 bg-white p-4 transition hover:bg-brand-50/50">
-              <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border ${item.done ? "border-success-500 bg-success-500 text-white" : "border-ink-200 text-ink-300 group-hover:border-brand-400"}`}>
-                {item.done && <IconCheck className="h-3.5 w-3.5" />}
-              </span>
-              <span className="text-sm font-semibold leading-5 text-ink-700">{item.label}</span>
-            </Link>
-          ))}
-        </div>
-        <div className="flex justify-end border-t border-ink-100 px-5 py-3">
-          <button type="button" onClick={dismiss} className="text-xs font-semibold text-ink-400 hover:text-ink-700">Hide checklist</button>
-        </div>
-      </section>
+      {!expanded && tourStep === null && (
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          className="group fixed bottom-5 right-5 z-[140] flex items-center overflow-hidden rounded-full bg-white p-2 shadow-xl ring-1 ring-ink-900/10 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-2xl focus-visible:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25"
+          aria-label="Open your Shehena guide"
+        >
+          <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-full brand-gradient">
+            <span className="absolute inset-1 rounded-full border border-dashed border-white/55 motion-safe:animate-spin motion-reduce:animate-none [animation-duration:7s]" aria-hidden>
+              <span className="absolute left-1/2 top-[-3px] h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-accent-400 shadow-[0_0_8px_rgba(255,177,74,0.8)]" />
+            </span>
+            <span className="relative grid h-9 w-9 place-items-center rounded-full bg-deep-700/80 transition-transform duration-500 group-hover:scale-105 group-focus-visible:scale-105">
+              <LogoMark reverse className="h-6" />
+            </span>
+          </span>
+          <span className="max-w-0 overflow-hidden whitespace-nowrap text-left opacity-0 transition-all duration-300 ease-out group-hover:max-w-32 group-hover:pl-2 group-hover:pr-2 group-hover:opacity-100 group-focus-visible:max-w-32 group-focus-visible:pl-2 group-focus-visible:pr-2 group-focus-visible:opacity-100">
+            <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-brand-600">Your guide</span>
+            <span className="block text-sm font-bold text-ink-800">Need a hand?</span>
+          </span>
+        </button>
+      )}
 
       {tourStep !== null && <NavigationTour step={tourStep} setStep={setTourStep} />}
     </>
