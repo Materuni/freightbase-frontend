@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
-import { IconArrowRight, IconShield } from "@/components/icons";
+import { IconArrowRight } from "@/components/icons";
 import { Button, Field } from "@/components/primitives";
 import { api } from "@/lib/api";
 import { PLATFORM_NAME } from "@/lib/brand";
-import { apexUrl, subdomain as currentSubdomain, workspaceSubdomainFromDomain, workspaceUrl } from "@/lib/tenant";
+import { apexUrl, subdomain as currentSubdomain, workspaceHandoffUrl, workspaceSubdomainFromDomain } from "@/lib/tenant";
+import { WorkspaceSetupExperience } from "@/components/WorkspaceSetupExperience";
 
 type Stage = "account" | "password" | "phone" | "code" | "provisioning";
 
@@ -69,7 +70,6 @@ export default function RegisterPage() {
   const [onboardingToken, setOnboardingToken] = useState("");
   const [handoffCode, setHandoffCode] = useState("");
   const [subdomain, setSubdomain] = useState("");
-  const [schemaStatus, setSchemaStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
@@ -89,7 +89,6 @@ export default function RegisterPage() {
         setOnboardingToken(saved.token);
         setSubdomain(saved.subdomain || "");
         setHandoffCode(saved.handoffCode || "");
-        setSchemaStatus(saved.schemaStatus || "");
         setForm((current) => ({ ...current, admin_email: saved.email || "", phone: saved.phone || "" }));
         setStage(saved.handoffCode ? "provisioning" : saved.phone ? "code" : "phone");
       }
@@ -111,7 +110,7 @@ export default function RegisterPage() {
       return;
     }
     sessionStorage.removeItem(SESSION_KEY);
-    window.location.assign(`${workspaceUrl(safeSubdomain)}/handoff?code=${encodeURIComponent(code)}`);
+    window.location.assign(workspaceHandoffUrl(safeSubdomain, code, "/company-setup"));
   }, []);
 
   useEffect(() => {
@@ -126,7 +125,6 @@ export default function RegisterPage() {
         if (stopped) return;
         temporaryFailures = 0;
         const status = String(data.schema_status || "provisioning").toLowerCase();
-        setSchemaStatus(status);
         if (READY_STATUSES.has(status)) {
           const readySubdomain = workspaceSubdomainFromDomain(data.workspace_domain)
             || workspaceSubdomainFromDomain(data.subdomain)
@@ -199,7 +197,6 @@ export default function RegisterPage() {
     setOnboardingToken("");
     setHandoffCode("");
     setSubdomain("");
-    setSchemaStatus("");
     setCooldown(0);
     setError(null);
   }
@@ -253,7 +250,6 @@ export default function RegisterPage() {
       }
       setHandoffCode(data.handoff_code);
       setSubdomain(completedSubdomain);
-      setSchemaStatus(String(data.workspace_status || "provisioning").toLowerCase());
       sessionStorage.setItem(SESSION_KEY, JSON.stringify({
         token: onboardingToken,
         subdomain: completedSubdomain,
@@ -286,15 +282,15 @@ export default function RegisterPage() {
   return (
     <AuthSplitShell
       insetVisual
-      title={stage === "provisioning" ? "Preparing your workspace" : stage === "phone" || stage === "code" ? "Confirm it’s you" : "Create your account"}
+      title={stage === "provisioning" ? "Creating your workspace…" : stage === "phone" || stage === "code" ? "Confirm it’s you" : "Create your account"}
       subtitle={stage === "provisioning"
-        ? "We're setting up a secure space for your team."
+        ? "We’ll open it automatically as soon as it’s ready."
         : stage === "code"
           ? <>We sent a code to <span className="font-semibold text-ink-700">{form.phone}</span>.</>
         : stage === "phone"
           ? "Enter your phone number and we'll send you a verification code."
           : stage === "password"
-            ? "Create a secure password to finish setting up your account."
+            ? "Create a secure password to protect your account."
             : "Start with your name and work email."}
       footer={stage !== "provisioning" ? (
         <div className="space-y-3 text-center">
@@ -313,7 +309,7 @@ export default function RegisterPage() {
       {accountStep && (
         <form method="post" onSubmit={stage === "account" ? continueToPassword : createAccount} className="space-y-5">
           <Field
-            label="Full name" name="name" autoComplete="name" autoFocus={stage === "account"} required
+            label="Full name" name="name" autoComplete="name" autoFocus required
             placeholder="e.g. Amina Hassan" value={form.admin_full_name}
             onChange={(event) => setForm({ ...form, admin_full_name: event.target.value })}
           />
@@ -347,78 +343,53 @@ export default function RegisterPage() {
             loadingLabel="Creating account…"
             className="w-full disabled:bg-ink-100 disabled:text-ink-400 disabled:opacity-100 disabled:shadow-none"
           >
-            {stage === "account" ? "Continue" : "Sign up"}
+            {stage === "account" ? "Continue" : "Create account"}
           </Button>
           <p className="text-center text-xs text-ink-400">By continuing you agree to our Terms and Privacy Policy.</p>
         </form>
       )}
 
-      {stage === "phone" && (
-        <form method="post" onSubmit={requestOtp} className="space-y-5">
+      {(stage === "phone" || stage === "code") && (
+        <form method="post" onSubmit={stage === "phone" ? requestOtp : verifyOtp} className="space-y-5">
           <Field
-            label="Phone number" type="tel" name="phone" autoComplete="tel" autoFocus required maxLength={20}
+            label="Phone number" type="tel" name="phone" autoComplete="tel" autoFocus={stage === "phone"} required maxLength={20}
             placeholder="+255 7XX XXX XXX" value={form.phone}
             onChange={(event) => setForm({ ...form, phone: event.target.value })}
+            disabled={stage === "code"}
             hint="Include your country code. Code requests are limited to 3 per minute."
           />
+          {stage === "code" && (
+            <Field
+              label="Verification code" name="one-time-code" inputMode="numeric" autoComplete="one-time-code" autoFocus required maxLength={10}
+              placeholder="-  -  -  -  -  -" value={form.code}
+              onChange={(event) => setForm({ ...form, code: event.target.value.replace(/\s/g, "") })}
+              hint="Enter the code we sent to your phone."
+              className="h-14 rounded-2xl text-center font-mono !text-xl tracking-[0.35em] placeholder:tracking-[0.45em]"
+            />
+          )}
           {error && <ErrorBanner message={error} />}
-          <Button
-            type="submit"
-            disabled={!phoneReady}
-            loading={busy}
-            loadingLabel="Sending code…"
-            className="w-full disabled:bg-ink-100 disabled:text-ink-400 disabled:opacity-100 disabled:shadow-none"
-          >
-            Send code <IconArrowRight className="h-4 w-4" />
+          <Button type="submit" disabled={stage === "phone" && !phoneReady} loading={busy}
+            loadingLabel={stage === "phone" ? "Sending code…" : "Verifying…"} className="w-full">
+            {stage === "phone" ? <>Send code <IconArrowRight className="h-4 w-4" /></> : "Verify and create workspace"}
           </Button>
-        </form>
-      )}
-
-      {stage === "code" && (
-        <form method="post" onSubmit={verifyOtp} className="space-y-5">
-          <Field
-            label="Verification code" name="one-time-code" inputMode="numeric" autoComplete="one-time-code" autoFocus required maxLength={10}
-            placeholder="-  -  -  -  -  -" value={form.code}
-            onChange={(event) => setForm({ ...form, code: event.target.value.replace(/\s/g, "") })}
-            hint="Verification attempts are limited to 10 per minute."
-            className="h-14 rounded-2xl text-center font-mono !text-xl tracking-[0.35em] placeholder:tracking-[0.45em]"
-          />
-          {error && <ErrorBanner message={error} />}
-          <Button type="submit" loading={busy} loadingLabel="Verifying…" className="w-full">Verify and finish setup</Button>
-          <div className="flex flex-col items-center gap-3 text-xs sm:flex-row sm:justify-between">
-            <button type="button" onClick={() => { setError(null); setStage("phone"); }} className="font-semibold text-ink-500 hover:text-ink-800">Change phone</button>
-            <p className="text-ink-500">
-              Didn’t get it?{" "}
-              <button type="button" disabled={busy || cooldown > 0} onClick={() => requestOtp()} className="font-bold text-brand-600 hover:underline disabled:cursor-not-allowed disabled:text-ink-400 disabled:no-underline">
-                {cooldown > 0 ? `Send a new code in ${cooldown}s` : "Send a new code"}
-              </button>
-            </p>
-          </div>
+          {stage === "code" && (
+            <div className="flex flex-col items-center gap-3 text-xs sm:flex-row sm:justify-between">
+              <button type="button" onClick={() => { setError(null); setStage("phone"); }} className="font-semibold text-ink-500 hover:text-ink-800">Change phone</button>
+              <p className="text-ink-500">
+                Didn’t get it?{" "}
+                <button type="button" disabled={busy || cooldown > 0} onClick={() => requestOtp()} className="font-bold text-brand-600 hover:underline disabled:cursor-not-allowed disabled:text-ink-400 disabled:no-underline">
+                  {cooldown > 0 ? `Send a new code in ${cooldown}s` : "Send a new code"}
+                </button>
+              </p>
+            </div>
+          )}
         </form>
       )}
 
       {stage === "provisioning" && (
-        <div className="space-y-6 py-2 text-center" aria-live="polite">
-          <div className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-brand-50 text-brand-700">
-            <span className="absolute inset-0 animate-ping rounded-3xl bg-brand-100 opacity-50" />
-            <IconShield className="relative h-8 w-8" />
-          </div>
-          <div>
-            <h2 className="font-display text-xl font-bold tracking-tight text-ink-900">Almost ready</h2>
-            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-ink-500">We're securely provisioning your workspace. This page will open it automatically when setup finishes.</p>
-          </div>
-          <div className="rounded-2xl border border-ink-100 bg-ink-50/80 p-4 text-left">
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-xs font-semibold uppercase tracking-wide text-ink-400">Schema status</span>
-              <span className="inline-flex items-center gap-2 rounded-full bg-warning-50 px-2.5 py-1 text-xs font-semibold capitalize text-warning-700">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-warning-500" />
-                {schemaStatus || "provisioning"}
-              </span>
-            </div>
-            {subdomain && <p className="mt-3 truncate text-sm font-medium text-ink-700">Workspace: {subdomain}</p>}
-          </div>
+        <div>
+          <WorkspaceSetupExperience compact />
           {error && <ErrorBanner message={error} />}
-          <p className="text-xs text-ink-400">Please keep this page open. It is safe to refresh while setup is in progress.</p>
         </div>
       )}
     </AuthSplitShell>

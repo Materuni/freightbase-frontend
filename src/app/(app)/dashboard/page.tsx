@@ -4,10 +4,11 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
-import { isWorkspaceNotReadyError, useWorkspaceReady, SETUP_LOADER_LABEL, useWaitingForSchema } from "@/lib/workspaceStatus";
+import { isWorkspaceNotReadyError, useWorkspaceReady, useWaitingForSchema } from "@/lib/workspaceStatus";
 import { Card, Badge, PageLoader } from "@/components/primitives";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
-import { DashboardOnboardingPrompts } from "@/components/DashboardOnboardingPrompts";
+import { WorkspaceSetupExperience } from "@/components/WorkspaceSetupExperience";
+import { DashboardGettingStarted } from "@/components/DashboardGettingStarted";
 import { MultiAreaChart, CHART_PRIMARY, CHART_HIGHLIGHT } from "@/components/charts";
 import {
   IconArrowRight,
@@ -50,7 +51,7 @@ export default function Home() {
   const k = a?.kpis;
 
   if (waitingForSchema) {
-    return <PageLoader label={SETUP_LOADER_LABEL} />;
+    return <WorkspaceSetupExperience />;
   }
 
   return (
@@ -65,7 +66,7 @@ export default function Home() {
         </div>
       </div>
 
-      <DashboardOnboardingPrompts />
+      <DashboardGettingStarted />
 
       {err && <p className="text-error-500">{err}</p>}
 

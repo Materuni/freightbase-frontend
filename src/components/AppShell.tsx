@@ -37,6 +37,7 @@ interface NavEntry {
   href?: string;
   label: string;
   Icon: typeof IconGrid;
+  tourId?: "dashboard" | "clients" | "clearance" | "transport" | "finance" | "team";
   /** Optional gate — item is hidden (not disabled) when this returns false.
    * No current top-level item sets one: every module's list-level route
    * today is open to any active tenant member (verified against the live
@@ -46,19 +47,19 @@ interface NavEntry {
 }
 
 const NAV: NavEntry[] = [
-  { href: "/dashboard", label: "Dashboard", Icon: IconGrid },
+  { href: "/dashboard", label: "Dashboard", Icon: IconGrid, tourId: "dashboard" },
   { label: "Branch Management", Icon: IconBuilding, subItems: [
     { href: "/branches", label: "All Branches" },
     { href: "/branches/transactions", label: "Transactions" },
     { href: "/branches/daily-balances", label: "Daily Balances" },
     { href: "/branches?action=create", label: "Create Branch", require: (p) => p.isOwnerOrHOD },
   ] },
-  { label: "Client Management", Icon: IconUsers, subItems: [
+  { label: "Client Management", Icon: IconUsers, tourId: "clients", subItems: [
     { href: "/clients", label: "All Clients" },
     { href: "/clients/create", label: "Create Client" },
     { href: "/clients/contracts", label: "Contracts & Contacts" },
   ] },
-  { label: "Clearance Management", Icon: IconFile, subItems: [
+  { label: "Clearance Management", Icon: IconFile, tourId: "clearance", subItems: [
     { href: "/clearance", label: "All Files" },
     { href: "/clearance/create", label: "Create File" },
     { href: "/clearance/control", label: "Workflow Control" },
@@ -76,7 +77,7 @@ const NAV: NavEntry[] = [
     { href: "/bond/accounts", label: "Bond Accounts" },
     { href: "/bond/control", label: "Lifecycle & Billing" },
   ] },
-  { label: "Transportation", Icon: IconTruck, subItems: [
+  { label: "Transportation", Icon: IconTruck, tourId: "transport", subItems: [
     { href: "/trips", label: "All Trips" },
     { href: "/trips/create", label: "Create Trip" },
     { href: "/vehicles", label: "Vehicles" },
@@ -93,7 +94,7 @@ const NAV: NavEntry[] = [
     { href: "/letters?action=create", label: "Create Letter" },
     { href: "/letters/organizations", label: "Organizations" },
   ] },
-  { label: "Finance Management", Icon: IconInvoice, subItems: [
+  { label: "Finance Management", Icon: IconInvoice, tourId: "finance", subItems: [
     { href: "/invoices", label: "Invoices" },
     { href: "/finance/salaries", label: "Salaries" },
     { href: "/finance/projected-eom", label: "Projected EOM" },
@@ -106,7 +107,7 @@ const NAV: NavEntry[] = [
   { href: "/reports", label: "Reports", Icon: IconReport },
 ];
 const NAV_TEAM: NavEntry[] = [
-  { label: "User Management", Icon: IconUsers, require: (p) => p.isOwnerOrHOD, subItems: [
+  { label: "User Management", Icon: IconUsers, tourId: "team", require: (p) => p.isOwnerOrHOD, subItems: [
     { href: "/team", label: "Users" },
     { href: "/team/departments", label: "Departments" },
     { href: "/team/bulk", label: "Bulk updates" },
@@ -195,7 +196,7 @@ function NavList({ items, perm, path }: { items: NavEntry[]; perm: Perm; path: s
           const open = openLabel === n.label;
           return (
             <div key={n.label}>
-              <button type="button" onClick={() => setOpenLabel(open ? null : n.label)}
+              <button type="button" onClick={() => setOpenLabel(open ? null : n.label)} data-tour={n.tourId}
                 className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
                   groupActive ? "bg-brand-50 text-brand-700" : "text-ink-500 hover:bg-ink-50 hover:text-ink-800"}`}>
                 <n.Icon className={`h-[18px] w-[18px] ${groupActive ? "text-brand-600" : "text-ink-400"}`} />
@@ -228,7 +229,7 @@ function NavList({ items, perm, path }: { items: NavEntry[]; perm: Perm; path: s
         if (!n.href) return null;
         const active = path === n.href || path.startsWith(`${n.href}/`);
         return (
-          <Link key={n.href} href={n.href}
+          <Link key={n.href} href={n.href} data-tour={n.tourId}
             className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
               active ? "bg-brand-50 text-brand-700" : "text-ink-500 hover:bg-ink-50 hover:text-ink-800"}`}>
             <n.Icon className={`h-[18px] w-[18px] ${active ? "text-brand-600" : "text-ink-400"}`} />
