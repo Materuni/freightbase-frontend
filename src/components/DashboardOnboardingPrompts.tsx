@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { apiList } from "@/lib/collections";
+import { useUnsavedChanges } from "@/lib/useUnsavedChanges";
 import { BASE_DOMAIN, workspaceHandoffUrl } from "@/lib/tenant";
 import { usePermissions } from "@/lib/permissions";
 import { useAuth } from "@/lib/auth";
@@ -61,6 +62,7 @@ export function DashboardOnboardingPrompts({
   const [subReason, setSubReason] = useState("");
   const [suggestions, setSuggestions] = useState<SubSuggestion[]>([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [suggestionEdges, setSuggestionEdges] = useState({ start: true, end: true });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [setupOpen, setSetupOpen] = useState(false);
@@ -70,6 +72,12 @@ export function DashboardOnboardingPrompts({
   const seeded = useRef(false);
   const needsCompanySetup = status?.needs_company_setup;
   const currentSubdomain = status?.subdomain;
+  const dirty = Boolean(status) && (
+    companyName !== (status?.company_name || "")
+    || companySize !== (status?.company_size || "")
+    || workspaceSubdomain !== (status?.subdomain || "")
+  );
+  const confirmDiscard = useUnsavedChanges(dirty && !busy);
 
   useEffect(() => {
     if (!status || seeded.current) return;
@@ -164,7 +172,26 @@ export function DashboardOnboardingPrompts({
     suggestionsRef.current?.scrollBy({ left: direction * 220, behavior: "smooth" });
   }
 
+  function updateSuggestionEdges() {
+    const row = suggestionsRef.current;
+    if (!row) return;
+    setSuggestionEdges({
+      start: row.scrollLeft <= 2,
+      end: row.scrollLeft + row.clientWidth >= row.scrollWidth - 2,
+    });
+  }
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(updateSuggestionEdges);
+    window.addEventListener("resize", updateSuggestionEdges);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", updateSuggestionEdges);
+    };
+  }, [suggestions]);
+
   function skipCompanySetup() {
+    if (!confirmDiscard()) return;
     setSetupOpen(false);
     onSkip?.();
   }
@@ -220,11 +247,11 @@ export function DashboardOnboardingPrompts({
             {suggestionsLoading && <p className="text-xs text-ink-400">Finding available names…</p>}
             {!suggestionsLoading && suggestions.length > 0 && (
               <div className="flex items-center gap-2">
-                <button type="button" onClick={() => slideSuggestions(-1)} aria-label="Previous domain suggestions"
-                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-ink-200 bg-white text-ink-500 shadow-sm transition hover:border-brand-300 hover:text-brand-700">
+                <button type="button" disabled={suggestionEdges.start} onClick={() => slideSuggestions(-1)} aria-label="Previous domain suggestions"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-ink-200 bg-white text-ink-500 shadow-sm transition hover:border-brand-300 hover:text-brand-700 disabled:cursor-default disabled:opacity-30">
                   <IconArrowRight className="h-3.5 w-3.5 rotate-180" />
                 </button>
-                <div ref={suggestionsRef} className="flex min-w-0 flex-1 gap-2 overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div ref={suggestionsRef} onScroll={updateSuggestionEdges} className="flex min-w-0 flex-1 gap-2 overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {suggestions.filter((suggestion) => suggestion.available !== false).map((suggestion) => {
                     const active = workspaceSubdomain === suggestion.subdomain;
                     return (
@@ -246,8 +273,8 @@ export function DashboardOnboardingPrompts({
                     );
                   })}
                 </div>
-                <button type="button" onClick={() => slideSuggestions(1)} aria-label="Next domain suggestions"
-                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-ink-200 bg-white text-ink-500 shadow-sm transition hover:border-brand-300 hover:text-brand-700">
+                <button type="button" disabled={suggestionEdges.end} onClick={() => slideSuggestions(1)} aria-label="Next domain suggestions"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-ink-200 bg-white text-ink-500 shadow-sm transition hover:border-brand-300 hover:text-brand-700 disabled:cursor-default disabled:opacity-30">
                   <IconArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>

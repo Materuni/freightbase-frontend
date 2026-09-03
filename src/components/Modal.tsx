@@ -1,5 +1,5 @@
 "use client";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { getModalActionIconKind, ModalActionIconBadge } from "@/components/ModalActionIcon";
 
@@ -30,7 +30,7 @@ export function ModalActions({ children }: { children: ReactNode }) {
 }
 
 export function Modal({
-  open, onClose, title, subtitle, icon, size = "md", overflow = "auto", tone, hideHeader, children,
+  open, onClose, title, subtitle, icon, size = "md", overflow = "auto", tone, hideHeader, discardMessage, children,
 }: {
   open: boolean;
   onClose: () => void;
@@ -45,22 +45,61 @@ export function Modal({
   tone?: "default" | "danger";
   /** Skip the standard title row (used by ConfirmModal, which draws its own header). */
   hideHeader?: boolean;
+  /** Override the confirmation copy used after a field inside the modal changes. */
+  discardMessage?: string;
   children: ReactNode;
 }) {
+  const [dirty, setDirty] = useState(false);
+
+  useEffect(() => {
+    if (open) setDirty(false);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (!dirty || window.confirm(discardMessage ?? "Discard your unsaved changes?")) onClose();
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [dirty, discardMessage, onClose, open]);
+
+  const confirmClose = () => !dirty || window.confirm(discardMessage ?? "Discard your unsaved changes?");
+  const requestClose = () => { if (confirmClose()) onClose(); };
+
   if (!open || typeof document === "undefined") return null;
   const kind = tone === "danger" ? "reject" : getModalActionIconKind(title);
 
   return createPortal(
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-ink-950/40 p-4 backdrop-blur-[2px]" onClick={onClose}>
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-ink-950/40 p-4 backdrop-blur-[2px]" onClick={requestClose}>
       <div
         className={`card-elevated relative flex max-h-[90vh] w-full flex-col rounded-2xl border border-ink-100 bg-white ${
           overflow === "visible" ? "overflow-visible" : "overflow-hidden"
         } ${SIZES[size]}`}
         onClick={(e) => e.stopPropagation()}
+        onInputCapture={() => setDirty(true)}
+        onChangeCapture={() => setDirty(true)}
+        onClickCapture={(event) => {
+          const action = (event.target as HTMLElement).closest("button, a");
+          if (!action || !dirty) return;
+          const label = `${action.getAttribute("aria-label") || ""} ${action.textContent || ""}`.trim();
+          if (/^cancel\b/i.test(label) && !confirmClose()) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
       >
         {hideHeader ? (
           <button
-            onClick={onClose}
+            onClick={requestClose}
             className="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full bg-ink-100 text-ink-400 transition hover:bg-ink-200 hover:text-ink-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25"
             aria-label="Close"
           >
@@ -76,7 +115,7 @@ export function Modal({
               </div>
             </div>
             <button
-              onClick={onClose}
+              onClick={requestClose}
               className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink-100 text-ink-400 transition hover:bg-ink-200 hover:text-ink-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25"
               aria-label="Close"
             >

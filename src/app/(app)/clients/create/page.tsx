@@ -8,6 +8,7 @@ import { IconUsers } from "@/components/icons";
 import { ClientForm } from "@/components/clients/ClientForm";
 import { emptyClientForm, type ClientFormValues } from "@/components/clients/types";
 import { formToPayload, validateClientForm } from "@/components/clients/serviceType";
+import { useUnsavedChanges } from "@/lib/useUnsavedChanges";
 
 function parseApiError(err: unknown): Record<string, string> | string {
   const d = (err as { response?: { data?: unknown } }).response?.data;
@@ -27,6 +28,8 @@ export default function CreateClientPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const dirty = JSON.stringify(values) !== JSON.stringify(emptyClientForm);
+  const confirmDiscard = useUnsavedChanges(dirty && !saving);
 
   async function submit() {
     const nextErrors = validateClientForm(values);
@@ -62,7 +65,7 @@ export default function CreateClientPage() {
           </h1>
           <p className="text-sm text-ink-500">Add a business you clear or transport for</p>
         </div>
-        <Link href="/clients" className="shrink-0 text-sm font-semibold text-brand-600 hover:text-brand-700">
+        <Link href="/clients" onClick={(event) => { if (!confirmDiscard()) event.preventDefault(); }} className="shrink-0 text-sm font-semibold text-brand-600 hover:text-brand-700">
           ← Back to clients
         </Link>
       </div>
@@ -76,7 +79,7 @@ export default function CreateClientPage() {
           saving={saving}
           submitLabel="Create client"
           onSubmit={submit}
-          onCancel={() => router.push("/clients")}
+          onCancel={() => { if (confirmDiscard()) router.push("/clients"); }}
         />
       </Card>
     </div>
