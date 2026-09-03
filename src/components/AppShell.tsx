@@ -14,6 +14,7 @@ import { LogoMark } from "@/components/Logo";
 import {
   IconGrid, IconUsers, IconTruck, IconFile, IconInvoice, IconFuel,
   IconSearch, IconBell, IconSun, IconMoon, IconChevronDown, IconCheck, IconCard, IconShield, IconCash, IconMail, IconReport, IconBuilding, IconLayers,
+  IconPlus,
 } from "@/components/icons";
 
 type Perm = ReturnType<typeof usePermissions.getState>;
@@ -146,6 +147,29 @@ const ROUTE_KEYWORDS: Record<string, string> = {
   category: "/settings", categories: "/settings",
 };
 
+const QUICK_ACTIONS_KEY = "shehena.quick-actions.v1";
+const DEFAULT_QUICK_ACTIONS = ["client", "clearance", "trip", "cash", "team"];
+interface QuickAction {
+  id: string;
+  href: string;
+  label: string;
+  description: string;
+  Icon: typeof IconGrid;
+  require?: (p: Perm) => boolean;
+}
+const QUICK_ACTION_CATALOG: QuickAction[] = [
+  { id: "client", href: "/clients/create", label: "New client", description: "Add a customer record", Icon: IconUsers },
+  { id: "clearance", href: "/clearance/create", label: "Clearance file", description: "Start a clearing workflow", Icon: IconFile },
+  { id: "trip", href: "/trips/create", label: "New trip", description: "Plan a vehicle movement", Icon: IconTruck },
+  { id: "cash", href: "/cash/create", label: "Cash request", description: "Request an operational payment", Icon: IconCash },
+  { id: "vehicle", href: "/vehicles?action=create", label: "Add vehicle", description: "Register a fleet vehicle", Icon: IconTruck },
+  { id: "fuel", href: "/fuel?action=create", label: "Fuel order", description: "Create a fuel request", Icon: IconFuel },
+  { id: "letter", href: "/letters?action=create", label: "New letter", description: "Prepare company correspondence", Icon: IconMail },
+  { id: "bond", href: "/bond?action=create", label: "Bond file", description: "Open an in-bond file", Icon: IconShield },
+  { id: "branch", href: "/branches?action=create", label: "Add branch", description: "Create a company branch", Icon: IconBuilding, require: (p: Perm) => p.isOwnerOrHOD },
+  { id: "team", href: "/team", label: "Invite teammate", description: "Add someone to the workspace", Icon: IconUsers, require: (p: Perm) => p.isOwnerOrHOD },
+];
+
 interface Workspace { tenant_id: string; tenant_name: string; domain: string; role: string; code: string; is_current: boolean; }
 interface Notif { id: string; title: string; body: string; level: string; link: string; read_at: string | null; created_at: string; }
 
@@ -250,6 +274,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [quickActionsOpen, setQuickActionsOpen] = useState(false);
+  const [quickActionsEditing, setQuickActionsEditing] = useState(false);
+  const [quickActionIds, setQuickActionIds] = useState<string[]>(DEFAULT_QUICK_ACTIONS);
   const [query, setQuery] = useState("");
   const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null);
   const [wsLoading, setWsLoading] = useState(false);
@@ -257,6 +284,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
+  const quickActionsRef = useRef<HTMLDivElement>(null);
 
   const hydrated = useAuthHydrated();
   const workspaceReady = useWorkspaceReady();
@@ -268,6 +296,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (!access) { router.replace("/login"); return; }
     setReady(true);
   }, [hydrated, access, router]);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(QUICK_ACTIONS_KEY) || "null");
+      if (Array.isArray(saved) && saved.length > 0) setQuickActionIds(saved.filter((id): id is string => typeof id === "string").slice(0, 5));
+    } catch { /* use defaults */ }
+  }, []);
 
   useEffect(() => {
     if (schemaStatus !== "ready") return;
@@ -286,19 +321,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, [access, setSession]);
 
-  useEffect(() => { setSidebarOpen(false); setUserMenuOpen(false); setNotifOpen(false); }, [path]);
+  useEffect(() => { setSidebarOpen(false); setUserMenuOpen(false); setNotifOpen(false); setQuickActionsOpen(false); setQuickActionsEditing(false); }, [path]);
 
   useEffect(() => {
-    if (!userMenuOpen && !notifOpen) return;
+    if (!userMenuOpen && !notifOpen && !quickActionsOpen) return;
     function onPointerDown(e: PointerEvent) {
       const t = e.target as Node;
       if (userMenuOpen && userMenuRef.current && !userMenuRef.current.contains(t)) setUserMenuOpen(false);
       if (notifOpen && notifRef.current && !notifRef.current.contains(t)) setNotifOpen(false);
+      if (quickActionsOpen && quickActionsRef.current && !quickActionsRef.current.contains(t)) {
+        setQuickActionsOpen(false);
+        setQuickActionsEditing(false);
+      }
     }
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
         setUserMenuOpen(false);
         setNotifOpen(false);
+        setQuickActionsOpen(false);
+        setQuickActionsEditing(false);
       }
     }
     document.addEventListener("pointerdown", onPointerDown);
@@ -307,7 +348,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [userMenuOpen, notifOpen]);
+  }, [userMenuOpen, notifOpen, quickActionsOpen]);
 
   useEffect(() => {
     document.title = tenantName ? `${tenantName} · ${PLATFORM_NAME}` : PLATFORM_NAME;
@@ -380,6 +421,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     window.location.href = `${workspaceUrlFromDomain(w.domain)}/handoff?code=${encodeURIComponent(w.code)}`;
   }
 
+  const availableQuickActions = QUICK_ACTION_CATALOG.filter((action) => !action.require || action.require(perm));
+  const availableQuickActionIds = quickActionIds.filter((id) => availableQuickActions.some((action) => action.id === id));
+  const quickActions = quickActionIds
+    .map((id) => availableQuickActions.find((action) => action.id === id))
+    .filter((action): action is (typeof availableQuickActions)[number] => Boolean(action));
+
+  function saveQuickActionIds(ids: string[]) {
+    setQuickActionIds(ids);
+    try { localStorage.setItem(QUICK_ACTIONS_KEY, JSON.stringify(ids)); } catch { /* ignore */ }
+  }
+
+  function toggleQuickAction(id: string) {
+    if (quickActionIds.includes(id)) {
+      if (availableQuickActionIds.length > 1) saveQuickActionIds(availableQuickActionIds.filter((value) => value !== id));
+      return;
+    }
+    if (availableQuickActionIds.length < 5) saveQuickActionIds([...availableQuickActionIds, id]);
+  }
+
   return (
     <div className="app-ui flex h-screen bg-ink-50">
       {sidebarOpen && <div className="fixed inset-0 z-30 bg-ink-950/40 lg:hidden" onClick={() => setSidebarOpen(false)} />}
@@ -430,6 +490,91 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </form>
 
           <div className="ml-auto flex items-center gap-2">
+            <div className="relative" ref={quickActionsRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickActionsOpen((open) => !open);
+                  setNotifOpen(false);
+                  setUserMenuOpen(false);
+                }}
+                disabled={!workspaceReady}
+                title={workspaceReady ? "Open quick actions" : "Quick actions will be ready when workspace setup finishes"}
+                className={`group inline-flex h-10 items-center gap-2 rounded-xl px-2.5 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20 disabled:cursor-wait disabled:opacity-50 ${
+                  quickActionsOpen
+                    ? "bg-deep-700 text-white shadow-md"
+                    : "brand-gradient text-white shadow-sm hover:-translate-y-0.5 hover:shadow-md"
+                }`}
+                aria-expanded={quickActionsOpen}
+                aria-haspopup="menu"
+              >
+                <span className="grid h-5 w-5 place-items-center rounded-md bg-white/15">
+                  <IconPlus className={`h-3.5 w-3.5 transition-transform duration-200 ${quickActionsOpen ? "rotate-45" : "group-hover:rotate-90"}`} />
+                </span>
+                <span className="hidden sm:inline">Quick actions</span>
+                <IconChevronDown className={`hidden h-3.5 w-3.5 transition-transform sm:block ${quickActionsOpen ? "rotate-180" : ""}`} />
+              </button>
+
+              {quickActionsOpen && (
+                <div className="absolute right-0 z-[120] mt-2 w-[340px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-lift" role="menu">
+                  <div className="flex items-start justify-between gap-4 border-b border-ink-100 bg-ink-50/80 px-4 py-3">
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-600">{quickActionsEditing ? "Choose your shortcuts" : "Quick actions"}</p>
+                      <p className="mt-0.5 text-xs text-ink-500">{quickActionsEditing ? `${availableQuickActionIds.length} of 5 selected` : "Jump straight into your most common work."}</p>
+                    </div>
+                    <button type="button" onClick={() => setQuickActionsEditing((editing) => !editing)} className="text-xs font-bold text-brand-600 hover:text-brand-800">
+                      {quickActionsEditing ? "Done" : "Customize"}
+                    </button>
+                  </div>
+                  <div className="grid max-h-[min(65vh,520px)] gap-1 overflow-y-auto p-2">
+                    {(quickActionsEditing ? availableQuickActions : quickActions).map((action, index) => {
+                      const selected = quickActionIds.includes(action.id);
+                      if (quickActionsEditing) return (
+                        <button
+                          key={action.id}
+                          type="button"
+                          onClick={() => toggleQuickAction(action.id)}
+                          disabled={!selected && availableQuickActionIds.length >= 5}
+                          className="flex items-center gap-3 rounded-xl p-3 text-left transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${selected ? "bg-brand-100 text-brand-700" : "bg-ink-100 text-ink-400"}`}>
+                            <action.Icon className="h-4.5 w-4.5" />
+                          </span>
+                          <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-ink-800">{action.label}</span><span className="block text-xs text-ink-400">{action.description}</span></span>
+                          <span className={`grid h-5 w-5 place-items-center rounded-full border ${selected ? "border-brand-500 bg-brand-500 text-white" : "border-ink-200"}`}>
+                            {selected && <IconCheck className="h-3 w-3" />}
+                          </span>
+                        </button>
+                      );
+                      return (
+                      <Link
+                        key={action.href}
+                        href={action.href}
+                        role="menuitem"
+                        onClick={() => setQuickActionsOpen(false)}
+                        className="group/action flex items-center gap-3 rounded-xl p-3 transition hover:bg-brand-50 focus-visible:bg-brand-50 focus-visible:outline-none"
+                      >
+                        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${index === 0 ? "bg-brand-100 text-brand-700" : index === 1 ? "bg-sky-50 text-sky-700" : index === 2 ? "bg-accent-50 text-accent-700" : index === 3 ? "bg-emerald-50 text-emerald-700" : "bg-violet-50 text-violet-700"}`}>
+                          <action.Icon className="h-5 w-5" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-bold text-ink-800">{action.label}</span>
+                          <span className="mt-0.5 block text-xs text-ink-400">{action.description}</span>
+                        </span>
+                        <IconPlus className="h-4 w-4 text-ink-300 transition group-hover/action:rotate-90 group-hover/action:text-brand-600" />
+                      </Link>
+                      );
+                    })}
+                  </div>
+                  {quickActionsEditing && (
+                    <div className="flex justify-end border-t border-ink-100 px-4 py-2.5">
+                      <button type="button" onClick={() => saveQuickActionIds(DEFAULT_QUICK_ACTIONS.filter((id) => availableQuickActions.some((action) => action.id === id)))} className="text-xs font-semibold text-ink-400 hover:text-ink-700">Reset defaults</button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={toggleTheme}
