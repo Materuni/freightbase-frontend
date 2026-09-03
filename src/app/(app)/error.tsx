@@ -4,12 +4,13 @@ import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { Button } from "@/components/primitives";
 import { LogoMark } from "@/components/Logo";
+import { reportError } from "@/lib/observability";
 
 export default function AppError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const reference = useMemo(() => error.digest || `UI-${Date.now().toString(36).toUpperCase()}`, [error.digest]);
 
   useEffect(() => {
-    console.error("Application page error", { reference, error });
+    reportError(error, { area: "page", reference });
   }, [error, reference]);
 
   return (

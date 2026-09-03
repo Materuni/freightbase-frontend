@@ -6,6 +6,7 @@ import { useAuth, useAuthHydrated } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
 import { api } from "@/lib/api";
 import { apiList } from "@/lib/collections";
+import { UnsavedChangesGuard } from "@/components/UnsavedChangesGuard";
 import { workspaceUrlFromDomain, apexUrl, workspaceHandoffUrl } from "@/lib/tenant";
 import { ingestSchemaStatus, useWorkspaceReady, useWorkspaceStatus, useWorkspaceStatusPoll, clearWaitingForSchema, takePendingHandoff } from "@/lib/workspaceStatus";
 import { toggleTheme } from "@/lib/theme";
@@ -446,6 +447,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="app-ui flex h-screen bg-ink-50">
+      <UnsavedChangesGuard />
       {sidebarOpen && <div className="fixed inset-0 z-30 bg-ink-950/40 lg:hidden" onClick={() => setSidebarOpen(false)} />}
 
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col border-r border-ink-100 bg-white transition-transform duration-200 lg:static lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : ""}`}>
@@ -704,7 +706,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="relative flex-1 overflow-y-auto p-4 sm:p-8">
+        <main data-page-content className="relative flex-1 overflow-y-auto p-4 sm:p-8">
           {children}
           <RouteProgress />
         </main>
