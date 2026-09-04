@@ -24,8 +24,8 @@ const FEATURES = [
     accent: "bg-accent-50 text-accent-700",
   },
   {
-    title: "Stay in control of money",
-    description: "Bring cash requests, invoices, payments and approvals into the same operational picture.",
+    title: "Control operational cash",
+    description: "Create cash requests, route approvals, record payments and reconcile branch deposits without losing the audit trail.",
     Icon: IconCash,
     accent: "bg-emerald-50 text-emerald-700",
   },

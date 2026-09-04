@@ -40,7 +40,7 @@ interface NavEntry {
   href?: string;
   label: string;
   Icon: typeof IconGrid;
-  tourId?: "dashboard" | "clients" | "clearance" | "transport" | "finance" | "team";
+  tourId?: "dashboard" | "clients" | "clearance" | "cash" | "transport" | "finance" | "team";
   /** Optional gate — item is hidden (not disabled) when this returns false.
    * No current top-level item sets one: every module's list-level route
    * today is open to any active tenant member (verified against the live
@@ -67,7 +67,7 @@ const NAV: NavEntry[] = [
     { href: "/clearance/create", label: "Create File" },
     { href: "/clearance/control", label: "Workflow Control" },
   ] },
-  { label: "Cash Management", Icon: IconCash, subItems: [
+  { label: "Cash Management", Icon: IconCash, tourId: "cash", subItems: [
     { href: "/cash", label: "All Requests" },
     { href: "/cash/create", label: "Create Request" },
     { href: "/cash/deposits", label: "Container Deposits" },

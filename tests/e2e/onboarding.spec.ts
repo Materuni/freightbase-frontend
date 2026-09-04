@@ -30,12 +30,12 @@ test("reveals password progressively and retries completion without reusing OTP"
   }));
 
   await page.goto("/register");
-  await expect(page.getByLabel("Password")).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Password", exact: true })).toHaveCount(0);
   await page.getByLabel("Full name").fill("Amina Hassan");
   await page.getByLabel("Work email").fill("amina@example.com");
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByLabel("Password")).toBeVisible();
-  await page.getByLabel("Password").fill("SecurePass123!");
+  await expect(page.getByRole("textbox", { name: "Password", exact: true })).toBeVisible();
+  await page.getByRole("textbox", { name: "Password", exact: true }).fill("SecurePass123!");
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByLabel("Phone number").fill("+255712345678");
   await page.getByRole("button", { name: /Send code/ }).click();
