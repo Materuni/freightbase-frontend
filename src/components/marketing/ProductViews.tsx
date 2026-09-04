@@ -71,6 +71,25 @@ const TABS = [
     ],
   },
   {
+    key: "cash",
+    label: "Cash Management",
+    path: "/cash",
+    stats: [
+      { value: "12", label: "Awaiting approval", tone: "accent" as const },
+      { value: "TZS 9.4M", label: "Approved" },
+      { value: "TZS 6.8M", label: "Paid" },
+      { value: "4", label: "Branch deposits" },
+    ],
+    head: ["Request", "Purpose", "Branch", "Amount", "Status"],
+    rows: [
+      ["CR-1084", "Port charges", "Dar es Salaam", "TZS 1,850,000", <StatusChip key="a">Awaiting approval</StatusChip>],
+      ["CR-1081", "Driver advance", "Arusha", "TZS 420,000", <StatusChip key="b" tone="good">Paid</StatusChip>],
+      ["CR-1078", "Customs processing", "Dar es Salaam", "TZS 2,600,000", <StatusChip key="c" tone="warn">Approved</StatusChip>],
+      ["CR-1074", "Container deposit", "Mwanza", "TZS 950,000", <StatusChip key="d" tone="good">Deposited</StatusChip>],
+      ["CR-1069", "Trip expenses", "Dodoma", "TZS 780,000", <StatusChip key="e" tone="idle">Draft</StatusChip>],
+    ],
+  },
+  {
     key: "finance",
     label: "Finance",
     path: "/invoices",

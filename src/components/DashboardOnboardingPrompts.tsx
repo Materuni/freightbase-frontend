@@ -41,10 +41,13 @@ function suggestionLabel(label: string) {
 export function DashboardOnboardingPrompts({
   onSkip,
   onSaved,
+  savedDestination = "/dashboard",
   embedded = false,
 }: {
   onSkip?: () => void;
   onSaved?: () => void;
+  /** Destination retained through a workspace-domain handoff. */
+  savedDestination?: string;
   /** Render the shared form directly inside a first-run page instead of a modal. */
   embedded?: boolean;
 } = {}) {
@@ -142,7 +145,7 @@ export function DashboardOnboardingPrompts({
       markWaitingForSchema();
       if (data.subdomain_changed && data.handoff_code && data.subdomain) {
         const path = `${window.location.pathname}${window.location.search}`;
-        const next = onSaved ? "/dashboard" : (path || "/dashboard");
+        const next = onSaved ? savedDestination : (path || "/dashboard");
         if (data.schema_status === "ready") {
           window.location.href = workspaceHandoffUrl(data.subdomain, data.handoff_code, next, { setup: true });
           return;

@@ -12,12 +12,13 @@ import { LogoMark } from "@/components/Logo";
 
 const SEEN_KEY = "shehena.getting-started-seen";
 
-type Completion = { clients: boolean; vehicles: boolean; team: boolean; trips: boolean };
+type Completion = { clients: boolean; vehicles: boolean; cash: boolean; team: boolean; trips: boolean };
 
 const TOUR = [
   { target: "dashboard", title: "Your daily overview", body: "See what is moving, waiting for attention, and owed across the company." },
   { target: "clients", title: "Clients", body: "Keep customer contacts, contracts, operational work and account activity connected." },
   { target: "clearance", title: "Clearance", body: "Open clearing files and follow each one through its workflow to release." },
+  { target: "cash", title: "Cash Management", body: "Request operational cash, route approvals, record payments and control branch deposits from one place." },
   { target: "transport", title: "Fleet and trips", body: "Manage vehicles and drivers, assign trips, and follow delivery progress and costs." },
   { target: "finance", title: "Finance", body: "Work with invoices, salaries, loans, advances and financial approvals." },
   { target: "team", title: "Team and access", body: "Invite colleagues and organize responsibilities with roles and departments." },
@@ -48,14 +49,21 @@ export function DashboardGettingStarted({ preview = false }: { preview?: boolean
       setTourStep((current) => current ?? 0);
       return;
     }
-    if (!workspaceReady) return;
+    if (!workspaceReady || !email) return;
+    const params = new URLSearchParams(window.location.search);
+    const requestedWelcome = params.get("welcome") === "1";
     let seen = false;
-    const seenKey = `${SEEN_KEY}:${email?.trim().toLowerCase() || "account"}`;
+    const seenKey = `${SEEN_KEY}:${email.trim().toLowerCase()}`;
     try {
       seen = localStorage.getItem(seenKey) === "1";
-      if (!seen) localStorage.setItem(seenKey, "1");
+      if (requestedWelcome && !seen) localStorage.setItem(seenKey, "1");
     } catch { /* ignore */ }
-    if (!seen) setTourStep(0);
+    if (requestedWelcome && !seen) setTourStep(0);
+    if (requestedWelcome) {
+      params.delete("welcome");
+      const query = params.toString();
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+    }
     setInitialized(true);
   }, [email, permissions.loaded, preview, workspaceReady]);
 
@@ -64,12 +72,14 @@ export function DashboardGettingStarted({ preview = false }: { preview?: boolean
     Promise.allSettled([
       api.get("/api/v1/clients/", { params: { page_size: 1 } }),
       api.get("/api/v1/vehicles/", { params: { page_size: 1 } }),
+      api.get("/api/v1/cash-requests/", { params: { page_size: 1 } }),
       api.get("/api/v1/auth/team/", { params: { page_size: 2 } }),
       api.get("/api/v1/trips/", { params: { page_size: 1 } }),
-    ]).then(([clients, vehicles, team, trips]) => {
+    ]).then(([clients, vehicles, cash, team, trips]) => {
       setCompletion({
         clients: clients.status === "fulfilled" && hasAny(clients.value.data),
         vehicles: vehicles.status === "fulfilled" && hasAny(vehicles.value.data),
+        cash: cash.status === "fulfilled" && hasAny(cash.value.data),
         team: team.status === "fulfilled" && (team.value.data?.count > 1 || team.value.data?.results?.length > 1 || (Array.isArray(team.value.data) && team.value.data.length > 1)),
         trips: trips.status === "fulfilled" && hasAny(trips.value.data),
       });
@@ -100,6 +110,7 @@ export function DashboardGettingStarted({ preview = false }: { preview?: boolean
     { label: "Complete company details", href: "/settings?tab=workspace", done: !needsCompanySetup },
     { label: "Add your first client", href: "/clients/create", done: completion?.clients ?? false },
     { label: "Add a vehicle", href: "/vehicles?action=create", done: completion?.vehicles ?? false },
+    { label: "Create your first cash request", href: "/cash/create", done: completion?.cash ?? false },
     { label: "Invite a team member", href: "/team", done: completion?.team ?? false },
     { label: "Create your first trip", href: "/trips/create", done: completion?.trips ?? false },
   ];

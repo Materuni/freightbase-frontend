@@ -38,6 +38,7 @@ const BEFORE_AFTER = [
   { q: "“Has the file cleared?”", before: "Message the clearing agent.", after: "Clearance progress", afterDetail: "Visible on the file, stage by stage." },
   { q: "“Did we invoice this trip?”", before: "Check Excel.", after: "Trip billing", afterDetail: "Connected to the operation." },
   { q: "“How much fuel did that truck use?”", before: "Look through fuel slips.", after: "Fuel usage", afterDetail: "Recorded against the vehicle or trip." },
+  { q: "“Who approved this cash payment?”", before: "Search chats, vouchers and paper files.", after: "Cash audit trail", afterDetail: "Request, approval and payment stay connected." },
   { q: "“Which customers haven’t paid?”", before: "Ask finance or open another spreadsheet.", after: "Outstanding invoices", afterDetail: "Available from the finance view." },
 ];
 
@@ -46,6 +47,7 @@ const DEPARTMENTS = [
   { Icon: IconLayers, name: "Operations", desc: "Manage jobs, trips, assignments and daily operational activity.", href: "/transport-management-system" },
   { Icon: IconFile, name: "Clearing", desc: "Manage customs files, documentation, clearance progress and responsibilities.", href: "/clearing-forwarding-software" },
   { Icon: IconTruck, name: "Fleet", desc: "Manage vehicles, drivers, availability, maintenance and fuel.", href: "/fleet-management-software" },
+  { Icon: IconCash, name: "Cash Management", desc: "Control requests, approvals, payments, deposits and branch balances with a clear audit trail." },
   { Icon: IconInvoice, name: "Finance", desc: "Manage invoicing, receivables, customer balances and payments.", href: "/logistics-invoicing-software" },
   { Icon: IconTrend, name: "Management", desc: "See company-wide operational and financial performance." },
 ];
@@ -55,7 +57,7 @@ const OUTCOMES = [
   { Icon: IconInvoice, title: "Invoice faster", desc: "Completed work can flow directly into billing instead of waiting for month-end reconciliation." },
   { Icon: IconTruck, title: "Reduce idle assets", desc: "Know which vehicles are available, assigned, in transit or under maintenance." },
   { Icon: IconFuel, title: "Control fuel spend", desc: "Track fuel consumption and operational costs by vehicle or trip." },
-  { Icon: IconCash, title: "Collect sooner", desc: "See unpaid and overdue customer balances clearly, aged automatically." },
+  { Icon: IconCash, title: "Control cash and collect sooner", desc: "Approve operational spending, reconcile deposits and see unpaid customer balances clearly." },
   { Icon: IconUsers, title: "Reduce operational dependency", desc: "Information lives in the system, not only in individual phones, notebooks or spreadsheets." },
   { Icon: IconReport, title: "Make better decisions", desc: "Management works from one reliable operational picture." },
 ];
@@ -78,7 +80,8 @@ const CAPABILITY_GROUPS = [
   { Icon: IconFile, group: "Clearance", items: ["Clearance files", "Documents", "Workflow types", "Bond accounts"] },
   { Icon: IconTruck, group: "Fleet & transport", items: ["Vehicles", "Drivers", "Dispatch", "Trips", "Assignments"] },
   { Icon: IconFuel, group: "Operating costs", items: ["Fuel orders", "Fuel ledger", "Expenses", "Advances"] },
-  { Icon: IconInvoice, group: "Finance", items: ["Invoicing", "Payments", "Receivables", "Cash & branches", "Payroll"] },
+  { Icon: IconCash, group: "Cash management", items: ["Cash requests", "Approval levels", "Payments", "Deposits", "Branch balances"] },
+  { Icon: IconInvoice, group: "Finance", items: ["Invoicing", "Customer payments", "Receivables", "Payroll", "Loans & advances"] },
   { Icon: IconShield, group: "Administration", items: ["Users & roles", "Departments", "Branches", "Reporting"] },
 ];
 
@@ -190,7 +193,7 @@ export default function Home() {
             <span className="mt-2 block text-accent-500 sm:mt-4">from one system.</span>
           </h1>
           <p className="mx-auto mt-7 max-w-3xl text-base leading-relaxed text-ink-600 sm:text-lg">
-            Manage clients, clearing files, fleet, trips, fuel, invoices and payments in one connected
+            Manage clients, clearing files, fleet, trips, fuel, operational cash, invoices and payments in one connected
             system built for logistics businesses.
           </p>
 

@@ -40,7 +40,7 @@ interface NavEntry {
   href?: string;
   label: string;
   Icon: typeof IconGrid;
-  tourId?: "dashboard" | "clients" | "clearance" | "transport" | "finance" | "team";
+  tourId?: "dashboard" | "clients" | "clearance" | "cash" | "transport" | "finance" | "team";
   /** Optional gate — item is hidden (not disabled) when this returns false.
    * No current top-level item sets one: every module's list-level route
    * today is open to any active tenant member (verified against the live
@@ -67,7 +67,7 @@ const NAV: NavEntry[] = [
     { href: "/clearance/create", label: "Create File" },
     { href: "/clearance/control", label: "Workflow Control" },
   ] },
-  { label: "Cash Management", Icon: IconCash, subItems: [
+  { label: "Cash Management", Icon: IconCash, tourId: "cash", subItems: [
     { href: "/cash", label: "All Requests" },
     { href: "/cash/create", label: "Create Request" },
     { href: "/cash/deposits", label: "Container Deposits" },
@@ -428,6 +428,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const availableQuickActions = QUICK_ACTION_CATALOG.filter((action) => !action.require || action.require(perm));
   const availableQuickActionIds = quickActionIds.filter((id) => availableQuickActions.some((action) => action.id === id));
+  const quickActionsAtLimit = availableQuickActionIds.length >= 5;
   const quickActions = quickActionIds
     .map((id) => availableQuickActions.find((action) => action.id === id))
     .filter((action): action is (typeof availableQuickActions)[number] => Boolean(action));
@@ -526,7 +527,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <div className="flex items-start justify-between gap-4 border-b border-ink-100 bg-ink-50/80 px-4 py-3">
                     <div>
                       <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-600">{quickActionsEditing ? "Choose your shortcuts" : "Quick actions"}</p>
-                      <p className="mt-0.5 text-xs text-ink-500">{quickActionsEditing ? `${availableQuickActionIds.length} of 5 selected` : "Jump straight into your most common work."}</p>
+                      <p className="mt-0.5 text-xs text-ink-500">
+                        {quickActionsEditing
+                          ? quickActionsAtLimit
+                            ? "5 of 5 selected · Remove one to add another"
+                            : `${availableQuickActionIds.length} of 5 selected · Choose ${5 - availableQuickActionIds.length} more`
+                          : "Jump straight into your most common work."}
+                      </p>
                     </div>
                     <button type="button" onClick={() => setQuickActionsEditing((editing) => !editing)} className="text-xs font-bold text-brand-600 hover:text-brand-800">
                       {quickActionsEditing ? "Done" : "Customize"}
@@ -540,16 +547,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           key={action.id}
                           type="button"
                           onClick={() => toggleQuickAction(action.id)}
-                          disabled={!selected && availableQuickActionIds.length >= 5}
-                          className="flex items-center gap-3 rounded-xl p-3 text-left transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-40"
+                          disabled={!selected && quickActionsAtLimit}
+                          title={!selected && quickActionsAtLimit ? "Remove one selected action before adding this one" : selected ? "Remove from quick actions" : "Add to quick actions"}
+                          className="flex items-center gap-3 rounded-xl p-3 text-left transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:bg-ink-50/60 disabled:opacity-60"
                         >
                           <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${selected ? "bg-brand-100 text-brand-700" : "bg-ink-100 text-ink-400"}`}>
                             <action.Icon className="h-4.5 w-4.5" />
                           </span>
                           <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-ink-800">{action.label}</span><span className="block text-xs text-ink-400">{action.description}</span></span>
-                          <span className={`grid h-5 w-5 place-items-center rounded-full border ${selected ? "border-brand-500 bg-brand-500 text-white" : "border-ink-200"}`}>
-                            {selected && <IconCheck className="h-3 w-3" />}
-                          </span>
+                          {selected ? (
+                            <span className="flex items-center gap-1.5 text-[11px] font-semibold text-brand-600">
+                              Remove <span className="grid h-5 w-5 place-items-center rounded-full border border-brand-500 bg-brand-500 text-white"><IconCheck className="h-3 w-3" /></span>
+                            </span>
+                          ) : quickActionsAtLimit ? (
+                            <span className="max-w-16 text-right text-[10px] font-semibold leading-4 text-ink-400">Remove one first</span>
+                          ) : (
+                            <span className="grid h-5 w-5 place-items-center rounded-full border border-ink-200 text-ink-400"><IconPlus className="h-3 w-3" /></span>
+                          )}
                         </button>
                       );
                       return (
@@ -573,7 +587,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     })}
                   </div>
                   {quickActionsEditing && (
-                    <div className="flex justify-end border-t border-ink-100 px-4 py-2.5">
+                    <div className="flex items-center justify-between gap-3 border-t border-ink-100 px-4 py-2.5">
+                      <span className={`text-[11px] font-medium ${quickActionsAtLimit ? "text-accent-700" : "text-ink-400"}`}>
+                        {quickActionsAtLimit ? "At the limit—remove a selected item first." : "You can keep up to 5 shortcuts."}
+                      </span>
                       <button type="button" onClick={() => saveQuickActionIds(DEFAULT_QUICK_ACTIONS.filter((id) => availableQuickActions.some((action) => action.id === id)))} className="text-xs font-semibold text-ink-400 hover:text-ink-700">Reset defaults</button>
                     </div>
                   )}

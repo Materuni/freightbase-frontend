@@ -113,7 +113,7 @@ export default function RegisterPage() {
       return;
     }
     sessionStorage.removeItem(SESSION_KEY);
-    window.location.assign(workspaceHandoffUrl(safeSubdomain, code, "/company-setup"));
+    window.location.assign(workspaceHandoffUrl(safeSubdomain, code, "/company-setup?welcome=1"));
   }, []);
 
   useEffect(() => {
