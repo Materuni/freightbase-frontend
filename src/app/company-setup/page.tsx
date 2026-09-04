@@ -104,8 +104,9 @@ export default function CompanySetupPage() {
 
         <DashboardOnboardingPrompts
           embedded
-          onSkip={() => router.replace("/dashboard")}
-          onSaved={() => router.replace("/dashboard")}
+          savedDestination="/dashboard?welcome=1"
+          onSkip={() => router.replace("/dashboard?welcome=1")}
+          onSaved={() => router.replace("/dashboard?welcome=1")}
         />
       </section>
     </main>

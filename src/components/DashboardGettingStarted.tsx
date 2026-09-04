@@ -49,14 +49,21 @@ export function DashboardGettingStarted({ preview = false }: { preview?: boolean
       setTourStep((current) => current ?? 0);
       return;
     }
-    if (!workspaceReady) return;
+    if (!workspaceReady || !email) return;
+    const params = new URLSearchParams(window.location.search);
+    const requestedWelcome = params.get("welcome") === "1";
     let seen = false;
-    const seenKey = `${SEEN_KEY}:${email?.trim().toLowerCase() || "account"}`;
+    const seenKey = `${SEEN_KEY}:${email.trim().toLowerCase()}`;
     try {
       seen = localStorage.getItem(seenKey) === "1";
-      if (!seen) localStorage.setItem(seenKey, "1");
+      if (requestedWelcome && !seen) localStorage.setItem(seenKey, "1");
     } catch { /* ignore */ }
-    if (!seen) setTourStep(0);
+    if (requestedWelcome && !seen) setTourStep(0);
+    if (requestedWelcome) {
+      params.delete("welcome");
+      const query = params.toString();
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+    }
     setInitialized(true);
   }, [email, permissions.loaded, preview, workspaceReady]);
 
