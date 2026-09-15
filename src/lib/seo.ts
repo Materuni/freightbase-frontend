@@ -7,6 +7,20 @@ export const SITE_URL = (
 export const SITE_NAME = "Shehena";
 export const DEFAULT_OG_IMAGE = "/img/sector-transit.webp";
 
+/**
+ * Google Search Console verification token for the property.
+ *
+ * Not a secret: it is served in the `<head>` of every page, and its only use is
+ * proving domain ownership to Google. Kept here as a literal rather than an
+ * env-only value because NEXT_PUBLIC_* vars are inlined at image build time and
+ * would have to be threaded through Docker build args + CI to survive a deploy
+ * — an empty string there silently drops the tag and un-verifies the property.
+ * The env var still wins when set, so a second property can override it.
+ */
+export const GOOGLE_SITE_VERIFICATION =
+  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
+  "DVehpIgh1c7pWkoOKO3ZouGeSOe25ZyDb47C5ImRVEA";
+
 export function absoluteUrl(path = "/"): string {
   return new URL(path, `${SITE_URL}/`).toString();
 }

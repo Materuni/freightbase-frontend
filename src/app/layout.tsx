@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Archivo } from "next/font/google";
 import { THEME_BOOTSTRAP } from "@/lib/theme";
 import { PLATFORM_NAME } from "@/lib/brand";
-import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/seo";
+import { DEFAULT_OG_IMAGE, GOOGLE_SITE_VERIFICATION, SITE_URL } from "@/lib/seo";
 
 /** UI + body text across the product app and marketing site. */
 const jakarta = Plus_Jakarta_Sans({
@@ -48,9 +48,7 @@ export const metadata: Metadata = {
     description: `Run your logistics company from one system. ${PLATFORM_NAME} manages clearing files, fleet, drivers, trips, fuel, invoicing and payments for logistics companies in Tanzania and East Africa.`,
     images: [DEFAULT_OG_IMAGE],
   },
-  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
-    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
-    : undefined,
+  verification: { google: GOOGLE_SITE_VERIFICATION },
   manifest: "/manifest.webmanifest",
   applicationName: PLATFORM_NAME,
   icons: {
