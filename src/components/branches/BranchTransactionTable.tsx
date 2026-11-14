@@ -9,13 +9,30 @@ import {
 } from "@/components/branches/types";
 import { usePermissions } from "@/lib/permissions";
 
-const CIRCLE = {
-  in: "bg-success-50 text-success-600",
-  out: "bg-error-50 text-error-600",
-  none: "bg-ink-100 text-ink-500",
-} as const;
+/** Circle colour per type, as on Thosmamis: each kind of movement has its own. */
+const CIRCLE: Record<string, string> = {
+  deposit: "bg-green-100 text-green-600 dark:bg-green-500/15 dark:text-green-400",
+  transfer_in: "bg-cyan-100 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400",
+  reversal: "bg-yellow-100 text-yellow-600 dark:bg-yellow-500/15 dark:text-yellow-400",
+  expense: "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400",
+  transfer_out: "bg-orange-100 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400",
+  external_payment: "bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400",
+};
 const ARROW = { in: "M12 19V5m0 0-6 6m6-6 6 6", out: "M12 5v14m0 0-6-6m6 6 6-6", none: "M5 12h14" } as const;
-const STATUS_TONE = { waiting: "text-warning-700", done: "text-ink-600", gone: "text-error-600" } as const;
+
+/** Pending yellow, Approved green, Rejected red — small tinted tags, as on Thosmamis. */
+const STATUS_TAG = {
+  waiting: "bg-yellow-100 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300",
+  done: "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300",
+  gone: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300",
+} as const;
+
+/** Day first, then the time: 13/11/2026, 12:53 PM. */
+function dayAndTime(iso: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return `${formatDay(iso)}, ${d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}`;
+}
 
 /** The first cell of a transaction row: an arrow for which way the money
  * went, the type in bold, and the branch (or where a transfer is headed)
@@ -29,7 +46,7 @@ function TypeCell({ txn, showBranch }: { txn: BranchTransaction; showBranch: boo
     : destination || txn.description || "";
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${CIRCLE[meta.direction]}`} aria-hidden>
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${CIRCLE[txn.transaction_type] ?? "bg-ink-100 text-ink-500"}`} aria-hidden>
         <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
           <path d={ARROW[meta.direction]} />
         </svg>
@@ -48,13 +65,15 @@ function TypeCell({ txn, showBranch }: { txn: BranchTransaction; showBranch: boo
   );
 }
 
-/** Signed and coloured once it has moved the balance; plain while it has not. */
+/** The amount in plain dark figures — the type's arrow already says which way
+ * it went — with the currency in small grey before it. */
 function Amount({ txn }: { txn: BranchTransaction }) {
-  const { direction } = transactionMeta(txn.transaction_type);
-  const applied = txn.status === "Active";
-  const sign = direction === "in" ? "+" : direction === "out" ? "−" : "";
-  const tone = !applied || direction === "none" ? "text-ink-700" : direction === "in" ? "text-success-700" : "text-error-600";
-  return <span className={`whitespace-nowrap font-semibold tabular-nums ${tone}`}>{applied ? sign : ""}{formatBranchMoney(txn.amount, txn.currency)}</span>;
+  return (
+    <span className="whitespace-nowrap tabular-nums">
+      <span className="mr-1 text-xs text-ink-400">{txn.currency}</span>
+      <span className="font-medium text-ink-900">{formatBranchMoney(txn.amount, txn.currency).replace(`${txn.currency} `, "")}</span>
+    </span>
+  );
 }
 
 export function BranchTransactionTable({
@@ -114,7 +133,7 @@ export function BranchTransactionTable({
                 <th className="whitespace-nowrap px-4 py-3 text-right">Amount</th>
                 <th className="whitespace-nowrap px-4 py-3">Status</th>
                 <th className="whitespace-nowrap px-4 py-3 text-right">Balance after</th>
-                <th className="whitespace-nowrap px-4 py-3">Requested by</th>
+                <th className="whitespace-nowrap px-4 py-3">Processed by</th>
                 <th className="whitespace-nowrap px-4 py-3">Date</th>
                 <th className="px-4 py-3" />
               </tr>
@@ -131,14 +150,16 @@ export function BranchTransactionTable({
                   <tr key={t.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
                     <td className="px-5 py-3"><TypeCell txn={t} showBranch={showBranchColumn} /></td>
                     <td className="px-4 py-3 text-right"><Amount txn={t} /></td>
-                    <td className={`whitespace-nowrap px-4 py-3 ${STATUS_TONE[status.tone]}`}>{status.label}</td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span className={`inline-flex items-center rounded px-2 py-1 text-xs font-medium ${STATUS_TAG[status.tone]}`}>{status.label}</span>
+                    </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-ink-600">
                       {t.balance_after != null ? formatBranchMoney(t.balance_after, t.currency) : "—"}
                     </td>
                     <td className="px-4 py-3 text-ink-600">
-                      <span className="block max-w-[150px] truncate" title={t.created_by_name ?? undefined}>{t.created_by_name || "System"}</span>
+                      <span className="block max-w-[140px] truncate text-ink-900" title={t.created_by_name ?? "System"}>{t.created_by_name || "System"}</span>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 tabular-nums text-ink-600">{formatDay(t.created_at)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 tabular-nums text-ink-900">{dayAndTime(t.created_at)}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
                       <div className="flex justify-end gap-2">
                         {canDecide && (
@@ -170,7 +191,7 @@ export function BranchTransactionTable({
             <DetailRow label="Status" value={transactionStatus(detail).label} />
             {detail.balance_before != null && <DetailRow label="Balance before" value={formatBranchMoney(detail.balance_before, detail.currency)} />}
             {detail.balance_after != null && <DetailRow label="Balance after" value={formatBranchMoney(detail.balance_after, detail.currency)} />}
-            <DetailRow label="Requested by" value={detail.created_by_name || "System"} />
+            <DetailRow label="Processed by" value={detail.created_by_name || "System"} />
             {detail.decided_by_name && <DetailRow label="Decided by" value={detail.decided_by_name} />}
             {detail.description && <DetailRow label="Description" value={detail.description} />}
             <DetailRow label="Created" value={new Date(detail.created_at).toLocaleString("en-GB")} />

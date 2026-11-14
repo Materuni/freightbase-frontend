@@ -85,6 +85,12 @@ export default function BranchTransactionsPage() {
     return Object.entries(byCurrency).sort(([a], [b]) => a.localeCompare(b));
   }, [filtered]);
 
+  const scopeLabel = [
+    branchId ? (branches.find((b) => b.id === branchId)?.name ?? "One branch") : "All branches",
+    { all: "", pending: "pending", deposits: "deposits", transfers: "transfers", expenses: "payments out" }[tab],
+    filters.currency ?? "",
+  ].filter(Boolean).join(" · ");
+
   useEffect(() => { setPage(1); }, [tab, branchId, search, filters.currency]);
   const paged = paginateLocal(filtered, page, pageSize);
 
@@ -118,19 +124,6 @@ export default function BranchTransactionsPage() {
             activeFilterCount={countActiveFilters(filters)}
             onClear={clearFilters}
             defaultOpen={countActiveFilters(filters) > 0}
-            tabs={
-              <ListTabRibbon
-                items={[
-                  { key: "all", label: "All", count: counts.all },
-                  { key: "pending", label: "Pending approvals", count: counts.pending },
-                  { key: "deposits", label: "Deposits", count: counts.deposits },
-                  { key: "transfers", label: "Transfers", count: counts.transfers },
-                  { key: "expenses", label: "Payments out", count: counts.expenses },
-                ]}
-                value={tab}
-                onChange={(k) => setTab(k as TabKey)}
-              />
-            }
           >
             <FilterField label="Branch">
               <Select value={branchId} onChange={(e) => setFilters((s) => ({ ...s, branch: e.target.value }))}>
@@ -147,18 +140,40 @@ export default function BranchTransactionsPage() {
               </Select>
             </FilterField>
           </ListFilterBar>
+          {/* What moved for the rows in view, above the tabs as on Thosmamis:
+              approved money in minus out, per currency, red when more went out. */}
           {totals.length > 0 && (
-            <div className="flex flex-wrap gap-x-8 gap-y-1.5 border-b border-ink-100 px-5 py-3 text-sm" aria-label="Approved money in and out for these rows">
-              {totals.map(([currency, t]) => (
-                <div key={currency} className="flex flex-wrap items-baseline gap-x-3 tabular-nums">
-                  <span className="font-semibold text-ink-900">{currency}</span>
-                  <span className="text-success-700">In +{formatBranchMoney(t.in, currency).replace(`${currency} `, "")}</span>
-                  <span className="text-error-600">Out −{formatBranchMoney(t.out, currency).replace(`${currency} `, "")}</span>
-                  <span className="text-ink-700">Net {t.in - t.out < 0 ? "−" : "+"}{formatBranchMoney(Math.abs(t.in - t.out), currency).replace(`${currency} `, "")}</span>
-                </div>
-              ))}
+            <div className="px-5 pt-4">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-ink-200 px-4 py-2.5 text-sm">
+                <span className="text-xs text-ink-500" title="Approved money in minus money out, for the branch, tab and filters shown. This is movement, not a balance.">
+                  <span className="font-medium">Net in − out</span>
+                  <span className="text-ink-400"> ({scopeLabel})</span>
+                </span>
+                {totals.map(([currency, t]) => {
+                  const net = t.in - t.out;
+                  return (
+                    <span key={currency} className="tabular-nums" title={`In ${formatBranchMoney(t.in, currency)} · Out ${formatBranchMoney(t.out, currency)}`}>
+                      <span className="text-xs text-ink-500">{currency}</span>{" "}
+                      <span className={`font-semibold ${net < 0 ? "text-error-600" : "text-ink-900"}`}>
+                        {net > 0 ? "+" : net < 0 ? "−" : ""}{formatBranchMoney(Math.abs(net), currency).replace(`${currency} `, "")}
+                      </span>
+                    </span>
+                  );
+                })}
+              </div>
             </div>
           )}
+          <ListTabRibbon
+            items={[
+              { key: "all", label: "All", count: counts.all },
+              { key: "pending", label: "Pending approvals", count: counts.pending },
+              { key: "deposits", label: "Deposits", count: counts.deposits },
+              { key: "transfers", label: "Transfers", count: counts.transfers },
+              { key: "expenses", label: "Payments out", count: counts.expenses },
+            ]}
+            value={tab}
+            onChange={(k) => setTab(k as TabKey)}
+          />
           </>
         }
         items={paged.pageItems}

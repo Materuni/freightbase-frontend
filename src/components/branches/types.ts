@@ -59,7 +59,7 @@ export function transactionMeta(type: string) {
 
 /** Where a transaction stands, in words. */
 export function transactionStatus(txn: Pick<BranchTransaction, "status" | "current_status">): { label: string; tone: "waiting" | "done" | "gone" } {
-  if (txn.status === "Pending") return { label: "Awaiting approval", tone: "waiting" };
+  if (txn.status === "Pending") return { label: "Pending", tone: "waiting" };
   if (txn.status === "Canceled") return { label: txn.current_status || "Rejected", tone: "gone" };
   return { label: txn.current_status || "Approved", tone: "done" };
 }
