@@ -4,7 +4,7 @@ import Link from "next/link";
 import { DEFAULT_PAGE_SIZE, useList, usePagedList } from "@/lib/useList";
 import { stripFilterParams, usePersistedFilters } from "@/lib/persistFilters";
 import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
-import { Button, Card, Badge, Select } from "@/components/primitives";
+import { Button, Card, Select } from "@/components/primitives";
 import { IconFile } from "@/components/icons";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { downloadPostFile } from "@/lib/download";
@@ -18,6 +18,26 @@ import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/compone
 
 type ListTab = "all" | "my";
 const CLEARANCE_FILTERS_KEY = "shehena.clearance.filters.v1";
+
+/** Where the file sits in the workflow. Plain text with a small dot: on this
+ * list the file number and the clearance status are what people scan for, so
+ * this column must not be the loudest thing in the row. */
+const STATUS_DOT: Record<string, string> = {
+  Opened: "bg-ink-300", "Not Assigned": "bg-ink-300",
+  Sent: "bg-brand-500", Assigned: "bg-brand-500", Submitted: "bg-brand-500",
+  Pending: "bg-warning-500", Pending_under_finance: "bg-warning-500", Pending_under_md: "bg-warning-500",
+  Closed: "bg-success-500", Delete: "bg-error-500",
+};
+
+function QuietStatus({ value }: { value: string }) {
+  const label = value === "Pending_under_md" ? "Pending under MD" : titleCase(value.replace(/_/g, " ")) || "—";
+  return (
+    <span className="inline-flex items-center gap-1.5 text-ink-600">
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT[value] ?? "bg-ink-300"}`} aria-hidden />
+      {label}
+    </span>
+  );
+}
 
 function truncate(value: string | null | undefined, max = 28) {
   if (!value) return "—";
@@ -247,12 +267,12 @@ export default function ClearanceFilesPage() {
                     <td className="whitespace-nowrap px-4 py-3 text-ink-600" title={r.bl_number}>
                       {truncate(r.bl_number, 16)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3"><Badge value={r.file_status} /></td>
+                    <td className="whitespace-nowrap px-4 py-3"><QuietStatus value={r.file_status} /></td>
                     <td className="whitespace-nowrap px-4 py-3 text-ink-600" title={clearanceStatus}>
                       {truncate(clearanceStatus, 22)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-medium tabular-nums text-ink-800">{formatClearanceDate(r.opened_date)}</td>
-                    <td className="whitespace-nowrap px-4 py-3 font-medium tabular-nums text-ink-800">{formatClearanceDate(r.created_at)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 tabular-nums text-ink-600">{formatClearanceDate(r.opened_date)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 tabular-nums text-ink-600">{formatClearanceDate(r.created_at)}</td>
                   </tr>
                 );
               })}
