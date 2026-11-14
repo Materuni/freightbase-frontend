@@ -9,6 +9,7 @@ import { BranchPicker } from "@/components/BranchPicker";
 import { EmployeeSelect } from "@/components/finance/EmployeeSelect";
 import { errText, money } from "@/components/finance/formatters";
 import type { Advance } from "@/components/finance/types";
+import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/components/ListCardHeader";
 
 export default function AdvancesPage() {
   const perms = usePermissions();
@@ -60,15 +61,16 @@ export default function AdvancesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-end justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Salary advances</h1>
-          <p className="text-sm text-ink-500">Deducted in the month they are issued, once paid.</p>
-        </div>
-        <Button onClick={() => setOpen(true)}>Request advance</Button>
-      </div>
       {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
-      <Card className="overflow-x-auto p-0">
+      <Card className="overflow-hidden p-0">
+        <div className={LIST_CARD_HEADER}>
+          <div>
+            <h1 className={LIST_CARD_TITLE}>Salary advances</h1>
+            <p className={LIST_CARD_SUBTITLE}>Deducted in the month they are issued, once paid.</p>
+          </div>
+          <Button onClick={() => setOpen(true)}>Request advance</Button>
+        </div>
+        <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
             <tr>
@@ -109,6 +111,7 @@ export default function AdvancesPage() {
             {!loading && items.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-ink-400">No advances.</td></tr>}
           </tbody>
         </table>
+        </div>
       </Card>
       <Modal open={open} onClose={() => setOpen(false)} title="Request advance">
         <div className="space-y-3">

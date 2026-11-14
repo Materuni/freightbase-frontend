@@ -12,6 +12,7 @@ import { ListFilterBar, countActiveFilters, FilterField } from "@/components/Lis
 import { IconInvoice } from "@/components/icons";
 import { money } from "@/components/cash/money";
 import { formatClientName } from "@/lib/textFormatting";
+import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/components/ListCardHeader";
 
 interface Deposit {
   id: string;
@@ -81,26 +82,25 @@ export default function ContainerDeposits() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <Link href="/cash" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Cash requests</Link>
-          <h1 className="mt-2 flex items-center gap-2 text-2xl font-bold text-ink-900">
-            <span className="text-brand-500"><IconInvoice /></span>
-            Container deposits
-          </h1>
-          <p className="text-sm text-ink-500">Refundable deposits paid to shipping lines. Create one from a clearance cash request.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/settings?tab=shipping-lines">
-            <Button variant="ghost">Shipping lines</Button>
-          </Link>
-          <Link href="/cash/create?type=clearance&container_deposit=1&from=deposits">
-            <Button>+ New deposit</Button>
-          </Link>
-        </div>
-      </div>
-
+      <Link href="/cash" className="mb-3 inline-block text-sm font-semibold text-brand-600 hover:text-brand-700">← Cash requests</Link>
       <Card className="overflow-visible">
+        <div className={LIST_CARD_HEADER}>
+          <div>
+            <h1 className={LIST_CARD_TITLE}>
+              <span className="text-brand-500"><IconInvoice /></span>
+              Container deposits
+            </h1>
+            <p className={LIST_CARD_SUBTITLE}>Refundable deposits paid to shipping lines. Create one from a clearance cash request.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/settings?tab=shipping-lines">
+              <Button variant="ghost">Shipping lines</Button>
+            </Link>
+            <Link href="/cash/create?type=clearance&container_deposit=1&from=deposits">
+              <Button>+ New deposit</Button>
+            </Link>
+          </div>
+        </div>
         <ListFilterBar
           embedded
           searchValue={searchInput}

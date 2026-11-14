@@ -10,6 +10,7 @@ import { Pagination } from "@/components/Pagination";
 import { MultiSelect } from "@/components/MultiSelect";
 import { useList } from "@/lib/useList";
 import { fieldPlaceholder } from "@/lib/placeholders";
+import { ListCardHeader } from "@/components/ListCardHeader";
 import { ListTabRibbon } from "@/components/ListFiltersCollapse";
 
 export type WorkbenchField = {
@@ -258,12 +259,12 @@ function ResourcePane({ resource }: { resource: WorkbenchResource }) {
   const canEdit = resource.canEdit ?? Boolean(resource.fields?.length);
   return (
     <div>
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div><h2 className="text-xl font-bold text-ink-900">{resource.label}</h2><p className="mt-1 max-w-3xl text-sm text-ink-500">{resource.description}</p></div>
-        {canCreate && <Button onClick={() => openForm("new")}>+ New {resource.label.replace(/s$/, "").toLowerCase()}</Button>}
-      </div>
       {resource.summary}
       <Card className="overflow-hidden">
+        <ListCardHeader
+          as="h2" title={resource.label} subtitle={resource.description}
+          actions={canCreate ? <Button onClick={() => openForm("new")}>+ New {resource.label.replace(/s$/, "").toLowerCase()}</Button> : undefined}
+        />
         {resource.tabs?.length ? (
           <ListTabRibbon items={resource.tabs.map((t) => ({ key: t.key, label: t.label }))} value={tab} onChange={(key) => { setTab(key); setPage(1); }} />
         ) : null}

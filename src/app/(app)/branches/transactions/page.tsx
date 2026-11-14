@@ -13,6 +13,7 @@ import { fetchAllListItems } from "@/lib/fetchAllListItems";
 import { Pagination } from "@/components/Pagination";
 import { ListFilterBar, ListTabRibbon, countActiveFilters, FilterField } from "@/components/ListFiltersCollapse";
 import { Select } from "@/components/primitives";
+import { ListCardHeader } from "@/components/ListCardHeader";
 
 type TabKey = "all" | "pending" | "deposits" | "transfers";
 
@@ -80,16 +81,18 @@ export default function BranchTransactionsPage() {
 
   return (
     <div>
-      <Link href="/branches" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Branches</Link>
-      <h1 className="mt-2 flex items-center gap-2 text-2xl font-bold text-ink-900">
-        <span className="text-brand-500"><IconBuilding className="h-5 w-5" /></span> Branch transactions
-      </h1>
-      <p className="mb-6 text-sm text-ink-500">Deposits, transfers, and expenses across all branches.</p>
+      <Link href="/branches" className="mb-3 inline-block text-sm font-semibold text-brand-600 hover:text-brand-700">← Branches</Link>
 
       <div className="mb-6"><BranchBalancesCard /></div>
 
       <BranchTransactionTable
         toolbar={
+          <>
+          <ListCardHeader
+            title="Branch transactions"
+            subtitle="Deposits, transfers, and expenses across all branches."
+            icon={<IconBuilding className="h-5 w-5" />}
+          />
           <ListFilterBar
             embedded
             searchValue={search}
@@ -118,6 +121,7 @@ export default function BranchTransactionsPage() {
               </Select>
             </FilterField>
           </ListFilterBar>
+          </>
         }
         items={paged.pageItems}
         loading={loading}

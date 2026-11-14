@@ -14,6 +14,7 @@ import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, Fil
 import type { ClearanceFile, ClearanceStatusCatalogItem } from "@/components/clearance/types";
 import { formatClearanceDate, titleCase } from "@/components/clearance/format";
 import { formatClientName, toClientSelectOption } from "@/lib/textFormatting";
+import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/components/ListCardHeader";
 
 type ListTab = "all" | "my";
 const CLEARANCE_FILTERS_KEY = "shehena.clearance.filters.v1";
@@ -114,27 +115,26 @@ export default function ClearanceFilesPage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">
-            <span className="text-brand-500"><IconFile /></span>
-            Clearance files
-          </h1>
-          <p className="text-sm text-ink-500">Manage clearance files and transfers</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" className="border border-ink-200" disabled={exporting || loading} onClick={exportPdf}>
-            {exporting ? "Exporting…" : "Export clearance"}
-          </Button>
-          <Link href="/clearance/create"><Button>+ Create file</Button></Link>
-        </div>
-      </div>
-
       {(exportError || error) && (
         <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{exportError || error}</p>
       )}
 
       <Card className="overflow-visible">
+        <div className={LIST_CARD_HEADER}>
+          <div>
+            <h1 className={LIST_CARD_TITLE}>
+              <span className="text-brand-500"><IconFile /></span>
+              Clearance files
+            </h1>
+            <p className={LIST_CARD_SUBTITLE}>Manage clearance files and transfers</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" className="border border-ink-200" disabled={exporting || loading} onClick={exportPdf}>
+              {exporting ? "Exporting…" : "Export clearance"}
+            </Button>
+            <Link href="/clearance/create"><Button>+ Create file</Button></Link>
+          </div>
+        </div>
       <ListFilterBar
         embedded
         searchValue={searchInput}

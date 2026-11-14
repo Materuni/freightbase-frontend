@@ -11,6 +11,7 @@ import { EmployeeSelect } from "@/components/finance/EmployeeSelect";
 import { errText, money } from "@/components/finance/formatters";
 import { formatDisplayLabel } from "@/lib/textFormatting";
 import type { Loan } from "@/components/finance/types";
+import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/components/ListCardHeader";
 
 const LEVELS = ["guarantor", "hod", "accountant", "management"] as const;
 
@@ -67,15 +68,16 @@ export default function LoansPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-end justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-ink-900">Staff loans</h1>
-          <p className="text-sm text-ink-500">Four-stage approval: guarantor → HOD → accountant → management.</p>
-        </div>
-        <Button onClick={() => setCreateOpen(true)}>New loan</Button>
-      </div>
       {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
-      <Card className="overflow-x-auto p-0">
+      <Card className="overflow-hidden p-0">
+        <div className={LIST_CARD_HEADER}>
+          <div>
+            <h1 className={LIST_CARD_TITLE}>Staff loans</h1>
+            <p className={LIST_CARD_SUBTITLE}>Four-stage approval: guarantor → HOD → accountant → management.</p>
+          </div>
+          <Button onClick={() => setCreateOpen(true)}>New loan</Button>
+        </div>
+        <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
             <tr>
@@ -112,6 +114,7 @@ export default function LoansPage() {
             {!loading && items.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-ink-400">No loans yet.</td></tr>}
           </tbody>
         </table>
+        </div>
       </Card>
 
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Request loan">

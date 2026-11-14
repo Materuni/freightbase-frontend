@@ -13,6 +13,7 @@ import { EditBranchModal } from "@/components/branches/EditBranchModal";
 import { countryLabel, formatBranchMoney, type Branch } from "@/components/branches/types";
 import { DEFAULT_PAGE_SIZE, paginateLocal } from "@/lib/useList";
 import { fetchAllListItems } from "@/lib/fetchAllListItems";
+import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/components/ListCardHeader";
 
 const money = (v: string) => Number(v ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
 
@@ -73,19 +74,18 @@ export default function BranchesPage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">
-            <span className="text-brand-500"><IconBuilding className="h-5 w-5" /></span> Branches
-          </h1>
-          <p className="text-sm text-ink-500">Offices holding cash across your workspace</p>
-        </div>
-        {canCreate && <Button onClick={() => setEditBranch(null)}>+ New branch</Button>}
-      </div>
-
       <div className="mb-6"><BranchBalancesCard /></div>
 
       <Card className="overflow-hidden">
+        <div className={LIST_CARD_HEADER}>
+          <div>
+            <h1 className={LIST_CARD_TITLE}>
+              <span className="text-brand-500"><IconBuilding className="h-5 w-5" /></span> Branches
+            </h1>
+            <p className={LIST_CARD_SUBTITLE}>Offices holding cash across your workspace</p>
+          </div>
+          {canCreate && <Button onClick={() => setEditBranch(null)}>+ New branch</Button>}
+        </div>
       <ListFilterBar
         embedded
         searchValue={searchInput}

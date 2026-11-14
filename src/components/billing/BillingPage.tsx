@@ -8,6 +8,7 @@ import { formatClientName, toClientSelectOption } from "@/lib/textFormatting";
 import { Badge, Button, Card, RowActionButton, Select } from "@/components/primitives";
 import { IconFile, IconInvoice, IconLayers } from "@/components/icons";
 import { ListFilterBar, ListTabRibbon, FilterField, countActiveFilters } from "@/components/ListFiltersCollapse";
+import { ListCardHeader } from "@/components/ListCardHeader";
 import { NumberedCell } from "@/components/NumberedCell";
 import { Pagination } from "@/components/Pagination";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -187,17 +188,6 @@ export function BillingPage({ kind }: { kind: BillingKind }) {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">
-            <span className="text-brand-500"><IconInvoice /></span>
-            {copy.title}
-          </h1>
-          <p className="text-sm text-ink-500">{copy.subtitle}</p>
-        </div>
-        {canRecord && <Button onClick={() => setPayment({ mode: "receipt", preset: null })}>Record payment</Button>}
-      </div>
-
       {data && <ClientsOweCards rows={data.summary} toInvoiceLabel={copy.toInvoiceLabel} />}
 
       {notice && (
@@ -209,6 +199,10 @@ export function BillingPage({ kind }: { kind: BillingKind }) {
       {error && <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>}
 
       <Card className="overflow-visible">
+        <ListCardHeader
+          title={copy.title} subtitle={copy.subtitle} icon={<IconInvoice />}
+          actions={canRecord ? <Button onClick={() => setPayment({ mode: "receipt", preset: null })}>Record payment</Button> : undefined}
+        />
         <ListFilterBar
           embedded
           searchValue={searchInput}

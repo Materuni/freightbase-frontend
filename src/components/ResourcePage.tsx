@@ -12,7 +12,8 @@ import { Modal } from "@/components/Modal";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { Pagination } from "@/components/Pagination";
 import { ListTabRibbon, countActiveFilters, filterFieldClass, FilterDateRange, FilterField } from "@/components/ListFiltersCollapse";
-import { DataTableToolbar, EmptyState, ErrorState, PageHeader, Skeleton } from "@/components/application";
+import { DataTableToolbar, EmptyState, ErrorState, Skeleton } from "@/components/application";
+import { ListCardHeader } from "@/components/ListCardHeader";
 
 export interface Column {
   key: string;
@@ -261,7 +262,10 @@ export function ResourcePage({
 
   return (
     <div>
-      <PageHeader
+      {analytics && <div className="mb-6">{analytics}</div>}
+
+      <Card className="overflow-visible">
+      <ListCardHeader
         title={title}
         subtitle={subtitle}
         icon={icon}
@@ -275,10 +279,6 @@ export function ResourcePage({
           )
         ) : undefined}
       />
-
-      {analytics && <div className="mb-6">{analytics}</div>}
-
-      <Card className="overflow-visible">
       {(search || hasStrip || tabs?.length) && (
         <DataTableToolbar
           embedded

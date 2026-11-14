@@ -8,6 +8,7 @@ import { Card, Select } from "@/components/primitives";
 import { formatBranchMoney, type Branch } from "@/components/branches/types";
 import { IconBuilding } from "@/components/icons";
 import { ListFilterBar, ListTabRibbon } from "@/components/ListFiltersCollapse";
+import { ListCardHeader } from "@/components/ListCardHeader";
 
 interface DailyRow {
   branchId: string;
@@ -66,13 +67,14 @@ export default function DailyBranchBalancesPage() {
 
   return (
     <div>
-      <Link href="/branches" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Branches</Link>
-      <h1 className="mt-2 flex items-center gap-2 text-2xl font-bold text-ink-900">
-        <span className="text-brand-500"><IconBuilding className="h-5 w-5" /></span> Daily branch balances
-      </h1>
-      <p className="mb-6 text-sm text-ink-500">Closing balances derived from approved transactions.</p>
+      <Link href="/branches" className="mb-3 inline-block text-sm font-semibold text-brand-600 hover:text-brand-700">← Branches</Link>
 
       <Card className="overflow-hidden">
+        <ListCardHeader
+          title="Daily branch balances"
+          subtitle="Closing balances derived from approved transactions."
+          icon={<IconBuilding className="h-5 w-5" />}
+        />
       <ListFilterBar
         embedded
         searchValue={search}

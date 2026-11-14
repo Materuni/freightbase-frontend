@@ -16,6 +16,7 @@ import { SearchableSelect } from "@/components/SearchableSelect";
 import { Pagination } from "@/components/Pagination";
 import { ListFilterBar, ListTabRibbon, countActiveFilters, FilterDateRange, FilterField } from "@/components/ListFiltersCollapse";
 import { formatCashCategoryLabel, truncateCashCategoryForTable } from "@/lib/textFormatting";
+import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/components/ListCardHeader";
 
 const PAYMENT_METHOD_CHIP: Record<string, string> = { cash: "Cash", bank: "Bank", cheque: "Chq", mobile: "Mob" };
 const CASH_FILTERS_KEY = "shehena.cash.filters.v1";
@@ -152,19 +153,18 @@ export default function CashRequests() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900"><span className="text-brand-500"><IconCash /></span> Cash requests</h1>
-          <p className="text-sm text-ink-500">Manage and track cash requests across your workspace.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link href="/cash/create"><Button>+ New request</Button></Link>
-        </div>
-      </div>
-
       {canSeeAll && <div className="mb-6"><BranchBalancesCard /></div>}
 
       <Card className="overflow-visible">
+        <div className={LIST_CARD_HEADER}>
+          <div>
+            <h1 className={LIST_CARD_TITLE}><span className="text-brand-500"><IconCash /></span> Cash requests</h1>
+            <p className={LIST_CARD_SUBTITLE}>Manage and track cash requests across your workspace.</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link href="/cash/create"><Button>+ New request</Button></Link>
+          </div>
+        </div>
       <ListFilterBar
         embedded
         searchValue={searchInput}
