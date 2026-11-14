@@ -10,6 +10,7 @@ import { Pagination } from "@/components/Pagination";
 import { MultiSelect } from "@/components/MultiSelect";
 import { useList } from "@/lib/useList";
 import { fieldPlaceholder } from "@/lib/placeholders";
+import { ListTabRibbon } from "@/components/ListFiltersCollapse";
 
 export type WorkbenchField = {
   name: string;
@@ -61,6 +62,12 @@ export type WorkbenchResource = {
   canView?: boolean;
   searchPlaceholder?: string;
   emptyMessage?: string;
+  /** Ribbon above the table; the active tab's params are added to the list query. */
+  tabs?: Array<{ key: string; label: string; params?: Record<string, string> }>;
+  /** Rendered above the table, e.g. totals for the list. */
+  summary?: React.ReactNode;
+  /** Called after a record is created, changed, removed or acted on. */
+  onChanged?: () => void;
 };
 
 export type WorkbenchInsight = {
@@ -181,8 +188,15 @@ function ResourcePane({ resource }: { resource: WorkbenchResource }) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
-  const endpoint = useMemo(() => search ? `${resource.endpoint}?search=${encodeURIComponent(search)}` : resource.endpoint, [resource.endpoint, search]);
-  const { items, count, loading, error, reload } = usePagedList(endpoint, page, pageSize);
+  const [tab, setTab] = useState(resource.tabs?.[0]?.key ?? "");
+  const endpoint = useMemo(() => {
+    const params = new URLSearchParams(resource.tabs?.find((t) => t.key === tab)?.params ?? {});
+    if (search) params.set("search", search);
+    const qs = params.toString();
+    return qs ? `${resource.endpoint}?${qs}` : resource.endpoint;
+  }, [resource.endpoint, resource.tabs, search, tab]);
+  const { items, count, loading, error, reload: reloadList } = usePagedList(endpoint, page, pageSize);
+  const reload = () => { reloadList(); resource.onChanged?.(); };
   const [editing, setEditing] = useState<any | "new" | null>(null);
   const [viewing, setViewing] = useState<any | null>(null);
   const [form, setForm] = useState<Record<string, any>>({});
@@ -248,7 +262,11 @@ function ResourcePane({ resource }: { resource: WorkbenchResource }) {
         <div><h2 className="text-xl font-bold text-ink-900">{resource.label}</h2><p className="mt-1 max-w-3xl text-sm text-ink-500">{resource.description}</p></div>
         {canCreate && <Button onClick={() => openForm("new")}>+ New {resource.label.replace(/s$/, "").toLowerCase()}</Button>}
       </div>
+      {resource.summary}
       <Card className="overflow-hidden">
+        {resource.tabs?.length ? (
+          <ListTabRibbon items={resource.tabs.map((t) => ({ key: t.key, label: t.label }))} value={tab} onChange={(key) => { setTab(key); setPage(1); }} />
+        ) : null}
         <div className="border-b border-ink-100 bg-ink-50/50 p-4">
           <Field aria-label="Search" placeholder={resource.searchPlaceholder ?? `Search ${resource.label.toLowerCase()}…`} value={searchInput} onChange={(event) => setSearchInput(event.target.value)} className="max-w-md" />
         </div>

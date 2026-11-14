@@ -13,6 +13,7 @@ import { formatClientName } from "@/lib/textFormatting";
 
 interface Invoice {
   id: string; invoice_number: string; client_name: string; invoice_type: string; invoice_status: string;
+  clearance_file: string | null; clearance_file_ref: string | null; trip: string | null; trip_reference: string | null;
   invoice_date: string; due_date: string | null; currency: string; subtotal: string; tax_amount: string;
   total_amount: string; paid_amount: string; outstanding_amount: string;
 }
@@ -60,6 +61,16 @@ export default function InvoiceDetail() {
             </div>
             <div className="mt-1 text-2xl font-bold text-ink-900">{invoice.invoice_number}</div>
             <div className="mt-1 text-sm text-ink-500">{formatClientName(invoice.client_name) || invoice.client_name} · <span className="capitalize">{invoice.invoice_type}</span></div>
+            {invoice.clearance_file && invoice.clearance_file_ref && (
+              <div className="mt-1 text-sm text-ink-500">
+                Clearance file <Link href={`/clearance/${invoice.clearance_file}`} className="font-semibold text-brand-600 hover:text-brand-700">{invoice.clearance_file_ref}</Link>
+              </div>
+            )}
+            {invoice.trip && invoice.trip_reference && (
+              <div className="mt-1 text-sm text-ink-500">
+                Trip <Link href={`/trips/${invoice.trip}`} className="font-semibold text-brand-600 hover:text-brand-700">{invoice.trip_reference}</Link>
+              </div>
+            )}
           </div>
           <Badge value={invoice.invoice_status} />
         </div>
