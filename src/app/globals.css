@@ -5,8 +5,9 @@
 /* ── Shehena design system v3 ────────────────────────────────────────────
    Official brand palette (docs/shehena-homepage-upgrade-prompt.md §25A):
    deep teal #104B59 primary, warm orange #FF7C46 accent, teal-tinted
-   neutrals. Typography is Plus Jakarta Sans for UI/body and Bricolage
-   Grotesque for marketing display headings.
+   neutrals. Typography: Inter inside the product app (see "App
+   typography" below); Plus Jakarta Sans for marketing and sign-in body
+   text; Archivo for marketing display headings.
 
    Token NAMES are unchanged from v2 — every component using bg-brand-*,
    text-ink-*, brand-gradient etc. picks this up with no edit. Only the
@@ -139,18 +140,53 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* App typography. Everything inside AppShell is set in Inter on a slightly
+   tighter scale than Tailwind's default, so dense pages read calmer: body
+   and table text 13px, and each title size a step smaller. Spacing is
+   unchanged. The same face and scale as Thosmamis.
+
+   Set on <html> whenever the app shell is on the page, not on .app-ui
+   itself, because modals, dropdowns and the date picker are rendered on
+   <body>, outside the shell, and must match. Marketing and sign-in pages
+   have no .app-ui and keep Plus Jakarta Sans and the default scale.
+
+     class       default   in the app
+     text-sm     14px      13px   body, tables, form fields
+     text-base   16px      15px
+     text-lg     18px      17px   list and card titles
+     text-xl     20px      18px
+     text-2xl    24px      20px   page titles
+     text-3xl    30px      24px   headline figures
+     text-xs     12px      12px   labels, table headings (unchanged) */
+html:has(.app-ui) {
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.125rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.25rem;
+  --text-2xl--line-height: 1.75rem;
+  --text-3xl: 1.5rem;
+  --text-3xl--line-height: 2rem;
+}
+html:has(.app-ui) body { font-size: 0.8125rem; }
+
 /* Product typography contract. Public marketing and auth surfaces remain
    free to opt into the display face; everything inside AppShell uses the
    quieter UI face and a small, repeatable hierarchy. */
 .app-ui {
   font-family: var(--font-sans);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 .app-ui .font-display { font-family: var(--font-sans); font-variation-settings: normal; }
-.ui-page-title { font-size: clamp(1.5rem, 2vw, 1.75rem); line-height: 1.2; font-weight: 700; letter-spacing: -0.025em; }
-.ui-section-title { font-size: 1rem; line-height: 1.5; font-weight: 700; }
-.ui-body { font-size: 0.875rem; line-height: 1.5; }
+.ui-page-title { font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; letter-spacing: -0.015em; }
+.ui-section-title { font-size: 0.9375rem; line-height: 1.375rem; font-weight: 700; }
+.ui-body { font-size: 0.8125rem; line-height: 1.25rem; }
 .ui-supporting { font-size: 0.75rem; line-height: 1.5; }
 .app-ui table th {
   font-size: 0.75rem;
@@ -159,8 +195,8 @@ body {
   letter-spacing: 0.01em;
 }
 
-/* Plus Jakarta Sans ships proportional digits by default, which makes
-   money columns in the app's tables jitter. Force tabular figures wherever
+/* Inter and Plus Jakarta Sans both ship proportional digits by default,
+   which makes money columns in the app's tables jitter. Force tabular figures wherever
    numbers are meant to line up vertically. */
 table, .tabular, [data-numeric] { font-variant-numeric: tabular-nums; }
 
