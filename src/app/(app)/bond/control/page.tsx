@@ -1,16 +1,18 @@
 "use client";
 
 import { ApiWorkbench, type WorkbenchResource } from "@/components/ApiWorkbench";
-import { IconShield } from "@/components/icons";
+import { NumberedCell } from "@/components/NumberedCell";
+import { IconInvoice, IconShield } from "@/components/icons";
 
-const currencies = ["TZS", "USD", "ZMW"].map((value) => ({ value, label: value }));
+// The methods BondPaymentHistory accepts.
+const paymentMethods = [{ value: "bank_transfer", label: "Bank transfer" }, { value: "cash", label: "Cash" }, { value: "cheque", label: "Cheque" }, { value: "other", label: "Other" }];
 const idList = (value: any) => String(value).split(",").map((item) => item.trim()).filter(Boolean);
 
 const resources: WorkbenchResource[] = [
   {
     key: "inbond", label: "In-bond lifecycle", endpoint: "/api/v1/in-bond-files/", canCreate: false, canEdit: false,
     description: "Complete customs-bond lifecycle actions without manually creating disconnected financial or release records.",
-    columns: [{ key: "reference_number", label: "Reference" }, { key: "client_name", label: "Client" }, { key: "number_of_units", label: "Units" }, { key: "chassis_count", label: "Chassis" }, { key: "released_count", label: "Released" }, { key: "exited_count", label: "Exited" }, { key: "close_status", label: "Status", badge: true }],
+    columns: [{ key: "reference_number", label: "Bond file", render: (row) => <NumberedCell href={`/bond/${row.id}`} number={row.reference_number} client={row.client_name} icon={<IconShield />} /> }, { key: "number_of_units", label: "Units" }, { key: "chassis_count", label: "Chassis" }, { key: "released_count", label: "Released" }, { key: "exited_count", label: "Exited" }, { key: "close_status", label: "Status", badge: true }],
     actions: [
       { label: "Create ex-bond", path: (row) => `/api/v1/in-bond-files/${row.id}/create-exbond/`, show: (row) => row.close_status !== "closed", fields: [{ name: "chassis_ids", label: "Chassis IDs", required: true, hint: "Comma-separated eligible chassis IDs.", serialize: idList }, { name: "pad_number", label: "PAD number", required: true }, { name: "exbond_tansad_number", label: "Ex-bond TANSAD" }, { name: "exbond_tansad_date", label: "TANSAD date", type: "date" }, { name: "released_date", label: "Release date", type: "date" }] },
       { label: "Generate invoice", path: (row) => `/api/v1/in-bond-files/${row.id}/generate-due-invoice/`, show: (row) => row.close_status !== "closed", fields: [{ name: "invoice_date", label: "Invoice date", type: "date" }, { name: "notes", label: "Notes", type: "textarea" }] },
@@ -27,8 +29,8 @@ const resources: WorkbenchResource[] = [
   {
     key: "invoices", label: "Bond invoices", endpoint: "/api/v1/bond-invoices/", canCreate: false, canEdit: false,
     description: "Invoices generated from in-bond due cycles, including partial-payment history.",
-    columns: [{ key: "invoice_number", label: "Invoice" }, { key: "inbond_reference", label: "In-bond" }, { key: "cycle_start", label: "Cycle start", date: true }, { key: "cycle_end", label: "Cycle end", date: true }, { key: "amount", label: "Amount", money: true }, { key: "payment_status", label: "Payment", badge: true }],
-    actions: [{ label: "Add payment", path: (row) => `/api/v1/bond-invoices/${row.id}/add-payment/`, show: (row) => row.payment_status !== "paid", fields: [{ name: "amount", label: "Payment amount", type: "number", required: true }, { name: "currency", label: "Currency", type: "select", options: currencies, defaultValue: "TZS" }, { name: "payment_date", label: "Payment date", type: "date", required: true }, { name: "reference", label: "Reference" }, { name: "notes", label: "Notes", type: "textarea" }] }],
+    columns: [{ key: "inbond_reference", label: "Bond file", render: (row) => <NumberedCell href={`/bond/${row.inbond_file}`} number={row.inbond_reference} client={row.client_name} icon={<IconInvoice />} /> }, { key: "invoice_number", label: "Invoice" }, { key: "cycle_start", label: "Cycle start", date: true }, { key: "cycle_end", label: "Cycle end", date: true }, { key: "amount", label: "Amount", money: true }, { key: "payment_status", label: "Payment", badge: true }],
+    actions: [{ label: "Add payment", path: (row) => `/api/v1/bond-invoices/${row.id}/add-payment/`, show: (row) => row.payment_status !== "paid", fields: [{ name: "amount_paid", label: "Payment amount", type: "number", required: true }, { name: "payment_date", label: "Payment date", type: "date", required: true }, { name: "payment_method", label: "Method", type: "select", options: paymentMethods }, { name: "notes", label: "Notes", type: "textarea" }] }],
   },
 ];
 

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { ResourcePage } from "@/components/ResourcePage";
+import { NumberedCell } from "@/components/NumberedCell";
 import { FeatureAnalytics } from "@/components/FeatureAnalytics";
 import { useAnalytics } from "@/lib/useAnalytics";
 import { IconShield } from "@/components/icons";
@@ -48,10 +49,10 @@ export default function BondFiles() {
             { value: "mikwambe", label: "Mikwambe" }, { value: "kurasini", label: "Kurasini" }, { value: "both", label: "Both" }] },
         ]}
         columns={[
-          { key: "reference_number", label: "Reference", render: (r) => (
-            <Link href={`/bond/${r.id}`} className="font-semibold text-brand-600 hover:text-brand-700">{r.reference_number}</Link>
+          // Bond number with the client beneath, like the clearance and trips lists.
+          { key: "reference_number", label: "Bond file", render: (r) => (
+            <NumberedCell href={`/bond/${r.id}`} number={r.reference_number} client={r.client_name} icon={<IconShield />} />
           ) },
-          { key: "client_name", label: "Client", render: (r) => formatClientName(r.client_name) || r.client_name || "—" },
           { key: "bl_number", label: "BL" },
           { key: "close_status", label: "Status", badge: true },
           { key: "chassis_count", label: "Chassis" },
