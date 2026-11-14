@@ -27,12 +27,14 @@ const STATUS_TONE = { waiting: "text-warning-700", done: "text-success-700", gon
 
 function StatusWords({ value, person }: { value: string; person?: string | null }) {
   const words = FILE_STATUS_WORDS[value];
+  const label = fileStatusLabel(value);
+  const who = words?.withPerson && person ? `${words.withPerson} ${person}` : "";
+  // Cut to a fixed width like the client name and the clearance status, so a
+  // long name never widens the column; the full text is in the hover title.
   return (
-    <div className="max-w-[200px]">
-      <span className={`block truncate ${words?.tone ? STATUS_TONE[words.tone] : "text-ink-700"}`}>{fileStatusLabel(value)}</span>
-      {words?.withPerson && person && (
-        <span className="block truncate text-xs text-ink-500" title={person}>{words.withPerson} {person}</span>
-      )}
+    <div className="w-[130px]" title={who ? `${label} — ${who}` : label}>
+      <span className={`block truncate ${words?.tone ? STATUS_TONE[words.tone] : "text-ink-700"}`}>{label}</span>
+      {who && <span className="block truncate text-xs text-ink-500">{who}</span>}
     </div>
   );
 }
