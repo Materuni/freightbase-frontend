@@ -324,12 +324,12 @@ export function CreateRequestForm() {
             </div>
             <SearchableSelect
               label="Trip *"
-              placeholder="Type to search trip reference…"
+              placeholder="Type to search trip number…"
               value={trip}
               onChange={(v) => { setTrip(v); setVehicle(""); }}
               endpoint="/api/v1/trips/"
               minSearchLength={1}
-              emptyHint="Type a trip reference, origin, or destination to search…"
+              emptyHint="Type a trip number, origin, or destination to search…"
               mapItem={(t: any) => {
                 const client = formatClientName(t.client_name) || t.client_name;
                 const route = t.origin && t.destination ? `${t.origin} → ${t.destination}` : null;

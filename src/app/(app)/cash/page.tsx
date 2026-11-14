@@ -195,12 +195,12 @@ export default function CashRequests() {
         />
         <SearchableSelect
           label="Transportation"
-          placeholder="Type a trip reference…"
+          placeholder="Type a trip number…"
           value={filters.trip ?? ""}
           onChange={(v, opt) => setFilter("trip", v, opt?.label)}
           endpoint="/api/v1/trips/"
           minSearchLength={1}
-          emptyHint="Type a trip reference, origin, or destination to search…"
+          emptyHint="Type a trip number, origin, or destination to search…"
           mapItem={(t: { id: string; reference: string }) => ({ value: t.id, label: t.reference })}
           initialOption={filters.trip ? { value: filters.trip, label: filters.trip__label || "Selected trip" } : null}
         />

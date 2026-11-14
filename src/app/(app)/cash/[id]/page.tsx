@@ -426,7 +426,7 @@ export default function CashRequestDetail() {
             >
               {trip ? (
                 <dl className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <DetailField label="Trip reference">{trip.reference}</DetailField>
+                  <DetailField label="Trip number">{trip.reference}</DetailField>
                   <DetailField label="Client">{formatClientName(trip.client_name) || "—"}</DetailField>
                   <DetailField label="Origin">{trip.origin || "—"}</DetailField>
                   <DetailField label="Destination">{trip.destination || "—"}</DetailField>

@@ -1,6 +1,6 @@
 "use client";
-import Link from "next/link";
 import { ResourcePage } from "@/components/ResourcePage";
+import { NumberedCell } from "@/components/NumberedCell";
 import { IconLayers, IconTruck } from "@/components/icons";
 import { directionLabel, formatDate } from "@/components/trips/formatters";
 import type { Trip } from "@/components/trips/types";
@@ -24,6 +24,12 @@ function directionWithTrucks(row: Trip) {
   );
 }
 
+// The trip's own year (the "2026" of 001/2026), newest first.
+const tripYearOptions = Array.from({ length: 5 }, (_, i) => {
+  const year = String(new Date().getFullYear() - i);
+  return { value: year, label: year };
+});
+
 export default function Trips() {
   return (
     <ResourcePage
@@ -33,7 +39,7 @@ export default function Trips() {
       icon={<IconLayers className="h-5 w-5" />}
       createHref="/trips/create"
       persistKey="shehena.trips.filters.v1"
-      search={{ placeholder: "Search by reference, origin, destination…" }}
+      search={{ placeholder: "Search trip number (001/2026), origin, destination…" }}
       tabs={[
         { key: "all", label: "All" },
         { key: "planned", label: "Planned", filters: { trip_status: "planned" } },
@@ -46,7 +52,8 @@ export default function Trips() {
         { key: "return", label: "Return", filters: { direction: "return" } },
       ]}
       quickFilters={[
-        { type: "text", name: "reference", label: "Trip number", placeholder: "Search trip number…" },
+        { type: "text", name: "reference", label: "Trip number", placeholder: "e.g. 001/2026" },
+        { type: "select", name: "trip_year", label: "Year", options: tripYearOptions },
         {
           type: "searchable", name: "client", label: "Client", placeholder: "Type a client name…",
           endpoint: "/api/v1/clients/", minSearchLength: 1, formatLabel: formatClientName,
@@ -74,16 +81,11 @@ export default function Trips() {
         {
           key: "reference",
           label: "Trip",
+          // Same shape as the clearance list: the trip number on one line,
+          // the client beneath it. The client has no column of its own.
           render: (r: Trip) => (
-            <Link href={`/trips/${r.id}`} className="font-semibold text-brand-600 hover:text-brand-700">
-              {r.reference}
-            </Link>
+            <NumberedCell href={`/trips/${r.id}`} number={r.reference} client={r.client_name} icon={<IconLayers />} />
           ),
-        },
-        {
-          key: "client_name",
-          label: "Client",
-          render: (r: Trip) => formatClientName(r.client_name) || r.client_name || "—",
         },
         {
           key: "destination",

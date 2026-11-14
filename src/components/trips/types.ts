@@ -1,6 +1,9 @@
 export interface Trip {
   id: string;
+  /** Number within the year, as shown: "001/2026". */
   reference: string;
+  trip_number: number;
+  trip_year: number;
   client: string;
   client_name: string;
   vehicle: string | null;

@@ -701,7 +701,7 @@ export function CreateTripForm() {
           <>
             <div>
               <h2 className="text-lg font-semibold text-ink-900">Trip information</h2>
-              <p className="text-sm text-ink-500">Enter the basic information about the trip. The trip reference is assigned automatically when you submit.</p>
+              <p className="text-sm text-ink-500">Enter the basic information about the trip. The trip number (for example 001/2026) is assigned automatically when you submit.</p>
             </div>
 
             <FormSection title="Route details" description="Choose the client, route and direction of travel.">
@@ -1156,8 +1156,8 @@ export function CreateTripForm() {
               <h3 className="mb-4 text-base font-semibold text-ink-900">Trip information</h3>
               <dl className="grid grid-cols-1 gap-4 md:grid-cols-2 text-sm">
                 <div>
-                  <dt className="text-ink-500">Trip reference</dt>
-                  <dd className="font-medium text-ink-900">Auto-generated on submit (TR{departureYear}###)</dd>
+                  <dt className="text-ink-500">Trip number</dt>
+                  <dd className="font-medium text-ink-900">Given on submit (next number/{departureYear})</dd>
                 </div>
                 <div>
                   <dt className="text-ink-500">Client</dt>
