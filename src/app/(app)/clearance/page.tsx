@@ -19,24 +19,18 @@ import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/compone
 type ListTab = "all" | "my";
 const CLEARANCE_FILTERS_KEY = "shehena.clearance.filters.v1";
 
-/** Where the file sits in the workflow. Plain text with a small dot: on this
- * list the file number and the clearance status are what people scan for, so
- * this column must not be the loudest thing in the row. */
-const STATUS_DOT: Record<string, string> = {
-  Opened: "bg-ink-300", "Not Assigned": "bg-ink-300",
-  Sent: "bg-brand-500", Assigned: "bg-brand-500", Submitted: "bg-brand-500",
-  Pending: "bg-warning-500", Pending_under_finance: "bg-warning-500", Pending_under_md: "bg-warning-500",
-  Closed: "bg-success-500", Delete: "bg-error-500",
+/** Where the file sits in the workflow, as plain words: no badge, no dot, no
+ * background. Only the colour of the words changes, and only where the state
+ * means something to act on or to stop reading — waiting on someone (amber),
+ * finished (green), deleted (red). Everything else is ordinary grey text. */
+const STATUS_TEXT: Record<string, string> = {
+  Pending: "text-warning-700", Pending_under_finance: "text-warning-700", Pending_under_md: "text-warning-700",
+  Closed: "text-success-700", Delete: "text-error-600",
 };
 
-function QuietStatus({ value }: { value: string }) {
+function StatusWords({ value }: { value: string }) {
   const label = value === "Pending_under_md" ? "Pending under MD" : titleCase(value.replace(/_/g, " ")) || "—";
-  return (
-    <span className="inline-flex items-center gap-1.5 text-ink-600">
-      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT[value] ?? "bg-ink-300"}`} aria-hidden />
-      {label}
-    </span>
-  );
+  return <span className={STATUS_TEXT[value] ?? "text-ink-600"}>{label}</span>;
 }
 
 function truncate(value: string | null | undefined, max = 28) {
@@ -267,9 +261,11 @@ export default function ClearanceFilesPage() {
                     <td className="whitespace-nowrap px-4 py-3 text-ink-600" title={r.bl_number}>
                       {truncate(r.bl_number, 16)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3"><QuietStatus value={r.file_status} /></td>
-                    <td className="whitespace-nowrap px-4 py-3 text-ink-600" title={clearanceStatus}>
-                      {truncate(clearanceStatus, 22)}
+                    <td className="whitespace-nowrap px-4 py-3"><StatusWords value={r.file_status} /></td>
+                    {/* The latest clearance status is what people open this list
+                        for: it carries the weight, in dark semibold words. */}
+                    <td className={`whitespace-nowrap px-4 py-3 ${r.latest_clearance_status ? "font-semibold text-ink-900" : "text-ink-400"}`} title={clearanceStatus}>
+                      {truncate(clearanceStatus, 28)}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 tabular-nums text-ink-600">{formatClearanceDate(r.opened_date)}</td>
                     <td className="whitespace-nowrap px-4 py-3 tabular-nums text-ink-600">{formatClearanceDate(r.created_at)}</td>
