@@ -65,6 +65,7 @@ const NAV: NavEntry[] = [
   { label: "Clearance Management", Icon: IconFile, tourId: "clearance", subItems: [
     { href: "/clearance", label: "All Files" },
     { href: "/clearance/create", label: "Create File" },
+    { href: "/clearance/billing", label: "Billing" },
     { href: "/clearance/control", label: "Workflow Control" },
   ] },
   { label: "Cash Management", Icon: IconCash, tourId: "cash", subItems: [
@@ -83,6 +84,7 @@ const NAV: NavEntry[] = [
   { label: "Transportation", Icon: IconTruck, tourId: "transport", subItems: [
     { href: "/trips", label: "All Trips" },
     { href: "/trips/create", label: "Create Trip" },
+    { href: "/trips/billing", label: "Billing" },
     { href: "/vehicles", label: "Vehicles" },
     { href: "/drivers", label: "Drivers" },
     { href: "/vehicles/compliance", label: "Fleet Compliance" },
