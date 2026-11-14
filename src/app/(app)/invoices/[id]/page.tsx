@@ -17,7 +17,7 @@ interface Invoice {
   invoice_date: string; due_date: string | null; currency: string; subtotal: string; tax_amount: string;
   total_amount: string; paid_amount: string; outstanding_amount: string;
 }
-interface Payment { id: string; amount: string; payment_date: string; method: string; reference: string }
+interface Payment { id: string; amount: string; payment_date: string; method: string; reference: string; receipt_number: string | null }
 
 function money(n: number | string, currency = "TZS") { return `${currency} ${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`; }
 
@@ -97,7 +97,7 @@ export default function InvoiceDetail() {
           {payments.map((p) => (
             <div key={p.id} className="flex items-center justify-between rounded-xl border border-ink-100 px-3 py-2 text-sm">
               <span className="font-medium text-ink-800">{money(p.amount, invoice.currency)}</span>
-              <span className="capitalize text-ink-500">{p.method}{p.reference ? ` · ${p.reference}` : ""}</span>
+              <span className="capitalize text-ink-500">{p.method}{p.reference ? ` · ${p.reference}` : ""}{p.receipt_number ? ` · receipt ${p.receipt_number}` : ""}</span>
               <span className="text-ink-400">{p.payment_date}</span>
             </div>
           ))}

@@ -4,13 +4,15 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
 import { formatClientName, toClientSelectOption } from "@/lib/textFormatting";
-import { Badge, Card, RowActionButton, Select } from "@/components/primitives";
+import { Badge, Button, Card, RowActionButton, Select } from "@/components/primitives";
 import { IconFile, IconInvoice, IconLayers } from "@/components/icons";
 import { ListFilterBar, ListTabRibbon, FilterField, countActiveFilters } from "@/components/ListFiltersCollapse";
 import { NumberedCell } from "@/components/NumberedCell";
 import { Pagination } from "@/components/Pagination";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { ClientsOweCards } from "@/components/billing/ClientsOweCards";
+import { PaymentsTab } from "@/components/billing/PaymentsTab";
+import { RecordPaymentModal, type PaymentPreset } from "@/components/billing/RecordPaymentModal";
 import {
   apiDetail, money, shortDate,
   type BillingInvoiceRow, type BillingKind, type BillingResponse, type BillingSourceRow, type BillingTab,
@@ -26,7 +28,7 @@ const COPY = {
     sourceColumn: "File",
     toInvoice: "Files to invoice",
     toInvoiceLabel: "on files not yet invoiced",
-    search: "Search file number (406/2026), client or invoice…",
+    search: "Search file number (406/2026), client, invoice or receipt…",
     empty: "Every file's agreed amount is on an invoice.",
     Icon: IconFile,
   },
@@ -39,7 +41,7 @@ const COPY = {
     sourceColumn: "Trip",
     toInvoice: "Trips to invoice",
     toInvoiceLabel: "on trips not yet invoiced",
-    search: "Search trip number (001/2026), client or invoice…",
+    search: "Search trip number (001/2026), client, invoice or receipt…",
     empty: "Every trip's quotation is on an invoice.",
     Icon: IconLayers,
   },
@@ -65,8 +67,12 @@ export function BillingPage({ kind }: { kind: BillingKind }) {
   const copy = COPY[kind];
   const canRaise = usePermissions((s) => s.isFinance || s.isOwnerOrHOD);
   const canSend = usePermissions((s) => s.isOwnerOrHOD);
+  // Mirrors the API: recording client money is Finance only.
+  const canRecord = usePermissions((s) => s.isFinance);
 
-  const [tab, setTab] = useState<BillingTab>("to_invoice");
+  const [tab, setTab] = useState<BillingTab | "payments">("to_invoice");
+  const [payment, setPayment] = useState<{ mode: "receipt" | "credit"; preset: PaymentPreset | null } | null>(null);
+  const [paymentsVersion, setPaymentsVersion] = useState(0);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [year, setYear] = useState(THIS_YEAR);
@@ -86,7 +92,9 @@ export function BillingPage({ kind }: { kind: BillingKind }) {
   }, [searchInput]);
 
   const query = useMemo(() => {
-    const params = new URLSearchParams({ tab, year, page: String(page), page_size: String(pageSize) });
+    // The Payments tab lists receipts itself; the counts and totals still come from here.
+    const listTab = tab === "payments" ? "to_invoice" : tab;
+    const params = new URLSearchParams({ tab: listTab, year, page: String(page), page_size: String(pageSize) });
     if (search) params.set("search", search);
     if (client) params.set("client", client.value);
     if (currency) params.set("currency", currency);
@@ -109,7 +117,7 @@ export function BillingPage({ kind }: { kind: BillingKind }) {
   useEffect(() => { load(); }, [load]);
 
   function changeTab(next: string) {
-    setTab(next as BillingTab);
+    setTab(next as BillingTab | "payments");
     setPage(1);
     setNotice(null);
   }
@@ -153,6 +161,13 @@ export function BillingPage({ kind }: { kind: BillingKind }) {
     }
   }
 
+  function paymentDone(message: string) {
+    setPayment(null);
+    setNotice({ tone: "ok", text: message });
+    setPaymentsVersion((n) => n + 1);
+    load();
+  }
+
   const counts = data?.counts;
   const tabs = [
     { key: "to_invoice", label: copy.toInvoice, count: counts?.to_invoice, tone: "orange" as const },
@@ -161,21 +176,25 @@ export function BillingPage({ kind }: { kind: BillingKind }) {
     { key: "overdue", label: "Overdue", count: counts?.overdue, tone: "orange" as const },
     { key: "paid", label: "Paid", count: counts?.paid, tone: "green" as const },
     { key: "invoices", label: "All invoices", count: counts?.invoices, tone: "ink" as const },
+    { key: "payments", label: "Payments" },
   ];
   const activeFilters = countActiveFilters({ year: year === THIS_YEAR ? "" : year, client: client?.value, currency });
-  const rows = data?.tab === tab ? data.results : [];
+  const rows = data && data.tab === tab ? data.results : [];
   const showSources = tab === "to_invoice";
   const columns = showSources ? 5 : 7;
   const Icon = copy.Icon;
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">
-          <span className="text-brand-500"><IconInvoice /></span>
-          {copy.title}
-        </h1>
-        <p className="text-sm text-ink-500">{copy.subtitle}</p>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">
+            <span className="text-brand-500"><IconInvoice /></span>
+            {copy.title}
+          </h1>
+          <p className="text-sm text-ink-500">{copy.subtitle}</p>
+        </div>
+        {canRecord && <Button onClick={() => setPayment({ mode: "receipt", preset: null })}>Record payment</Button>}
       </div>
 
       {data && <ClientsOweCards rows={data.summary} toInvoiceLabel={copy.toInvoiceLabel} />}
@@ -226,6 +245,15 @@ export function BillingPage({ kind }: { kind: BillingKind }) {
           </FilterField>
         </ListFilterBar>
 
+        {tab === "payments" ? (
+          <PaymentsTab
+            kind={kind} search={search} client={client?.value ?? ""} currency={currency}
+            refreshKey={paymentsVersion} canRecord={canRecord}
+            onApplyCredit={(preset) => setPayment({ mode: "credit", preset })}
+            onChanged={paymentDone}
+          />
+        ) : (
+        <>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -255,7 +283,7 @@ export function BillingPage({ kind }: { kind: BillingKind }) {
               )}
               {!loading && !error && rows.length === 0 && (
                 <tr><td colSpan={columns} className="px-4 py-10 text-center text-ink-400">
-                  {showSources ? copy.empty : EMPTY_INVOICES[tab as Exclude<BillingTab, "to_invoice">]}
+                  {showSources ? copy.empty : EMPTY_INVOICES[tab as keyof typeof EMPTY_INVOICES]}
                 </td></tr>
               )}
               {rows.map((row) => row.kind === "invoice" ? (
@@ -280,6 +308,17 @@ export function BillingPage({ kind }: { kind: BillingKind }) {
                   <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-ink-900">{money(row.currency, row.outstanding_amount)}</td>
                   <td className="whitespace-nowrap px-4 py-3"><Badge value={STATE_BADGE[row.state]} /></td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">
+                    {canRecord && Number(row.outstanding_amount) > 0 && row.state !== "draft" && (
+                      <RowActionButton onClick={() => setPayment({
+                        mode: "receipt",
+                        preset: {
+                          client: { value: row.client, label: formatClientName(row.client_name) || row.client_name || "Client" },
+                          currency: row.currency, invoiceId: row.id,
+                        },
+                      })}>
+                        Record payment
+                      </RowActionButton>
+                    )}
                     {row.state === "draft" && canSend && (
                       <RowActionButton onClick={() => markSent(row)} disabled={busyRow === row.id}>
                         {busyRow === row.id ? "Saving…" : "Mark as sent"}
@@ -307,9 +346,16 @@ export function BillingPage({ kind }: { kind: BillingKind }) {
             </tbody>
           </table>
         </div>
-        <Pagination page={page} pageSize={pageSize} count={data?.tab === tab ? data.count : 0}
+        <Pagination page={page} pageSize={pageSize} count={data && data.tab === tab ? data.count : 0}
           onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />
+        </>
+        )}
       </Card>
+
+      <RecordPaymentModal
+        open={payment !== null} mode={payment?.mode ?? "receipt"} kind={kind} preset={payment?.preset}
+        onClose={() => setPayment(null)} onDone={paymentDone}
+      />
     </div>
   );
 }
