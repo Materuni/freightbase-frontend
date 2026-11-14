@@ -94,7 +94,7 @@ export function CreateRequestForm() {
   useEffect(() => {
     if (!prefillFile) return;
     api.get(`/api/v1/clearance-files/${prefillFile}/`)
-      .then((r) => setPrefillFileLabel(r.data.file_number || prefillFile))
+      .then((r) => setPrefillFileLabel(r.data.file_ref || prefillFile))
       .catch(() => setPrefillFileLabel(prefillFile));
   }, [prefillFile]);
 
@@ -286,11 +286,11 @@ export function CreateRequestForm() {
               endpoint="/api/v1/clearance-files/"
               minSearchLength={1}
               emptyHint="Type a file number, BL, or client name to search…"
-              mapItem={(f: { id: string; file_number: string; client_name?: string; bl_number?: string }) => {
+              mapItem={(f: { id: string; file_ref: string; client_name?: string; bl_number?: string }) => {
                 const client = formatClientName(f.client_name) || f.client_name;
                 return {
                   value: f.id,
-                  label: client ? `${f.file_number} · ${client}` : f.file_number,
+                  label: client ? `${f.file_ref} · ${client}` : f.file_ref,
                   description: f.bl_number ? `BL ${f.bl_number}` : undefined,
                 };
               }}

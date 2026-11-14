@@ -190,7 +190,7 @@ export default function CashRequests() {
           endpoint="/api/v1/clearance-files/"
           minSearchLength={1}
           emptyHint="Type a file number, BL, or client name to search…"
-          mapItem={(f: { id: string; file_number: string }) => ({ value: f.id, label: f.file_number })}
+          mapItem={(f: { id: string; file_ref: string }) => ({ value: f.id, label: f.file_ref })}
           initialOption={filters.clearance_file ? { value: filters.clearance_file, label: filters.clearance_file__label || "Selected file" } : null}
         />
         <SearchableSelect

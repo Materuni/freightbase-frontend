@@ -9,6 +9,7 @@ import { IconFile } from "@/components/icons";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { downloadPostFile } from "@/lib/download";
 import { Pagination } from "@/components/Pagination";
+import { NumberedCell } from "@/components/NumberedCell";
 import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterDateRange, FilterField } from "@/components/ListFiltersCollapse";
 import type { ClearanceFile, ClearanceStatusCatalogItem } from "@/components/clearance/types";
 import { formatClearanceDate, titleCase } from "@/components/clearance/format";
@@ -75,6 +76,12 @@ export default function ClearanceFilesPage() {
   }, [search, filters]);
   const tabCounts = useTabCounts("/api/v1/clearance-files/", tabCountSpecs, sharedCountParams, filtersReady);
 
+  // The file's own year (the "2026" of 406/2026), newest first.
+  const yearOptions = useMemo(() => {
+    const now = new Date().getFullYear();
+    return Array.from({ length: 5 }, (_, i) => String(now - i));
+  }, []);
+
   const catalogOptions = useMemo(
     () => catalog.map((s) => ({
       value: s.id,
@@ -132,7 +139,7 @@ export default function ClearanceFilesPage() {
         embedded
         searchValue={searchInput}
         onSearchChange={setSearchInput}
-        searchPlaceholder="Search file #, BL, client…"
+        searchPlaceholder="Search file number (406/2026), BL, client…"
         activeFilterCount={countActiveFilters(filters)}
         onClear={clearFilters}
         defaultOpen={countActiveFilters(filters) > 0}
@@ -157,6 +164,12 @@ export default function ClearanceFilesPage() {
         <FilterField label="Container or chassis">
           <input value={filters.container_or_chasis ?? ""} onChange={(e) => setFilter("container_or_chasis", e.target.value)}
             placeholder="Search container…" className={filterFieldClass} />
+        </FilterField>
+        <FilterField label="Year">
+          <Select value={filters.file_year ?? ""} onChange={(e) => setFilter("file_year", e.target.value)}>
+            <option value="">All years</option>
+            {yearOptions.map((y) => <option key={y} value={y}>{y}</option>)}
+          </Select>
         </FilterField>
         <FilterField label="File type">
           <Select value={filters.file_type ?? ""} onChange={(e) => setFilter("file_type", e.target.value)}>
@@ -208,7 +221,6 @@ export default function ClearanceFilesPage() {
             <thead>
               <tr className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
                 <th className="whitespace-nowrap px-4 py-3">File</th>
-                <th className="whitespace-nowrap px-4 py-3">Client</th>
                 <th className="whitespace-nowrap px-4 py-3">BL</th>
                 <th className="whitespace-nowrap px-4 py-3">Status</th>
                 <th className="whitespace-nowrap px-4 py-3">Clearance status</th>
@@ -218,25 +230,19 @@ export default function ClearanceFilesPage() {
             </thead>
             <tbody>
               {loading && (
-                <tr><td colSpan={7} className="px-4 py-10 text-center text-ink-400">Loading clearance files…</td></tr>
+                <tr><td colSpan={6} className="px-4 py-10 text-center text-ink-400">Loading clearance files…</td></tr>
               )}
               {!loading && items.length === 0 && (
-                <tr><td colSpan={7} className="px-4 py-10 text-center text-ink-400">
+                <tr><td colSpan={6} className="px-4 py-10 text-center text-ink-400">
                   {error ? "Couldn't load clearance files." : "No clearance files match."}
                 </td></tr>
               )}
               {!loading && items.map((r) => {
                 const clearanceStatus = titleCase(r.latest_clearance_status) || "—";
-                const clientLabel = formatClientName(r.client_name) || r.client_name || "—";
                 return (
                   <tr key={r.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <Link href={`/clearance/${r.id}`} className="font-semibold text-brand-600 hover:text-brand-700" title={r.file_number}>
-                        {r.file_number}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3 text-ink-700" title={clientLabel}>
-                      {truncate(clientLabel, 28)}
+                    <td className="px-4 py-3">
+                      <NumberedCell href={`/clearance/${r.id}`} number={r.file_ref} client={r.client_name} icon={<IconFile />} />
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-ink-600" title={r.bl_number}>
                       {truncate(r.bl_number, 16)}

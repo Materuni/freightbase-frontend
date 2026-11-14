@@ -188,11 +188,11 @@ export default function ContainerDeposits() {
             endpoint="/api/v1/clearance-files/"
             minSearchLength={1}
             emptyHint="Type a file number, BL, or client name to search…"
-            mapItem={(f: { id: string; file_number: string; client_name?: string }) => {
+            mapItem={(f: { id: string; file_ref: string; client_name?: string }) => {
               const client = formatClientName(f.client_name) || f.client_name;
               return {
                 value: f.id,
-                label: client ? `${f.file_number} · ${client}` : f.file_number,
+                label: client ? `${f.file_ref} · ${client}` : f.file_ref,
                 description: client,
               };
             }}

@@ -222,9 +222,8 @@ export function useClearanceFileWorkflow(
       const path = kind === "clearance"
         ? `/api/v1/clearance-files/${fileId}/clearance-report/`
         : `/api/v1/clearance-files/${fileId}/financial-report/`;
-      const name = kind === "clearance"
-        ? `${file.file_number}_clearance.pdf`
-        : `${file.file_number}_financial.pdf`;
+      // "406/2026" cannot be a file name; the server names it the same way.
+      const name = `file-${file.file_number}-${file.file_year}_${kind}.pdf`;
       await downloadFile(path, name);
     } catch {
       setErr("Could not download the report.");
@@ -458,7 +457,7 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
           wf.setTransferOpen(false);
         })}
         title="Confirm file transfer"
-        subtitle={file.bl_number ? `BL ${file.bl_number}` : file.file_number}
+        subtitle={file.bl_number ? `BL ${file.bl_number}` : file.file_ref}
         question={`Send this file to ${selectedTransfer?.display_name ?? "the recipient"}? They will receive it in their queue.`}
         confirmLabel="Confirm transfer"
         loading={busy}
@@ -493,7 +492,7 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
           wf.setRespondOpen(false);
         })}
         title="Accept transfer"
-        subtitle={file.bl_number ? `BL ${file.bl_number}` : file.file_number}
+        subtitle={file.bl_number ? `BL ${file.bl_number}` : file.file_ref}
         question="Accept this file? You will become the current holder."
         confirmLabel="Accept file"
         loading={busy}
@@ -559,7 +558,7 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
           wf.setSubmitOpen(false);
         })}
         title="Confirm submit to HOD"
-        subtitle={file.bl_number ? `BL ${file.bl_number}` : file.file_number}
+        subtitle={file.bl_number ? `BL ${file.bl_number}` : file.file_ref}
         question={`Submit this file to ${selectedHod?.display_name ?? wf.submitHodCandidates[0]?.display_name ?? "HOD"} for review?`}
         confirmLabel="Submit to HOD"
         loading={busy}

@@ -102,7 +102,7 @@ export function EditRequestModal({
               const client = formatClientName(f.client_name) || f.client_name;
               return {
                 value: f.id,
-                label: client ? `${f.file_number} · ${client}` : f.file_number,
+                label: client ? `${f.file_ref} · ${client}` : f.file_ref,
                 description: client,
               };
             }} />

@@ -21,7 +21,7 @@ const resources: WorkbenchResource[] = [
       { name: "vehicle", label: "Vehicle", type: "searchable", endpoint: "/api/v1/vehicles/", labelKey: "name", show: (form) => form.order_source === "cargo" },
       { name: "trip", label: "Trip", type: "searchable", endpoint: "/api/v1/trips/", labelKey: "reference", show: (form) => form.order_source === "cargo" },
       { name: "truck_assignment", label: "Truck assignment", type: "searchable", endpoint: "/api/v1/truck-assignments/", labelKey: "truck_unit_display", show: (form) => form.order_source === "cargo" },
-      { name: "clearance_file", label: "Clearance file", type: "searchable", endpoint: "/api/v1/clearance-files/", labelKey: "file_number", show: (form) => form.order_source === "clearance" },
+      { name: "clearance_file", label: "Clearance file", type: "searchable", endpoint: "/api/v1/clearance-files/", labelKey: "file_ref", show: (form) => form.order_source === "clearance" },
       { name: "office_asset", label: "Office asset", type: "searchable", endpoint: "/api/v1/office-assets/", labelKey: "name", show: (form) => form.order_source === "office" },
       { name: "provider", label: "Provider", type: "searchable", endpoint: "/api/v1/providers/", labelKey: "name", required: true },
       { name: "station", label: "Station", type: "searchable", endpoint: "/api/v1/stations/", labelKey: "name" },

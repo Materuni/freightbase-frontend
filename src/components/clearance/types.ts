@@ -71,7 +71,10 @@ export interface ClearanceRoutingPolicy {
 
 export interface ClearanceFileDetail {
   id: string;
-  file_number: string;
+  /** Number within the year; show `file_ref` ("406/2026"), not this. */
+  file_number: number;
+  file_year: number;
+  file_ref: string;
   client: string;
   client_name: string;
   description: string;
@@ -119,7 +122,10 @@ export interface ClearanceFileDetail {
 
 export interface ClearanceFile {
   id: string;
-  file_number: string;
+  /** Number within the year; show `file_ref` ("406/2026"), not this. */
+  file_number: number;
+  file_year: number;
+  file_ref: string;
   description: string;
   client: string;
   client_name: string;

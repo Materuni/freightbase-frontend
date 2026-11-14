@@ -23,7 +23,7 @@ import { formatCashCategoryLabel, formatClientName } from "@/lib/textFormatting"
 
 interface ClearanceFileRef {
   id: string;
-  file_number: string;
+  file_ref: string;
   client_name: string;
   bl_number: string;
   origin: string;
@@ -399,7 +399,7 @@ export default function CashRequestDetail() {
             >
               {clearance ? (
                 <dl className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <DetailField label="File number">{clearance.file_number}</DetailField>
+                  <DetailField label="File number">{clearance.file_ref}</DetailField>
                   <DetailField label="Client">{formatClientName(clearance.client_name) || "—"}</DetailField>
                   <DetailField label="BL number">{clearance.bl_number || "—"}</DetailField>
                   <DetailField label="File type">{clearance.file_type_name || "—"}</DetailField>

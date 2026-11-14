@@ -46,7 +46,7 @@ export function CreateClearanceFileForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
-  const [created, setCreated] = useState<{ id: string; file_number: string } | null>(null);
+  const [created, setCreated] = useState<{ id: string; file_ref: string } | null>(null);
   const [failedFiles, setFailedFiles] = useState<File[]>([]);
   const [uploadingDocs, setUploadingDocs] = useState(false);
 
@@ -151,7 +151,7 @@ export function CreateClearanceFileForm() {
         priority,
       };
       const { data } = await api.post("/api/v1/clearance-files/", payload);
-      setCreated({ id: data.id, file_number: data.file_number });
+      setCreated({ id: data.id, file_ref: data.file_ref });
 
       if (files.length > 0) {
         setUploadingDocs(true);
@@ -197,7 +197,7 @@ export function CreateClearanceFileForm() {
     return (
       <Card className="w-full p-6">
         <p className="rounded-lg bg-success-50 px-3 py-2 text-sm font-medium text-success-700">
-          File {created.file_number} created.
+          File {created.file_ref} created.
         </p>
         {banner && <p className="mt-3 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-700">{banner}</p>}
         {failedFiles.length > 0 && (

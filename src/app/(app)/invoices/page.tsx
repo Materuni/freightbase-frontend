@@ -13,7 +13,7 @@ const resources: WorkbenchResource[] = [
     fields: [
       { name: "client", label: "Client", type: "searchable", endpoint: "/api/v1/clients/", labelKey: "name", required: true },
       { name: "invoice_type", label: "Invoice type", type: "select", required: true, options: [{ value: "clearance", label: "Clearance" }, { value: "transport", label: "Transport" }, { value: "other", label: "Other" }] },
-      { name: "clearance_file", label: "Clearance file", type: "searchable", endpoint: "/api/v1/clearance-files/", labelKey: "file_number", show: (form) => form.invoice_type === "clearance" },
+      { name: "clearance_file", label: "Clearance file", type: "searchable", endpoint: "/api/v1/clearance-files/", labelKey: "file_ref", show: (form) => form.invoice_type === "clearance" },
       { name: "trip", label: "Trip", type: "searchable", endpoint: "/api/v1/trips/", labelKey: "reference", show: (form) => form.invoice_type === "transport" },
       { name: "invoice_date", label: "Invoice date", type: "date", required: true }, { name: "due_date", label: "Due date", type: "date" },
       { name: "currency", label: "Currency", type: "select", options: currencies, defaultValue: "TZS" }, { name: "tax_amount", label: "Tax amount", type: "number", defaultValue: "0" },

@@ -79,7 +79,7 @@ function ClearanceFileDetailContent({
       <div className="flex flex-col gap-4 border-b border-ink-200 pb-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold text-ink-900">{file.file_number}</h1>
+            <h1 className="text-2xl font-bold text-ink-900">{file.file_ref}</h1>
             <Badge value={file.file_status} />
           </div>
           {file.client_name && (
