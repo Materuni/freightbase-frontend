@@ -1,80 +1,144 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button, Spinner } from "@/components/primitives";
+import { IconChevronDown } from "@/components/icons";
 import type { DetailActionItem } from "@/lib/detailActions";
-
-const menuItemBase =
-  "block w-full px-3 py-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50";
 
 interface ActionsMenuProps {
   items: DetailActionItem[];
   disabled?: boolean;
   label?: string;
+  /** "sm" for a menu inside a table row. */
+  size?: "sm" | "md";
   triggerClassName?: string;
 }
 
-export function ActionsMenu({ items, disabled, label = "Actions", triggerClassName }: ActionsMenuProps) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+const MENU_WIDTH = 224;
+
+/**
+ * The "Actions" button and its list. A soft brand-tinted button, so it reads
+ * as the place to act without competing with a page's one primary button;
+ * the list opens beneath it with one row per action, destructive ones last
+ * under a rule, in red.
+ *
+ * The list is positioned against the window, not the button's parent, so a
+ * table's scroll box or a card's rounded corner never cuts it off. Arrow
+ * keys move through it, Escape closes it and hands focus back.
+ */
+export function ActionsMenu({ items, disabled, label = "Actions", size = "md", triggerClassName }: ActionsMenuProps) {
+  const [at, setAt] = useState<{ left: number; top: number; up: boolean } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+  const open = at !== null;
+
+  function close(returnFocus = false) {
+    setAt(null);
+    if (returnFocus) triggerRef.current?.focus();
+  }
+
+  function toggle() {
+    if (open) return close();
+    const box = triggerRef.current?.getBoundingClientRect();
+    if (!box) return;
+    const height = items.length * 38 + 20;
+    const up = box.bottom + height > window.innerHeight && box.top > height;
+    setAt({
+      left: Math.max(8, Math.min(box.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8)),
+      top: up ? box.top - 6 : box.bottom + 6,
+      up,
+    });
+  }
 
   useEffect(() => {
     if (!open) return;
+    const first = menuRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)");
+    first?.focus();
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") { e.preventDefault(); close(true); return; }
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Home" && e.key !== "End") return;
+      const buttons = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []);
+      if (buttons.length === 0) return;
+      e.preventDefault();
+      const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      const next = e.key === "Home" ? 0 : e.key === "End" ? buttons.length - 1
+        : e.key === "ArrowDown" ? (current + 1) % buttons.length : (current - 1 + buttons.length) % buttons.length;
+      buttons[next].focus();
     }
+    // The list is pinned to where the button was: if the page moves, close it.
+    const dismiss = () => close();
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", dismiss);
+    window.addEventListener("scroll", dismiss, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", dismiss);
+      window.removeEventListener("scroll", dismiss, true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   if (items.length === 0) return null;
 
+  const ordinary = items.filter((item) => !item.destructive);
+  const destructive = items.filter((item) => item.destructive);
+  const sizing = size === "sm" ? "gap-1.5 px-2.5 py-1.5 text-xs" : "gap-2 px-3.5 py-2 text-sm";
+
+  function row(item: DetailActionItem) {
+    return (
+      <button
+        key={item.id}
+        type="button"
+        role="menuitem"
+        disabled={disabled || item.disabled || item.loading}
+        className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+          item.destructive
+            ? "text-error-700 hover:bg-error-50 focus-visible:bg-error-50"
+            : "text-ink-700 hover:bg-ink-50 hover:text-ink-900 focus-visible:bg-ink-50 focus-visible:text-ink-900"
+        }`}
+        onClick={() => { close(); item.onClick(); }}
+      >
+        {item.icon && <span className="flex h-4 w-4 shrink-0 items-center justify-center text-ink-400 [&>svg]:h-4 [&>svg]:w-4" aria-hidden>{item.icon}</span>}
+        <span className="min-w-0 flex-1 truncate">{item.loading ? `${item.label}…` : item.label}</span>
+      </button>
+    );
+  }
+
   return (
-    <div className="relative" ref={rootRef}>
-      <Button
-        variant="ghost"
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
         disabled={disabled}
-        onClick={() => setOpen((v) => !v)}
-        className={`border border-ink-200 ${triggerClassName ?? ""}`}
+        onClick={toggle}
         aria-expanded={open}
         aria-haspopup="menu"
+        aria-controls={open ? menuId : undefined}
+        className={`inline-flex shrink-0 items-center rounded-lg bg-brand-50 font-semibold text-brand-700 ring-1 ring-inset ring-brand-200 transition-colors hover:bg-brand-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 disabled:cursor-not-allowed disabled:opacity-50 ${sizing} ${open ? "bg-brand-100" : ""} ${triggerClassName ?? ""}`}
       >
-        {label} ▾
-      </Button>
-      {open && (
+        {label}
+        <IconChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {at && typeof document !== "undefined" && createPortal(
         <>
-          <button
-            type="button"
-            className="fixed inset-0 z-10"
-            aria-label="Close menu"
-            onClick={() => setOpen(false)}
-          />
+          <button type="button" tabIndex={-1} className="fixed inset-0 z-40 cursor-default" aria-label="Close menu" onClick={() => close()} />
           <div
+            ref={menuRef}
+            id={menuId}
             role="menu"
-            className="absolute right-0 z-20 mt-1 min-w-[13rem] max-w-[min(100vw-2rem,20rem)] rounded-xl border border-ink-200 bg-white py-1 shadow-lg"
+            aria-label={label}
+            style={{ left: at.left, top: at.top, width: MENU_WIDTH }}
+            className={`fixed z-50 rounded-xl border border-ink-200 bg-white p-1.5 shadow-lg ${at.up ? "-translate-y-full" : ""}`}
           >
-            {items.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="menuitem"
-                disabled={disabled || item.disabled || item.loading}
-                className={`${menuItemBase} ${
-                  item.destructive
-                    ? "text-error-700 hover:bg-error-50"
-                    : "text-ink-700 hover:bg-ink-50"
-                }`}
-                onClick={() => {
-                  setOpen(false);
-                  item.onClick();
-                }}
-              >
-                {item.loading ? `${item.label}…` : item.label}
-              </button>
-            ))}
+            {ordinary.map(row)}
+            {ordinary.length > 0 && destructive.length > 0 && <div className="my-1.5 border-t border-ink-100" role="separator" />}
+            {destructive.map(row)}
           </div>
-        </>
+        </>,
+        document.body,
       )}
-    </div>
+    </>
   );
 }
 

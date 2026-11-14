@@ -167,7 +167,7 @@ export default function Clients() {
                     <div className="flex justify-end">
                       <ActionsMenu
                         label="Actions"
-                        triggerClassName="!px-3 !py-1.5 text-xs"
+                        size="sm"
                         items={[
                           { id: "view", label: "View details", onClick: () => router.push(`/clients/${c.id}`) },
                           { id: "edit", label: "Edit", onClick: () => setEditClient(c) },
