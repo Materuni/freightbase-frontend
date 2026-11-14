@@ -1,22 +1,33 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { downloadFile } from "@/lib/download";
 import { useList } from "@/lib/useList";
 import { usePermissions } from "@/lib/permissions";
-import { Card, Badge, Button, Select, SummaryItem, PageLoader } from "@/components/primitives";
+import { Card, Select, PageLoader } from "@/components/primitives";
 import { DetailTabs } from "@/components/DetailTabs";
+import { ActionsMenu } from "@/components/DetailActions";
 import { BranchTransactionModal } from "@/components/BranchTransactionModal";
 import { BranchTransactionTable } from "@/components/branches/BranchTransactionTable";
 import { EditBranchModal } from "@/components/branches/EditBranchModal";
-import { countryLabel, formatBranchMoney, isPendingApproval, type Branch, type BranchTransaction } from "@/components/branches/types";
-import { IconBuilding } from "@/components/icons";
+import {
+  countryLabel, formatBranchMoney, formatDay, isPendingApproval, type Branch, type BranchTransaction,
+} from "@/components/branches/types";
+import { IconArrowRight, IconBuilding, IconCash, IconPlus } from "@/components/icons";
+import type { DetailActionItem } from "@/lib/detailActions";
+
+const CURRENCIES = [
+  { code: "TZS", name: "Tanzanian shillings", field: "balance_tzs" },
+  { code: "USD", name: "US dollars", field: "balance_usd" },
+  { code: "ZMW", name: "Zambian kwacha", field: "balance_kwacha" },
+] as const;
 
 export default function BranchDetail() {
   const { id } = useParams<{ id: string }>();
   const [branch, setBranch] = useState<Branch | null>(null);
+  const [notFound, setNotFound] = useState(false);
   const [modal, setModal] = useState<"deposit" | "transfer" | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const perm = usePermissions();
@@ -24,87 +35,122 @@ export default function BranchDetail() {
   const { items: txns, loading: txLoading, reload: reloadTxns } = useList<BranchTransaction>(`/api/v1/branches/${id}/transactions/`);
 
   const load = useCallback(() => {
-    api.get(`/api/v1/branches/${id}/`).then((r) => setBranch(r.data)).catch(() => {});
+    api.get(`/api/v1/branches/${id}/`).then((r) => setBranch(r.data)).catch(() => setNotFound(true));
     reloadTxns();
   }, [id, reloadTxns]);
 
   useEffect(() => { if (id) load(); }, [id, load]);
 
+  const pending = useMemo(() => txns.filter(isPendingApproval), [txns]);
+
+  if (notFound) {
+    return (
+      <div>
+        <Link href="/branches" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Branches</Link>
+        <p className="mt-6 text-sm text-ink-500">This branch could not be found.</p>
+      </div>
+    );
+  }
   if (!branch) return <PageLoader />;
 
   const canRequest = perm.isOwnerOrAdmin || perm.isHOD || perm.isFinance || accessible.some((b) => b.id === id);
   const canEdit = perm.isOwnerOrHOD;
-  const pending = txns.filter(isPendingApproval);
-  const recent = txns.slice(0, 5);
+  const actions: DetailActionItem[] = [
+    ...(canRequest ? [
+      { id: "deposit", label: "Add deposit", icon: <IconPlus />, onClick: () => setModal("deposit") },
+      { id: "transfer", label: "Transfer to branch", icon: <IconArrowRight />, onClick: () => setModal("transfer") },
+    ] : []),
+    ...(canEdit ? [{ id: "edit", label: "Edit branch", icon: <IconBuilding />, onClick: () => setEditOpen(true) }] : []),
+  ];
+  const isActive = branch.status === "active";
 
   return (
     <div>
-      <Link href="/branches" className="text-sm font-semibold text-brand-600 hover:text-brand-700">← Branches</Link>
+      <Link href="/branches" className="mb-3 inline-block text-sm font-semibold text-brand-600 hover:text-brand-700">← Branches</Link>
 
-      <Card className="mt-4 mb-6 p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-400">
-              <IconBuilding className="h-3.5 w-3.5 text-brand-500" /> Branch
+      {/* Header: name, code and where it stands; the actions on the right. */}
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600" aria-hidden>
+            <IconBuilding className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate text-2xl font-bold text-ink-900">{branch.name}</h1>
+              <span className="rounded-md bg-ink-100 px-2 py-0.5 text-xs font-semibold tracking-wide text-ink-600">{branch.branch_code}</span>
             </div>
-            <div className="mt-1 text-2xl font-bold text-ink-900">{branch.name}</div>
-            <div className="mt-1 text-sm text-ink-500">{branch.branch_code} · {countryLabel(branch.country)}</div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge value={branch.status} />
-            {canEdit && <Button variant="ghost" onClick={() => setEditOpen(true)}>Edit</Button>}
-            {canRequest && (
-              <>
-                <Button variant="ghost" onClick={() => setModal("deposit")}>+ Deposit</Button>
-                <Button variant="ghost" onClick={() => setModal("transfer")}>+ Transfer</Button>
-              </>
-            )}
+            <p className="text-sm text-ink-500">
+              <span className={isActive ? "text-success-700" : "text-error-600"}>{isActive ? "Active" : "Inactive"}</span>
+              {" · "}{countryLabel(branch.country)}
+              {branch.is_head_office && " · Head office"}
+            </p>
           </div>
         </div>
-        <div className="mt-5 grid grid-cols-3 gap-4 border-t border-ink-100 pt-4">
-          <SummaryItem label="TZS balance"><span className="text-lg font-bold">{formatBranchMoney(branch.balance_tzs, "TZS")}</span></SummaryItem>
-          <SummaryItem label="USD balance"><span className="text-lg font-bold">{formatBranchMoney(branch.balance_usd, "USD")}</span></SummaryItem>
-          <SummaryItem label="ZMW balance"><span className="text-lg font-bold">{formatBranchMoney(branch.balance_kwacha, "ZMW")}</span></SummaryItem>
-        </div>
-      </Card>
+        <ActionsMenu items={actions} />
+      </div>
 
-      {recent.length > 0 && (
-        <Card className="mb-6 p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-ink-900">Recent transactions</h3>
-            <Link href={`/branches/transactions?branch=${id}`} className="text-xs font-semibold text-brand-600 hover:text-brand-700">View all →</Link>
-          </div>
-          <ul className="divide-y divide-ink-100 text-sm">
-            {recent.map((t) => (
-              <li key={t.id} className="flex items-center justify-between py-2">
-                <span className="capitalize text-ink-700">{t.transaction_type.replace(/_/g, " ")} · {t.currency} {Number(t.amount).toLocaleString()}</span>
-                <Badge value={t.current_status || t.status} />
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      {/* Balances: the figure first, one card per currency. */}
+      <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+        {CURRENCIES.map((c) => {
+          const value = Number(branch[c.field] ?? 0);
+          return (
+            <Card key={c.code} className="p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-ink-500">{c.name}</span>
+                <span className="text-ink-300" aria-hidden><IconCash className="h-4 w-4" /></span>
+              </div>
+              <div className={`mt-2 text-2xl font-bold tabular-nums ${value < 0 ? "text-error-600" : "text-ink-900"}`}>
+                {formatBranchMoney(value, c.code)}
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* About the branch. */}
+      <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <InfoCard title="Branch">
+          <InfoRow label="Code">{branch.branch_code}</InfoRow>
+          <InfoRow label="Country">{countryLabel(branch.country)}</InfoRow>
+          <InfoRow label="Head office">{branch.is_head_office ? "Yes" : "No"}</InfoRow>
+          <InfoRow label="Part of">
+            {branch.parent_branch && branch.parent_branch_name
+              ? <Link href={`/branches/${branch.parent_branch}`} className="text-brand-600 hover:text-brand-700">{branch.parent_branch_name}</Link>
+              : "—"}
+          </InfoRow>
+        </InfoCard>
+        <InfoCard title="Contact">
+          <InfoRow label="Email">{branch.email ? <a href={`mailto:${branch.email}`} className="text-brand-600 hover:text-brand-700">{branch.email}</a> : "—"}</InfoRow>
+          <InfoRow label="Phone">{branch.phone ? <a href={`tel:${branch.phone}`} className="text-brand-600 hover:text-brand-700">{branch.phone}</a> : "—"}</InfoRow>
+          <InfoRow label="Address">{branch.physical_address || "—"}</InfoRow>
+        </InfoCard>
+        <InfoCard title="People">
+          <InfoRow label="Manager">{branch.manager_name || "No manager assigned"}</InfoRow>
+          <InfoRow label="Authorized users">{plural(branch.authorized_users_count ?? 0, "person", "people")}</InfoRow>
+          <InfoRow label="Sub-branches">{plural(branch.sub_branches_count ?? 0, "active branch", "active branches")}</InfoRow>
+        </InfoCard>
+      </div>
 
       <DetailTabs
-        defaultTab={pending.length > 0 && perm.isHeadOfFinance ? "pending" : "overview"}
+        defaultTab={pending.length > 0 && perm.isHeadOfFinance ? "pending" : "transactions"}
         tabs={[
-          { key: "overview", label: "Overview", content: <OverviewTab branch={branch} /> },
           {
             key: "pending",
-            label: `Pending (${pending.length})`,
+            label: `Awaiting approval (${pending.length})`,
             hidden: !perm.isHeadOfFinance,
             content: (
               <BranchTransactionTable
+                title="Awaiting your approval"
                 items={pending}
                 loading={txLoading}
                 onRefresh={load}
-                emptyMessage="No transactions awaiting your approval."
+                emptyMessage="Nothing is waiting for your approval."
               />
             ),
           },
           {
             key: "transactions",
-            label: "Transactions",
+            label: "Recent transactions",
             content: <TransactionsTab branchId={id} items={txns} loading={txLoading} onRefresh={load} />,
           },
           { key: "daily-balance", label: "Daily balances", content: <DailyBalanceTab branchId={id} /> },
@@ -126,18 +172,25 @@ export default function BranchDetail() {
   );
 }
 
-function OverviewTab({ branch }: { branch: Branch }) {
+function plural(n: number, one: string, many: string) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+function InfoCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <Card className="p-5">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <SummaryItem label="Email">{branch.email || "—"}</SummaryItem>
-        <SummaryItem label="Phone">{branch.phone || "—"}</SummaryItem>
-        <SummaryItem label="Head office">{branch.is_head_office ? "Yes" : "No"}</SummaryItem>
-        <SummaryItem label="Physical address">{branch.physical_address || "—"}</SummaryItem>
-        <SummaryItem label="Country">{countryLabel(branch.country)}</SummaryItem>
-        {branch.parent_branch && <SummaryItem label="Parent branch">{branch.parent_branch}</SummaryItem>}
-      </div>
+      <h2 className="mb-3 text-sm font-semibold text-ink-900">{title}</h2>
+      <dl className="space-y-2.5">{children}</dl>
     </Card>
+  );
+}
+
+function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 text-sm">
+      <dt className="shrink-0 text-ink-500">{label}</dt>
+      <dd className="min-w-0 break-words text-right font-medium text-ink-800">{children}</dd>
+    </div>
   );
 }
 
@@ -158,12 +211,18 @@ function TransactionsTab({
   }
   return (
     <BranchTransactionTable
+      title="Recent transactions"
       items={items}
       loading={loading}
       exportCsv={exportCsv}
       exporting={exporting}
       onRefresh={onRefresh}
       emptyMessage="No transactions yet for this branch."
+      headerAction={
+        <Link href={`/branches/transactions?branch=${branchId}`} className="text-sm font-semibold text-brand-600 hover:text-brand-700">
+          View all →
+        </Link>
+      }
     />
   );
 }
@@ -177,36 +236,60 @@ function DailyBalanceTab({ branchId }: { branchId: string }) {
     setLoading(true);
     api.get(`/api/v1/branches/${branchId}/daily-balance/?currency=${currency}`)
       .then((r) => setData(r.data))
+      .catch(() => setData(null))
       .finally(() => setLoading(false));
   }, [branchId, currency]);
 
-  const money = (v: string) => Number(v ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
+  // Newest first, each day with how much the balance moved since the day before.
+  const days = useMemo(() => {
+    const list = data?.daily_closing_balances ?? [];
+    return list.map((d, i) => ({
+      ...d,
+      change: i === 0 ? null : Number(d.closing_balance) - Number(list[i - 1].closing_balance),
+    })).reverse();
+  }, [data]);
 
   return (
-    <Card className="p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <Card className="overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-200 px-5 py-4">
         <div>
-          <h3 className="font-semibold text-ink-900">Daily closing balance</h3>
-          {data && <p className="text-sm text-ink-500">Current: {money(data.current_balance)} {currency}</p>}
+          <h2 className="text-lg font-semibold text-ink-900">Daily closing balance</h2>
+          <p className="text-sm text-ink-500">
+            {data ? <>Balance now <span className="font-semibold text-ink-800">{formatBranchMoney(data.current_balance, currency)}</span></> : "Closing balance at the end of each day"}
+          </p>
         </div>
-        <Select value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-32">
-          <option value="TZS">TZS</option><option value="USD">USD</option><option value="ZMW">ZMW</option>
-        </Select>
+        <div className="w-32">
+          <Select aria-label="Currency" dense value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            <option value="TZS">TZS</option><option value="USD">USD</option><option value="ZMW">ZMW</option>
+          </Select>
+        </div>
       </div>
-      {loading && <p className="text-sm text-ink-400">Loading…</p>}
-      {!loading && data && data.daily_closing_balances.length === 0 && (
-        <p className="text-sm text-ink-400">No approved {currency} transactions yet.</p>
-      )}
-      {!loading && data && data.daily_closing_balances.length > 0 && (
-        <div className="space-y-1.5">
-          {data.daily_closing_balances.map((d) => (
-            <div key={d.date} className="flex items-center justify-between rounded-lg border border-ink-100 px-3 py-2 text-sm">
-              <span className="text-ink-500">{d.date}</span>
-              <span className="font-medium text-ink-800">{money(d.closing_balance)}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      <div className="max-h-[28rem] overflow-y-auto">
+        <table className="w-full text-sm">
+          <thead className="sticky top-0">
+            <tr className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
+              <th className="px-5 py-3">Date</th>
+              <th className="px-5 py-3 text-right">Closing balance</th>
+              <th className="px-5 py-3 text-right">Change on the day</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading && <tr><td colSpan={3} className="px-5 py-10 text-center text-ink-400">Loading…</td></tr>}
+            {!loading && days.length === 0 && (
+              <tr><td colSpan={3} className="px-5 py-10 text-center text-ink-400">No approved {currency} transactions yet.</td></tr>
+            )}
+            {!loading && days.map((d) => (
+              <tr key={d.date} className="border-b border-ink-100 last:border-0">
+                <td className="whitespace-nowrap px-5 py-2.5 tabular-nums text-ink-600">{formatDay(d.date)}</td>
+                <td className="whitespace-nowrap px-5 py-2.5 text-right font-semibold tabular-nums text-ink-900">{formatBranchMoney(d.closing_balance, currency)}</td>
+                <td className={`whitespace-nowrap px-5 py-2.5 text-right tabular-nums ${d.change == null || d.change === 0 ? "text-ink-400" : d.change > 0 ? "text-success-700" : "text-error-600"}`}>
+                  {d.change == null ? "—" : `${d.change > 0 ? "+" : d.change < 0 ? "−" : ""}${formatBranchMoney(Math.abs(d.change), currency).replace(`${currency} `, "")}`}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Card>
   );
 }
