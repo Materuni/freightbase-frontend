@@ -7,6 +7,7 @@ import { CashSettingsForm } from "@/components/cash/CashSettingsForm";
 import { formatCashCategoryLabel } from "@/lib/textFormatting";
 import { usePermissions } from "@/lib/permissions";
 import { WorkspaceSettingsForm } from "@/components/WorkspaceSettingsForm";
+import { NumberingSettingsForm } from "@/components/NumberingSettingsForm";
 
 export default function CashSettingsPage() {
   const canManageLookups = usePermissions((s) => s.isOwnerOrHOD);
@@ -18,7 +19,7 @@ export default function CashSettingsPage() {
       <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">
         <span className="text-brand-500"><IconLayers /></span> Workspace settings
       </h1>
-      <p className="mb-6 text-sm text-ink-500">Workspace identity, approval workflow, and shared operational lookups.</p>
+      <p className="mb-6 text-sm text-ink-500">Workspace identity, approval workflow, document numbering, and shared operational lookups.</p>
 
       <DetailTabs
         defaultTab={tab}
@@ -32,6 +33,11 @@ export default function CashSettingsPage() {
             key: "workflow",
             label: "Workflow",
             content: <CashSettingsForm />,
+          },
+          {
+            key: "numbering",
+            label: "Numbering",
+            content: <NumberingSettingsForm />,
           },
           {
             key: "categories",
