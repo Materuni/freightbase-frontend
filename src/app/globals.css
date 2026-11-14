@@ -282,6 +282,14 @@ input[type="number"]::-webkit-inner-spin-button {
   margin: 0;
 }
 
+/* Status colours used as text. The 600/700 shades are dark amber, green and
+   red, made for white cards; on a dark card they all but disappear. Lighten
+   them as text only — the few solid buttons that use them as a background
+   (Delete) keep the deep shade under their white label. */
+html.dark .text-success-600, html.dark .text-success-700 { color: #6ce9a6; }
+html.dark .text-warning-600, html.dark .text-warning-700 { color: #fec84b; }
+html.dark .text-error-600, html.dark .text-error-700 { color: #fda29b; }
+
 html.dark .bg-white { background-color: var(--color-ink-100); }
 html.dark .hover\:bg-white:hover { background-color: var(--color-ink-100); }
 html.dark .focus\:bg-white:focus { background-color: var(--color-ink-100); }

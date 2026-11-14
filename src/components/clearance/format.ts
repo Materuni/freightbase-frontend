@@ -38,3 +38,30 @@ export function personLabel(name?: string | null, email?: string | null) {
 export function copyText(text: string) {
   return navigator.clipboard.writeText(text);
 }
+
+/**
+ * What a file's workflow status means, in words someone outside the office
+ * could follow. The stored values ("Assigned", "Pending", "Not Assigned")
+ * are the old system's shorthand and say little on their own.
+ *
+ * tone: "waiting" — nobody has picked the file up yet, so it can sit unseen;
+ * "done" and "gone" speak for themselves; everything else is work in hand.
+ */
+export const FILE_STATUS_WORDS: Record<string, { label: string; tone?: "waiting" | "done" | "gone"; withPerson?: string }> = {
+  Opened: { label: "New, not sent yet" },
+  Sent: { label: "Sent, not accepted yet", tone: "waiting", withPerson: "To" },
+  Submitted: { label: "Submitted, not accepted yet", tone: "waiting", withPerson: "To" },
+  "Not Assigned": { label: "Accepted, no officer yet", tone: "waiting", withPerson: "With" },
+  Assigned: { label: "Being worked on", withPerson: "By" },
+  Pending: { label: "With head of department", withPerson: "With" },
+  Pending_under_finance: { label: "With Finance", withPerson: "With" },
+  Pending_under_md: { label: "With the MD" },
+  Closed: { label: "Closed", tone: "done" },
+  Delete: { label: "Deleted", tone: "gone" },
+};
+
+export function fileStatusLabel(status: string | null | undefined): string {
+  if (!status) return "—";
+  return FILE_STATUS_WORDS[status]?.label ?? status.replace(/_/g, " ");
+}
+

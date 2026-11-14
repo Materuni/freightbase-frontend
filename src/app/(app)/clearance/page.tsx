@@ -12,25 +12,29 @@ import { Pagination } from "@/components/Pagination";
 import { NumberedCell } from "@/components/NumberedCell";
 import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterDateRange, FilterField } from "@/components/ListFiltersCollapse";
 import type { ClearanceFile, ClearanceStatusCatalogItem } from "@/components/clearance/types";
-import { formatClearanceDate, titleCase } from "@/components/clearance/format";
+import { FILE_STATUS_WORDS, fileStatusLabel, formatClearanceDate, titleCase } from "@/components/clearance/format";
 import { formatClientName, toClientSelectOption } from "@/lib/textFormatting";
 import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/components/ListCardHeader";
 
 type ListTab = "all" | "my";
 const CLEARANCE_FILTERS_KEY = "shehena.clearance.filters.v1";
 
-/** Where the file sits in the workflow, as plain words: no badge, no dot, no
- * background. Only the colour of the words changes, and only where the state
- * means something to act on or to stop reading — waiting on someone (amber),
- * finished (green), deleted (red). Everything else is ordinary grey text. */
-const STATUS_TEXT: Record<string, string> = {
-  Pending: "text-warning-700", Pending_under_finance: "text-warning-700", Pending_under_md: "text-warning-700",
-  Closed: "text-success-700", Delete: "text-error-600",
-};
+/** Where the file sits in the workflow, in plain words (no badge, dot or
+ * background), with the person it is with on a second line when there is
+ * one. The colour of the words changes only for files nobody has picked up
+ * yet (amber), closed (green) and deleted (red). */
+const STATUS_TONE = { waiting: "text-warning-700", done: "text-success-700", gone: "text-error-600" } as const;
 
-function StatusWords({ value }: { value: string }) {
-  const label = value === "Pending_under_md" ? "Pending under MD" : titleCase(value.replace(/_/g, " ")) || "—";
-  return <span className={STATUS_TEXT[value] ?? "text-ink-600"}>{label}</span>;
+function StatusWords({ value, person }: { value: string; person?: string | null }) {
+  const words = FILE_STATUS_WORDS[value];
+  return (
+    <div className="max-w-[200px]">
+      <span className={`block truncate ${words?.tone ? STATUS_TONE[words.tone] : "text-ink-700"}`}>{fileStatusLabel(value)}</span>
+      {words?.withPerson && person && (
+        <span className="block truncate text-xs text-ink-500" title={person}>{words.withPerson} {person}</span>
+      )}
+    </div>
+  );
 }
 
 function truncate(value: string | null | undefined, max = 28) {
@@ -194,15 +198,9 @@ export default function ClearanceFilesPage() {
         <FilterField label="Status">
           <Select value={filters.file_status ?? ""} onChange={(e) => setFilter("file_status", e.target.value)}>
             <option value="">All</option>
-            <option value="Opened">Opened</option>
-            <option value="Not Assigned">Not Assigned</option>
-            <option value="Sent">Sent</option>
-            <option value="Assigned">Assigned</option>
-            <option value="Submitted">Submitted</option>
-            <option value="Pending">Pending</option>
-            <option value="Pending_under_finance">Pending under finance</option>
-            <option value="Pending_under_md">Pending under MD</option>
-            <option value="Closed">Closed</option>
+            {Object.entries(FILE_STATUS_WORDS).filter(([key]) => key !== "Delete").map(([key, words]) => (
+              <option key={key} value={key}>{words.label}</option>
+            ))}
           </Select>
         </FilterField>
         <SearchableSelect
@@ -261,7 +259,7 @@ export default function ClearanceFilesPage() {
                     <td className="whitespace-nowrap px-4 py-3 text-ink-600" title={r.bl_number}>
                       {truncate(r.bl_number, 16)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3"><StatusWords value={r.file_status} /></td>
+                    <td className="whitespace-nowrap px-4 py-3"><StatusWords value={r.file_status} person={r.assigned_to_name} /></td>
                     {/* The latest clearance status is what people open this list
                         for: it carries the weight, in dark semibold words. */}
                     <td className={`whitespace-nowrap px-4 py-3 ${r.latest_clearance_status ? "font-semibold text-ink-900" : "text-ink-400"}`} title={clearanceStatus}>
