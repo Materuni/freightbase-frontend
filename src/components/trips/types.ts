@@ -11,6 +11,8 @@ export interface Trip {
   driver: string | null;
   driver_name: string | null;
   truck_count?: number;
+  /** Plate of each truck on the trip (with its trailer). */
+  truck_names?: string[];
   origin: string;
   destination: string;
   direction: string;

@@ -1,28 +1,11 @@
 "use client";
 import { ResourcePage } from "@/components/ResourcePage";
 import { NumberedCell } from "@/components/NumberedCell";
-import { IconLayers, IconTruck } from "@/components/icons";
+import { IconLayers } from "@/components/icons";
 import { directionLabel, formatDate } from "@/components/trips/formatters";
+import { TruckCount } from "@/components/trips/TruckCount";
 import type { Trip } from "@/components/trips/types";
 import { formatClientName, toClientSelectOption, toTitleCase } from "@/lib/textFormatting";
-
-function directionWithTrucks(row: Trip) {
-  const count = row.truck_count ?? 0;
-  const truckLabel = count === 1 ? "1 truck" : `${count} trucks`;
-  return (
-    <span className="inline-flex items-center gap-2 whitespace-nowrap text-ink-800">
-      <span>{directionLabel(row.direction)}</span>
-      <span className="text-ink-300" aria-hidden>·</span>
-      <span
-        className="inline-flex items-center gap-1 tabular-nums text-ink-500"
-        title={`${count} truck${count === 1 ? "" : "s"} assigned`}
-      >
-        <IconTruck className="h-3.5 w-3.5 shrink-0" />
-        {truckLabel}
-      </span>
-    </span>
-  );
-}
 
 // The trip's own year (the "2026" of 001/2026), newest first.
 const tripYearOptions = Array.from({ length: 5 }, (_, i) => {
@@ -44,8 +27,6 @@ export default function Trips() {
         { key: "all", label: "All" },
         { key: "planned", label: "Planned", filters: { trip_status: "planned" } },
         { key: "in_transit", label: "In Transit", filters: { trip_status: "in_transit" } },
-        { key: "delivered", label: "Delivered", filters: { trip_status: "delivered" } },
-        { key: "returning", label: "Returning", filters: { trip_status: "returning" } },
         { key: "completed", label: "Completed", filters: { trip_status: "completed" } },
         { key: "cancelled", label: "Cancelled", filters: { trip_status: "cancelled" } },
         { key: "go", label: "Go", filters: { direction: "go" } },
@@ -93,14 +74,19 @@ export default function Trips() {
           render: (r: Trip) => toTitleCase(r.destination) || "—",
         },
         {
+          key: "direction",
+          label: "Direction",
+          render: (r: Trip) => <span className="whitespace-nowrap text-ink-800">{directionLabel(r.direction)}</span>,
+        },
+        {
+          key: "truck_count",
+          label: "Trucks",
+          render: (r: Trip) => <TruckCount count={r.truck_count ?? 0} names={r.truck_names} />,
+        },
+        {
           key: "trip_status",
           label: "Status",
           badge: true,
-        },
-        {
-          key: "direction",
-          label: "Direction",
-          render: (r: Trip) => directionWithTrucks(r),
         },
         {
           key: "created_at",
