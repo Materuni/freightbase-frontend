@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { formatClientName } from "@/lib/textFormatting";
+import { DEFAULT_PAGE_SIZE } from "@/lib/useList";
 import { Button, Checkbox, RowActionButton, Select, TextArea } from "@/components/primitives";
 import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import { Pagination } from "@/components/Pagination";
@@ -44,7 +45,7 @@ export function PaymentsTab({
   const [status, setStatus] = useState("active");
   const [creditOnly, setCreditOnly] = useState(false);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [rows, setRows] = useState<Receipt[]>([]);
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);

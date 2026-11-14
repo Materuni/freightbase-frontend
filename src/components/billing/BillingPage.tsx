@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
+import { DEFAULT_PAGE_SIZE } from "@/lib/useList";
 import { formatClientName, toClientSelectOption } from "@/lib/textFormatting";
 import { Badge, Button, Card, RowActionButton, Select } from "@/components/primitives";
 import { IconFile, IconInvoice, IconLayers } from "@/components/icons";
@@ -79,7 +80,7 @@ export function BillingPage({ kind }: { kind: BillingKind }) {
   const [client, setClient] = useState<{ value: string; label: string } | null>(null);
   const [currency, setCurrency] = useState("");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [data, setData] = useState<BillingResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

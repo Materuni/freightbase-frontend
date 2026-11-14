@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
-import { usePagedList } from "@/lib/useList";
+import { DEFAULT_PAGE_SIZE, usePagedList } from "@/lib/useList";
 import { Badge, Button, Card, Checkbox, Field, PageLoader, RowActionButton, Select, TextArea } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -187,7 +187,7 @@ function ResourcePane({ resource }: { resource: WorkbenchResource }) {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [tab, setTab] = useState(resource.tabs?.[0]?.key ?? "");
   const endpoint = useMemo(() => {
     const params = new URLSearchParams(resource.tabs?.find((t) => t.key === tab)?.params ?? {});

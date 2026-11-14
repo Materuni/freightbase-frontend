@@ -3,8 +3,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "./api";
 import { apiList } from "./collections";
 
-export const DEFAULT_PAGE_SIZE = 20;
-export const PAGE_SIZE_OPTIONS = [20, 50, 75, 100];
+/** Rows per page on every list page: 25 to start, then 50, 75 or 100. */
+export const DEFAULT_PAGE_SIZE = 25;
+export const PAGE_SIZE_OPTIONS = [25, 50, 75, 100];
 
 export function withPageParams(path: string, page: number, pageSize: number) {
   const qIndex = path.indexOf("?");
