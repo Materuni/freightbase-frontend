@@ -14,6 +14,10 @@ export interface Branch {
   is_head_office: boolean;
   parent_branch: string | null;
   manager: string | null;
+  manager_name?: string | null;
+  parent_branch_name?: string | null;
+  sub_branches_count?: number;
+  authorized_users_count?: number;
   status: string;
   created_at?: string;
 }
@@ -21,7 +25,9 @@ export interface Branch {
 export interface BranchTransaction {
   id: string;
   branch: string;
+  branch_name?: string;
   destination_branch: string | null;
+  destination_branch_name?: string | null;
   transaction_type: string;
   currency: string;
   amount: string;
@@ -31,8 +37,38 @@ export interface BranchTransaction {
   balance_after: string | null;
   description: string;
   created_by: string | null;
+  created_by_name?: string | null;
   decided_by: string | null;
+  decided_by_name?: string | null;
   created_at: string;
+}
+
+/** What each transaction type is called and which way the money goes. */
+const TRANSACTION_META: Record<string, { label: string; direction: "in" | "out" | "none" }> = {
+  deposit: { label: "Deposit", direction: "in" },
+  transfer_in: { label: "Transfer in", direction: "in" },
+  reversal: { label: "Reversal", direction: "in" },
+  expense: { label: "Expense", direction: "out" },
+  transfer_out: { label: "Transfer out", direction: "out" },
+  external_payment: { label: "Bank payment", direction: "none" },
+};
+
+export function transactionMeta(type: string) {
+  return TRANSACTION_META[type] ?? { label: type.replace(/_/g, " "), direction: "none" as const };
+}
+
+/** Where a transaction stands, in words. */
+export function transactionStatus(txn: Pick<BranchTransaction, "status" | "current_status">): { label: string; tone: "waiting" | "done" | "gone" } {
+  if (txn.status === "Pending") return { label: "Awaiting approval", tone: "waiting" };
+  if (txn.status === "Canceled") return { label: txn.current_status || "Rejected", tone: "gone" };
+  return { label: txn.current_status || "Approved", tone: "done" };
+}
+
+/** 14/11/2026 — day first, as dates are written here. */
+export function formatDay(iso: string | null | undefined) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 export interface BranchBalanceRow {

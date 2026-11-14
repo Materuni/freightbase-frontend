@@ -1,100 +1,153 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Badge, Button, Card, RowActionButton } from "@/components/primitives";
+import { Button, Card, RowActionButton } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { BranchApprovalModal } from "@/components/branches/BranchApprovalModal";
-import { formatBranchMoney, isPendingApproval, type BranchTransaction } from "@/components/branches/types";
+import {
+  formatBranchMoney, formatDay, isPendingApproval, transactionMeta, transactionStatus, type BranchTransaction,
+} from "@/components/branches/types";
 import { usePermissions } from "@/lib/permissions";
 
-const money = (v: string | null | undefined) => Number(v ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
+const CIRCLE = {
+  in: "bg-success-50 text-success-600",
+  out: "bg-error-50 text-error-600",
+  none: "bg-ink-100 text-ink-500",
+} as const;
+const ARROW = { in: "M12 19V5m0 0-6 6m6-6 6 6", out: "M12 5v14m0 0-6-6m6 6 6-6", none: "M5 12h14" } as const;
+const STATUS_TONE = { waiting: "text-warning-700", done: "text-ink-600", gone: "text-error-600" } as const;
+
+/** The first cell of a transaction row: an arrow for which way the money
+ * went, the type in bold, and the branch (or where a transfer is headed)
+ * beneath — the same shape as the number-over-client cells elsewhere. */
+function TypeCell({ txn, showBranch }: { txn: BranchTransaction; showBranch: boolean }) {
+  const meta = transactionMeta(txn.transaction_type);
+  const destination = txn.transaction_type === "transfer_out" && txn.destination_branch_name
+    ? `to ${txn.destination_branch_name}` : "";
+  const second = showBranch
+    ? [txn.branch_name, destination].filter(Boolean).join(" · ")
+    : destination || txn.description || "";
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${CIRCLE[meta.direction]}`} aria-hidden>
+        <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+          <path d={ARROW[meta.direction]} />
+        </svg>
+      </span>
+      <div className="min-w-0 max-w-[220px]">
+        <span className="block truncate text-sm font-semibold text-ink-900">{meta.label}</span>
+        {second && (
+          showBranch && txn.branch_name ? (
+            <Link href={`/branches/${txn.branch}`} className="block truncate text-xs text-ink-500 hover:text-brand-600" title={second}>{second}</Link>
+          ) : (
+            <span className="block truncate text-xs text-ink-500" title={second}>{second}</span>
+          )
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Signed and coloured once it has moved the balance; plain while it has not. */
+function Amount({ txn }: { txn: BranchTransaction }) {
+  const { direction } = transactionMeta(txn.transaction_type);
+  const applied = txn.status === "Active";
+  const sign = direction === "in" ? "+" : direction === "out" ? "−" : "";
+  const tone = !applied || direction === "none" ? "text-ink-700" : direction === "in" ? "text-success-700" : "text-error-600";
+  return <span className={`whitespace-nowrap font-semibold tabular-nums ${tone}`}>{applied ? sign : ""}{formatBranchMoney(txn.amount, txn.currency)}</span>;
+}
 
 export function BranchTransactionTable({
   items,
   loading,
-  branchNames,
   showBranchColumn = false,
+  title,
   exportCsv,
   exporting,
   emptyMessage = "No transactions yet.",
   onRefresh,
   toolbar,
   footer,
+  headerAction,
 }: {
   items: BranchTransaction[];
   loading?: boolean;
-  branchNames?: Record<string, string>;
+  /** Show which branch each row belongs to (lists that span branches). */
   showBranchColumn?: boolean;
+  /** Card title when no toolbar is given. */
+  title?: string;
   exportCsv?: () => void;
   exporting?: boolean;
   emptyMessage?: string;
   onRefresh?: () => void;
   toolbar?: React.ReactNode;
   footer?: React.ReactNode;
+  headerAction?: React.ReactNode;
 }) {
   const isHeadOfFinance = usePermissions((s) => s.isHeadOfFinance);
   const [detail, setDetail] = useState<BranchTransaction | null>(null);
   const [approval, setApproval] = useState<{ txn: BranchTransaction; mode: "approve" | "reject" } | null>(null);
+  const columns = 7;
 
   return (
     <>
       <Card className="overflow-hidden">
         {toolbar}
-        {!toolbar && (exportCsv || showBranchColumn) && (
-          <div className="flex items-center justify-between border-b border-ink-100 p-4">
-            <h3 className="font-semibold text-ink-900">Transactions</h3>
-            {exportCsv && (
-              <Button variant="ghost" onClick={exportCsv} disabled={exporting || items.length === 0}>
-                {exporting ? "Exporting…" : "Export CSV"}
-              </Button>
-            )}
+        {!toolbar && (title || exportCsv || headerAction) && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-200 px-5 py-4">
+            <h2 className="text-lg font-semibold text-ink-900">{title ?? "Transactions"}</h2>
+            <div className="flex items-center gap-3">
+              {headerAction}
+              {exportCsv && (
+                <Button variant="ghost" className="border border-ink-200" onClick={exportCsv} disabled={exporting || items.length === 0}>
+                  {exporting ? "Exporting…" : "Export CSV"}
+                </Button>
+              )}
+            </div>
           </div>
         )}
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-ink-200 bg-ink-50 text-left text-xs font-semibold uppercase tracking-wide text-ink-500">
-                <th className="px-5 py-3">Type</th>
-                {showBranchColumn && <th className="px-5 py-3">Branch</th>}
-                <th className="px-5 py-3">Currency</th>
-                <th className="px-5 py-3">Amount</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3">Balance after</th>
-                <th className="px-5 py-3">Date</th>
-                <th className="px-5 py-3"></th>
+              <tr className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
+                <th className="whitespace-nowrap px-5 py-3">Type</th>
+                <th className="whitespace-nowrap px-4 py-3 text-right">Amount</th>
+                <th className="whitespace-nowrap px-4 py-3">Status</th>
+                <th className="whitespace-nowrap px-4 py-3 text-right">Balance after</th>
+                <th className="whitespace-nowrap px-4 py-3">Requested by</th>
+                <th className="whitespace-nowrap px-4 py-3">Date</th>
+                <th className="px-4 py-3" />
               </tr>
             </thead>
             <tbody>
-              {loading && <tr><td colSpan={showBranchColumn ? 8 : 7} className="px-5 py-10 text-center text-ink-400">Loading…</td></tr>}
+              {loading && <tr><td colSpan={columns} className="px-5 py-10 text-center text-ink-400">Loading…</td></tr>}
               {!loading && items.length === 0 && (
-                <tr><td colSpan={showBranchColumn ? 8 : 7} className="px-5 py-10 text-center text-ink-400">{emptyMessage}</td></tr>
+                <tr><td colSpan={columns} className="px-5 py-10 text-center text-ink-400">{emptyMessage}</td></tr>
               )}
-              {items.map((t) => {
+              {!loading && items.map((t) => {
                 const canDecide = isHeadOfFinance && isPendingApproval(t);
+                const status = transactionStatus(t);
                 return (
                   <tr key={t.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
-                    <td className="px-5 py-3 capitalize text-ink-700">{t.transaction_type.replace(/_/g, " ")}</td>
-                    {showBranchColumn && (
-                      <td className="px-5 py-3">
-                        {branchNames?.[t.branch] ? (
-                          <Link href={`/branches/${t.branch}`} className="font-medium text-brand-600 hover:text-brand-700">{branchNames[t.branch]}</Link>
-                        ) : "—"}
-                      </td>
-                    )}
-                    <td className="px-5 py-3 text-ink-700">{t.currency}</td>
-                    <td className="px-5 py-3 font-medium text-ink-800">{money(t.amount)}</td>
-                    <td className="px-5 py-3"><Badge value={t.current_status || t.status} /></td>
-                    <td className="px-5 py-3 text-ink-700">{t.balance_after != null ? money(t.balance_after) : "—"}</td>
-                    <td className="px-5 py-3 font-medium tabular-nums text-ink-800">{new Date(t.created_at).toLocaleDateString()}</td>
-                    <td className="px-5 py-3 text-right">
+                    <td className="px-5 py-3"><TypeCell txn={t} showBranch={showBranchColumn} /></td>
+                    <td className="px-4 py-3 text-right"><Amount txn={t} /></td>
+                    <td className={`whitespace-nowrap px-4 py-3 ${STATUS_TONE[status.tone]}`}>{status.label}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-ink-600">
+                      {t.balance_after != null ? formatBranchMoney(t.balance_after, t.currency) : "—"}
+                    </td>
+                    <td className="px-4 py-3 text-ink-600">
+                      <span className="block max-w-[150px] truncate" title={t.created_by_name ?? undefined}>{t.created_by_name || "System"}</span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 tabular-nums text-ink-600">{formatDay(t.created_at)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
                       <div className="flex justify-end gap-2">
-                        <RowActionButton tone="ink" onClick={() => setDetail(t)}>View</RowActionButton>
                         {canDecide && (
                           <>
                             <RowActionButton onClick={() => setApproval({ txn: t, mode: "approve" })}>Approve</RowActionButton>
                             <RowActionButton tone="error" onClick={() => setApproval({ txn: t, mode: "reject" })}>Reject</RowActionButton>
                           </>
                         )}
+                        <RowActionButton tone="ink" onClick={() => setDetail(t)}>View</RowActionButton>
                       </div>
                     </td>
                   </tr>
@@ -107,20 +160,24 @@ export function BranchTransactionTable({
       </Card>
 
       <Modal open={!!detail} onClose={() => setDetail(null)} title="Transaction details" size="md"
-        subtitle={detail ? `${detail.transaction_type.replace(/_/g, " ")} · ${formatBranchMoney(detail.amount, detail.currency)}` : undefined}>
+        subtitle={detail ? `${transactionMeta(detail.transaction_type).label} · ${formatBranchMoney(detail.amount, detail.currency)}` : undefined}>
         {detail && (
-          <div className="space-y-3 text-sm">
-            <DetailRow label="Type" value={detail.transaction_type.replace(/_/g, " ")} />
+          <div className="text-sm">
+            <DetailRow label="Type" value={transactionMeta(detail.transaction_type).label} />
+            <DetailRow label="Branch" value={detail.branch_name || "—"} />
+            {detail.destination_branch_name && <DetailRow label="To branch" value={detail.destination_branch_name} />}
             <DetailRow label="Amount" value={formatBranchMoney(detail.amount, detail.currency)} />
-            <DetailRow label="Status" value={detail.current_status || detail.status} />
-            {detail.balance_before != null && <DetailRow label="Balance before" value={money(detail.balance_before)} />}
-            {detail.balance_after != null && <DetailRow label="Balance after" value={money(detail.balance_after)} />}
+            <DetailRow label="Status" value={transactionStatus(detail).label} />
+            {detail.balance_before != null && <DetailRow label="Balance before" value={formatBranchMoney(detail.balance_before, detail.currency)} />}
+            {detail.balance_after != null && <DetailRow label="Balance after" value={formatBranchMoney(detail.balance_after, detail.currency)} />}
+            <DetailRow label="Requested by" value={detail.created_by_name || "System"} />
+            {detail.decided_by_name && <DetailRow label="Decided by" value={detail.decided_by_name} />}
             {detail.description && <DetailRow label="Description" value={detail.description} />}
-            <DetailRow label="Created" value={new Date(detail.created_at).toLocaleString()} />
+            <DetailRow label="Created" value={new Date(detail.created_at).toLocaleString("en-GB")} />
             {isHeadOfFinance && isPendingApproval(detail) && (
-              <div className="flex gap-2 border-t border-ink-100 pt-4">
+              <div className="mt-4 flex gap-2 border-t border-ink-100 pt-4">
                 <Button onClick={() => { setApproval({ txn: detail, mode: "approve" }); setDetail(null); }}>Approve</Button>
-                <Button variant="ghost" onClick={() => { setApproval({ txn: detail, mode: "reject" }); setDetail(null); }}>Reject</Button>
+                <Button variant="danger" onClick={() => { setApproval({ txn: detail, mode: "reject" }); setDetail(null); }}>Reject</Button>
               </div>
             )}
           </div>
@@ -140,9 +197,9 @@ export function BranchTransactionTable({
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between gap-4 border-b border-ink-100 py-2 last:border-0">
+    <div className="flex justify-between gap-4 border-b border-ink-100 py-2.5 last:border-0">
       <span className="text-ink-500">{label}</span>
-      <span className="max-w-[60%] text-right font-medium text-ink-800 whitespace-pre-wrap">{value}</span>
+      <span className="max-w-[60%] whitespace-pre-wrap text-right font-medium text-ink-800">{value}</span>
     </div>
   );
 }
