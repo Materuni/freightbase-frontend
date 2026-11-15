@@ -125,13 +125,13 @@ export function BranchBalancesCard() {
           </label></div>
           )}
           <div className="max-h-72 overflow-auto">
-            <table className="w-full min-w-[620px] text-sm">
+            <table className="w-full min-w-[440px] text-sm">
               <thead className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm dark:bg-ink-100/95">
                 <tr className="border-b border-ink-100 text-left text-ink-400">
-                  <th className="px-5 py-2.5">Branch</th>
-                  <th className="px-4 py-2.5 text-right"><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-brand-500" />TZS</span></th>
-                  <th className="px-4 py-2.5 text-right"><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-accent-500" />USD</span></th>
-                  <th className="px-5 py-2.5 text-right"><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-ink-400" />ZMW</span></th>
+                  <th className="w-full px-5 py-2.5">Branch</th>
+                  <th className="whitespace-nowrap px-4 py-2.5 text-right"><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-brand-500" />TZS</span></th>
+                  <th className="whitespace-nowrap px-4 py-2.5 text-right"><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-accent-500" />USD</span></th>
+                  <th className="whitespace-nowrap pl-4 pr-5 py-2.5 text-right"><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-ink-400" />ZMW</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink-100">
@@ -170,7 +170,7 @@ export function BranchBalancesCard() {
 function TotalCell({ value, currency, tone, last = false }: { value: number; currency: string; tone: "brand" | "accent" | "ink"; last?: boolean }) {
   const color = value < 0 ? "text-error-600" : tone === "brand" ? "text-brand-700" : tone === "accent" ? "text-accent-700" : "text-ink-800";
   return (
-    <td className={`${last ? "px-5" : "px-4"} py-3 text-right text-sm font-bold tabular-nums ${color}`}>
+    <td className={`${last ? "pl-4 pr-5" : "px-4"} whitespace-nowrap py-3 text-right text-sm font-bold tabular-nums ${color}`}>
       {formatAmount(value, currency)}
     </td>
   );
@@ -192,7 +192,7 @@ function PreviewTotal({ currency, value, tone }: { currency: string; value: numb
 
 function BalanceCell({ value, currency, last = false }: { value: string | number | undefined; currency: string; last?: boolean }) {
   return (
-    <td className={`${last ? "px-5" : "px-4"} py-3 text-right font-semibold tabular-nums ${amountClass(value)}`}>
+    <td className={`${last ? "pl-4 pr-5" : "px-4"} whitespace-nowrap py-3 text-right font-semibold tabular-nums ${amountClass(value)}`}>
       {formatAmount(value, currency)}
     </td>
   );
