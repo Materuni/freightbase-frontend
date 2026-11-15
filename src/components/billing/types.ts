@@ -1,6 +1,6 @@
 export type BillingKind = "clearance" | "transport";
 
-export type BillingTab = "to_invoice" | "draft" | "owed" | "overdue" | "paid" | "invoices";
+export type BillingTab = "to_invoice" | "no_financials" | "draft" | "owed" | "overdue" | "paid" | "invoices";
 
 export interface BillingSummaryRow {
   currency: string;
@@ -21,6 +21,8 @@ export interface BillingSourceRow {
   agreed: string;
   invoiced: string;
   not_invoiced: string;
+  /** Where the file / trip stands (No financials tab). */
+  stage?: string;
 }
 
 export interface BillingInvoiceRow {
@@ -43,7 +45,7 @@ export interface BillingInvoiceRow {
 
 export interface BillingResponse {
   tab: BillingTab;
-  counts: Record<BillingTab, number>;
+  counts: Record<BillingTab, number> & { payments?: number };
   summary: BillingSummaryRow[];
   count: number;
   results: Array<BillingSourceRow | BillingInvoiceRow>;
@@ -55,6 +57,7 @@ export function money(currency: string, value: string | number | null | undefine
   return `${currency} ${n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
+/** "15/11/2026", the way Thosmamis' lists show dates. */
 export function shortDate(iso: string | null | undefined) {
   if (!iso) return "—";
   const d = new Date(iso);
@@ -69,4 +72,13 @@ export function apiDetail(error: any, fallback: string) {
     if (Array.isArray(first) && typeof first[0] === "string") return first[0];
   }
   return fallback;
+}
+
+/** Where an invoice opens: under its department's Billing page (so the
+ * sidebar stays on Clearance / Transport → Billing), else Finance → Invoices.
+ * `from` is where Back returns to. */
+export function invoiceHref(id: string, kind?: BillingKind | null, from?: { href: string; label: string }) {
+  const base = kind === "clearance" ? "/clearance/billing/invoices" : kind === "transport" ? "/trips/billing/invoices" : "/invoices";
+  const q = from ? `?from=${encodeURIComponent(from.href)}&fromLabel=${encodeURIComponent(from.label)}` : "";
+  return `${base}/${id}${q}`;
 }

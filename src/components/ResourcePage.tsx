@@ -274,11 +274,11 @@ export function ResourcePage({
         icon={icon}
         actions={canCreate ? (
           createHref ? (
-            <Link href={createHref}><Button>{createLabel}</Button></Link>
+            <Link href={createHref}><Button plus>{createLabel.replace(/^\+\s*/, "")}</Button></Link>
           ) : onNewClick ? (
-            <Button onClick={onNewClick}>{createLabel}</Button>
+            <Button plus onClick={onNewClick}>{createLabel.replace(/^\+\s*/, "")}</Button>
           ) : (
-            <Button onClick={openCreate}>{createLabel}</Button>
+            <Button plus onClick={openCreate}>{createLabel.replace(/^\+\s*/, "")}</Button>
           )
         ) : undefined}
       />

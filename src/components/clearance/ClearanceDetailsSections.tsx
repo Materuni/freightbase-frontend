@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { IconFile, IconRevenue } from "@/components/icons";
 import { downloadFile } from "@/lib/download";
@@ -61,7 +61,7 @@ function Card({ title, subtitle, icon, tone, action, headerClassName = "", bodyC
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-semibold text-ink-900">{title}</h2>
+            <h2 className="text-base font-semibold text-ink-900">{title}</h2>
             {subtitle && <p className="text-sm text-ink-500">{subtitle}</p>}
           </div>
           {action}
@@ -119,14 +119,66 @@ function InfoCell({ label, children, className = "" }: { label: string; children
   );
 }
 
+/* ── Container / chassis (Thosmamis ClearanceContainerChassisField) ─
+   The numbers in a soft box with a copy button in its corner; the box only
+   scrolls (thin scrollbar) when the list is longer than it, so a short list
+   never shows an empty scrollbar. */
+function ContainerChassisField({ value }: { value: string | null | undefined }) {
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [needsScroll, setNeedsScroll] = useState(false);
+  const trimmed = value?.trim() ?? "";
+
+  useLayoutEffect(() => {
+    const el = innerRef.current;
+    if (!el || !trimmed) { setNeedsScroll(false); return; }
+    const measure = () => {
+      const node = innerRef.current;
+      if (!node) return;
+      const prevMax = node.style.maxHeight;
+      const prevOverflow = node.style.overflow;
+      node.style.maxHeight = "9rem";
+      node.style.overflow = "hidden";
+      const overflow = node.scrollHeight > node.clientHeight + 1;
+      node.style.maxHeight = prevMax;
+      node.style.overflow = prevOverflow;
+      setNeedsScroll(overflow);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [trimmed]);
+
+  // One number per line or comma-separated: show them as typed.
+  const count = trimmed ? trimmed.split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean).length : 0;
+
+  return (
+    <div className="relative overflow-hidden rounded-lg bg-ink-50 ring-1 ring-ink-200/80">
+      <div
+        ref={innerRef}
+        className={`overflow-x-hidden pl-4 pr-1 pt-3 text-sm leading-relaxed ${trimmed ? "pb-10" : "pb-3"} ${needsScroll ? "chassis-scroll max-h-36 overflow-y-auto" : ""}`}
+      >
+        <p className="whitespace-pre-wrap break-words pr-1 text-ink-900">{trimmed || "—"}</p>
+      </div>
+      {trimmed ? (
+        <div className="absolute bottom-2 left-4 right-1.5 z-10 flex items-center justify-between gap-2">
+          {count > 1 ? <span className="bg-ink-50/95 text-[11px] font-medium text-ink-500">{count} numbers</span> : <span />}
+          <span className="rounded-md bg-ink-50/95 p-0.5 shadow-sm ring-1 ring-ink-200/60 backdrop-blur-sm">
+            <CopyButton text={trimmed} label="Copy container / chassis" />
+          </span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /* ── File information ──────────────────────────────────────────── */
 function FileInformationCard({ file }: { file: ClearanceFileDetail }) {
-  const chassis = file.container_or_chasis?.trim() ?? "";
   return (
     <Card title="File information" icon={<IconFile />} tone="bg-brand-50 text-brand-600" bodyClassName="">
       <dl className="divide-y divide-ink-100">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12">
-          <InfoCell label="Invoice number" className="lg:col-span-3">{file.client_invoice_number || "—"}</InfoCell>
+          <InfoCell label="Client invoice number" className="lg:col-span-3">{file.client_invoice_number || "—"}</InfoCell>
           <div className="min-w-0 px-6 py-4 lg:col-span-4">
             <dt className="text-sm font-medium text-ink-500">BL</dt>
             <dd className="mt-1 flex min-w-0 flex-wrap items-start gap-x-1.5 gap-y-1 text-sm font-medium leading-snug text-ink-900">
@@ -146,14 +198,14 @@ function FileInformationCard({ file }: { file: ClearanceFileDetail }) {
           <InfoCell label="CT">{file.file_type_name || "—"}</InfoCell>
           <InfoCell label="CsT">{file.clearance_sub_type_name || "None"}</InfoCell>
         </div>
-        {file.sub_client ? <InfoCell label="Client reference">{formatClientName(file.sub_client)}</InfoCell> : null}
+        {file.sub_client ? <InfoCell label="Sub client">{formatClientName(file.sub_client)}</InfoCell> : null}
         {file.other_reference ? <InfoCell label="Other reference">{file.other_reference}</InfoCell> : null}
         <div className="px-6 py-4">
-          <dt className="mb-2 text-sm font-medium text-ink-500">Container / chassis</dt>
-          <dd className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-sm text-ink-900">{chassis || "—"}</dd>
+          <dt className="mb-2 text-sm font-medium text-ink-500">Containers / chassis</dt>
+          <dd><ContainerChassisField value={file.container_or_chasis} /></dd>
         </div>
         <div className="px-6 py-4">
-          <dt className="text-sm font-medium text-ink-500">File description</dt>
+          <dt className="text-sm font-medium text-ink-500">Goods description</dt>
           <dd className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-900">{titleCase(file.description) || "—"}</dd>
         </div>
       </dl>
@@ -220,7 +272,7 @@ function DetailsCard({ file }: { file: ClearanceFileDetail }) {
       <div className="border-b border-ink-200 px-4 py-3">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-ink-100 text-ink-600">{svg(ICON.info)}</span>
-          <h2 className="text-lg font-semibold text-ink-900">Details</h2>
+          <h2 className="text-base font-semibold text-ink-900">Details</h2>
         </div>
       </div>
       <div className="space-y-4 p-4">
@@ -233,6 +285,7 @@ function DetailsCard({ file }: { file: ClearanceFileDetail }) {
           {file.updated_by_name ? <span className="block text-xs text-ink-500">by {file.updated_by_name}</span> : null}
         </DetailRow>
         <DetailRow icon={ICON.calendar} label="ETA">{formatClearanceDate(file.opened_date)}</DetailRow>
+        <DetailRow icon={ICON.calendar} label="Vessel arrived">{file.vessel_arrived_on ? formatClearanceDate(file.vessel_arrived_on) : "Not yet"}</DetailRow>
         <DetailRow icon={ICON.check} label="Clearance status">{titleCase(file.latest_clearance_status) || "—"}</DetailRow>
         {holder !== "—" && <DetailRow icon={ICON.user} label="Current holder">{holder}</DetailRow>}
       </div>
@@ -457,6 +510,7 @@ export function ClearanceFileDetailSections({
   moneyLoading,
   onEditFinancials,
   expenses,
+  invoices,
 }: {
   file: ClearanceFileDetail;
   moneySummary: ClearanceMoneySummary | null;
@@ -465,6 +519,8 @@ export function ClearanceFileDetailSections({
   onEditFinancials?: () => void;
   /** The Expenses & financials card, placed after Financial details as in Thosmamis. */
   expenses?: ReactNode;
+  /** Invoices & payments, right under Financial details: the invoices are made from them. */
+  invoices?: ReactNode;
 }) {
   return (
     <div className="space-y-6">
@@ -481,6 +537,8 @@ export function ClearanceFileDetailSections({
       </div>
 
       <ClearanceFinancialsCard file={file} summary={moneySummary} summaryLoading={moneyLoading} onEdit={onEditFinancials} />
+
+      {invoices}
 
       {expenses}
 

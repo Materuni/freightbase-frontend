@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button, Spinner } from "@/components/primitives";
-import { IconChevronDown } from "@/components/icons";
+import { IconChevronDown, IconMenuList } from "@/components/icons";
 import type { DetailActionItem } from "@/lib/detailActions";
 
 interface ActionsMenuProps {
@@ -86,7 +86,7 @@ export function ActionsMenu({ items, disabled, label = "Actions", size = "md", t
 
   const ordinary = items.filter((item) => !item.destructive);
   const destructive = items.filter((item) => item.destructive);
-  const sizing = size === "sm" ? "gap-1.5 px-2.5 py-1.5 text-xs" : "gap-2 px-3.5 py-2 text-sm";
+  const sizing = size === "sm" ? "gap-1.5 px-2.5 py-1.5 text-xs" : "min-h-10 gap-2 px-3.5 py-2 text-[13px]";
 
   function row(item: DetailActionItem) {
     return (
@@ -95,14 +95,14 @@ export function ActionsMenu({ items, disabled, label = "Actions", size = "md", t
         type="button"
         role="menuitem"
         disabled={disabled || item.disabled || item.loading}
-        className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+        className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
           item.destructive
-            ? "text-error-700 hover:bg-error-50 focus-visible:bg-error-50"
-            : "text-ink-700 hover:bg-ink-50 hover:text-ink-900 focus-visible:bg-ink-50 focus-visible:text-ink-900"
+            ? "text-error-600 hover:bg-error-50 focus-visible:bg-error-50"
+            : "text-ink-600 hover:bg-white hover:text-brand-700 focus-visible:bg-white focus-visible:text-brand-700"
         }`}
         onClick={() => { close(); item.onClick(); }}
       >
-        {item.icon && <span className="flex h-4 w-4 shrink-0 items-center justify-center text-ink-400 [&>svg]:h-4 [&>svg]:w-4" aria-hidden>{item.icon}</span>}
+        {item.icon && <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center text-current opacity-70 [&>svg]:h-3.5 [&>svg]:w-3.5" aria-hidden>{item.icon}</span>}
         <span className="min-w-0 flex-1 truncate">{item.loading ? `${item.label}…` : item.label}</span>
       </button>
     );
@@ -136,10 +136,14 @@ export function ActionsMenu({ items, disabled, label = "Actions", size = "md", t
         aria-expanded={open}
         aria-haspopup="menu"
         aria-controls={open ? menuId : undefined}
-        className={`inline-flex shrink-0 items-center rounded-lg bg-brand-50 font-semibold text-brand-700 ring-1 ring-inset ring-brand-200 transition-colors hover:bg-brand-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 disabled:cursor-not-allowed disabled:opacity-50 ${sizing} ${open ? "bg-brand-100" : ""} ${triggerClassName ?? ""}`}
+        // Thosmamis' Actions chip in the platform's teal (.actions-chip in globals.css).
+        className={`actions-chip inline-flex shrink-0 items-center rounded-xl font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 disabled:cursor-not-allowed disabled:opacity-50 ${sizing} ${triggerClassName ?? ""}`}
       >
+        <span className={`actions-chip-icon grid shrink-0 place-items-center rounded-md ${size === "sm" ? "h-4 w-4" : "h-5 w-5"}`} aria-hidden>
+          <IconMenuList className={size === "sm" ? "h-3 w-3" : "h-3.5 w-3.5"} />
+        </span>
         {label}
-        <IconChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+        <IconChevronDown className={`h-3.5 w-3.5 shrink-0 opacity-70 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       )}
       {at && typeof document !== "undefined" && createPortal(
@@ -151,10 +155,10 @@ export function ActionsMenu({ items, disabled, label = "Actions", size = "md", t
             role="menu"
             aria-label={label}
             style={{ left: at.left, top: at.top, width: MENU_WIDTH }}
-            className={`fixed z-50 rounded-xl border border-ink-200 bg-white p-1.5 shadow-lg ${at.up ? "-translate-y-full" : ""}`}
+            className={`fixed z-50 space-y-0.5 rounded-2xl border border-brand-200/90 bg-brand-50 p-2 shadow-lg ${at.up ? "-translate-y-full" : ""}`}
           >
             {ordinary.map(row)}
-            {ordinary.length > 0 && destructive.length > 0 && <div className="my-1.5 border-t border-ink-100" role="separator" />}
+            {ordinary.length > 0 && destructive.length > 0 && <div className="my-1.5 border-t border-brand-200/70" role="separator" />}
             {destructive.map(row)}
           </div>
         </>,

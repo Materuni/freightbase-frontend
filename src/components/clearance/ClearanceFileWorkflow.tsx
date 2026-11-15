@@ -8,6 +8,7 @@ import { Button, Select, Field, TextArea } from "@/components/primitives";
 import { AmountInput } from "@/components/finance/AmountInput";
 import { maskAmountInput, parseAmountFromDisplay } from "@/lib/amountFormatting";
 import { DatePicker } from "@/components/form/DatePicker";
+import { ClearanceTypePicker } from "./ClearanceTypePicker";
 import { DetailActions } from "@/components/DetailActions";
 import type { DetailActionItem } from "@/lib/detailActions";
 import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
@@ -43,6 +44,7 @@ type EditForm = {
   file_type: string;
   clearance_sub_type: string;
   opened_date: string;
+  vessel_arrived_on: string;
   priority: string;
   quotation_agreed: string;
   agency_fee: string;
@@ -63,6 +65,7 @@ function editFormFromFile(file: ClearanceFileDetail): EditForm {
     file_type: file.file_type || "",
     clearance_sub_type: file.clearance_sub_type || "",
     opened_date: file.opened_date ? file.opened_date.slice(0, 10) : "",
+    vessel_arrived_on: file.vessel_arrived_on ? file.vessel_arrived_on.slice(0, 10) : "",
     priority: file.priority || "standard",
     quotation_agreed: maskAmountInput(file.quotation_agreed || "", file.currency || "TZS"),
     agency_fee: maskAmountInput(file.agency_fee || "", file.currency || "TZS"),
@@ -707,6 +710,7 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
               file_type: wf.editForm.file_type || null,
               clearance_sub_type: wf.editForm.clearance_sub_type || null,
               opened_date: wf.editForm.opened_date || null,
+              vessel_arrived_on: wf.editForm.vessel_arrived_on || null,
               priority: wf.editForm.priority,
               quotation_agreed: parseAmountFromDisplay(wf.editForm.quotation_agreed) || "0",
               agency_fee: parseAmountFromDisplay(wf.editForm.agency_fee) || "0",
@@ -728,19 +732,30 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
             mapItem={(c: { id: string; name: string }) => toClientSelectOption(c)}
             initialOption={file.client ? { value: file.client, label: formatClientName(file.client_name) || file.client_name } : null}
           />
-          <TextArea label="File description *" placeholder="What is being cleared? e.g. 2 x 40ft containers of solar panels" required rows={3} value={wf.editForm.description} onChange={(e) => wf.setEditForm((p) => ({ ...p, description: e.target.value }))} />
+          <TextArea label="Goods description *" placeholder="What is being cleared, e.g. 2 × 40ft containers of solar panels" required rows={3} value={wf.editForm.description} onChange={(e) => wf.setEditForm((p) => ({ ...p, description: e.target.value }))} />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Bill of lading" placeholder="Enter the B/L number" value={wf.editForm.bl_number} onChange={(e) => wf.setEditForm((p) => ({ ...p, bl_number: e.target.value }))} />
-            <Field label="Invoice number" placeholder="e.g. INV-00421" value={wf.editForm.client_invoice_number} onChange={(e) => wf.setEditForm((p) => ({ ...p, client_invoice_number: e.target.value }))} />
-            <Field label="Client reference" placeholder="Client’s own reference" value={wf.editForm.sub_client} onChange={(e) => wf.setEditForm((p) => ({ ...p, sub_client: e.target.value }))} />
+            <Field label="Bill of lading (BL) number" placeholder="e.g. MEDU1234567" value={wf.editForm.bl_number} onChange={(e) => wf.setEditForm((p) => ({ ...p, bl_number: e.target.value }))} />
+            <Field label="Client invoice number" placeholder="e.g. INV-00421" value={wf.editForm.client_invoice_number} onChange={(e) => wf.setEditForm((p) => ({ ...p, client_invoice_number: e.target.value }))} />
+            <Field label="Sub client" placeholder="The client's own customer the goods are for" value={wf.editForm.sub_client} onChange={(e) => wf.setEditForm((p) => ({ ...p, sub_client: e.target.value }))} />
             <Field label="Other reference" placeholder="Any other reference for this file" value={wf.editForm.other_reference} onChange={(e) => wf.setEditForm((p) => ({ ...p, other_reference: e.target.value }))} />
           </div>
-          <TextArea label="Container / chassis" placeholder="One container or chassis number per line" rows={3} value={wf.editForm.container_or_chasis} onChange={(e) => wf.setEditForm((p) => ({ ...p, container_or_chasis: e.target.value }))} />
+          <ClearanceTypePicker
+            fileType={wf.editForm.file_type}
+            subType={wf.editForm.clearance_sub_type}
+            onChange={(next) => wf.setEditForm((p) => ({ ...p, file_type: next.fileType, clearance_sub_type: next.subType }))}
+          />
+          <TextArea label="Containers / chassis" rows={4} placeholder="Separate with commas, e.g. MSCU1234567, TCLU7654321 or chassis JTDBR32E720123456, JN1AZ4EH3BM012345" value={wf.editForm.container_or_chasis} onChange={(e) => wf.setEditForm((p) => ({ ...p, container_or_chasis: e.target.value }))} />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <DatePicker
               label="ETA"
               value={wf.editForm.opened_date}
               onValueChange={(v) => wf.setEditForm((p) => ({ ...p, opened_date: v }))}
+            />
+            <DatePicker
+              label="Vessel arrived on"
+              value={wf.editForm.vessel_arrived_on}
+              maxDate={new Date().toISOString().slice(0, 10)}
+              onValueChange={(v) => wf.setEditForm((p) => ({ ...p, vessel_arrived_on: v }))}
             />
             <Select label="Priority" value={wf.editForm.priority}
               onChange={(e) => wf.setEditForm((p) => ({ ...p, priority: e.target.value }))}>

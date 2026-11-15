@@ -5,13 +5,16 @@ import { formatAmountForAPI, getAmountPlaceholder, maskAmountInput } from "@/lib
 import { formatClientName, toClientSelectOption } from "@/lib/textFormatting";
 import { Button, Field, Select, TextArea } from "@/components/primitives";
 import { Modal, ModalActions } from "@/components/Modal";
+import { ConfirmActionDialog } from "@/components/ConfirmActionDialog";
 import { SearchableSelect } from "@/components/SearchableSelect";
-import { apiDetail, money, shortDate, type BillingKind } from "@/components/billing/types";
+import { DatePicker } from "@/components/form/DatePicker";
+import { apiDetail, money, type BillingKind } from "@/components/billing/types";
 
 interface OpenInvoice {
   id: string;
   invoice_number: string;
   ref: string | null;
+  invoice_date: string;
   due_date: string | null;
   outstanding_amount: string;
 }
@@ -19,50 +22,67 @@ interface OpenInvoice {
 export interface PaymentPreset {
   client: { value: string; label: string };
   currency: string;
-  /** Start with this invoice's outstanding filled in. */
+  /** The invoice this payment is for; it is listed (and filled) first. */
   invoiceId?: string;
 }
+
+const METHODS = [
+  { value: "bank", label: "Bank transfer" },
+  { value: "mobile", label: "Mobile money" },
+  { value: "cash", label: "Cash" },
+  { value: "cheque", label: "Cheque" },
+];
 
 function today() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
-
-function toNumber(display: string) {
+const num = (display: string | undefined) => {
   const n = Number(formatAmountForAPI(display || "0"));
   return Number.isFinite(n) ? n : 0;
-}
+};
+const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
- * Record money received from a client and split it across that client's open
- * invoices on this page ("receipt"), or split credit the client already has
- * ("credit"). Whatever is not split stays as the client's credit.
+ * Thosmamis RecordPaymentModal: money received from a client, put on the
+ * invoices it pays. From a file, trip or invoice the amount goes on that
+ * record's invoices by itself (oldest first), nothing typed twice; the
+ * client's other open invoices are only shown when asked for. Whatever is
+ * left over stays as the client's credit. "credit" spends that credit.
  */
 export function RecordPaymentModal({
-  open, mode, kind, preset, onClose, onDone,
+  open, mode, kind, preset, ownInvoiceIds, recordKind = kind === "clearance" ? "file" : "trip", onClose, onDone,
 }: {
   open: boolean;
   mode: "receipt" | "credit";
   kind: BillingKind;
+  /** Who paid and in what currency. Without it the window asks first. */
   preset?: PaymentPreset | null;
+  /** This file's / trip's invoices: listed first, the rest hidden until asked for. */
+  ownInvoiceIds?: string[];
+  recordKind?: "file" | "trip" | "invoice";
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  const [step, setStep] = useState<"who" | "form" | "confirm">("form");
   const [client, setClient] = useState<{ value: string; label: string } | null>(null);
   const [currency, setCurrency] = useState("USD");
-  const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(today());
-  const [method, setMethod] = useState("bank");
-  const [reference, setReference] = useState("");
-  const [notes, setNotes] = useState("");
+  const [form, setForm] = useState({ amount: "", date: today(), method: "bank", reference: "", notes: "" });
   const [invoices, setInvoices] = useState<OpenInvoice[]>([]);
   const [credit, setCredit] = useState(0);
   const [splits, setSplits] = useState<Record<string, string>>({});
-  const [loadingInvoices, setLoadingInvoices] = useState(false);
+  const [showOthers, setShowOthers] = useState(false);
+  /** Splits follow the amount until someone edits one by hand. */
+  const [manual, setManual] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // One key per time the form is opened: pressing Save twice records once.
+  // One key per opening: pressing Record twice records once.
   const saveKey = useRef("");
+
+  // Keyed by value: callers pass a fresh array each render.
+  const ownKey = [...(ownInvoiceIds ?? []), preset?.invoiceId ?? ""].filter(Boolean).join(",");
+  const mine = useMemo(() => new Set(ownKey ? ownKey.split(",") : []), [ownKey]);
 
   useEffect(() => {
     if (!open) return;
@@ -70,206 +90,249 @@ export function RecordPaymentModal({
       ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
     setClient(preset?.client ?? null);
     setCurrency(preset?.currency ?? "USD");
-    setAmount(""); setDate(today()); setMethod("bank"); setReference(""); setNotes("");
+    setStep(preset ? "form" : "who");
+    setForm({ amount: "", date: today(), method: "bank", reference: "", notes: "" });
     setInvoices([]); setSplits({}); setCredit(0); setError(null);
-  }, [open, preset]);
+    setManual(false);
+    setShowOthers(mine.size === 0);
+  }, [open, preset, mine]);
 
   useEffect(() => {
-    if (!open || !client) { setInvoices([]); setCredit(0); return; }
+    if (!open || step === "who" || !client) return;
     let live = true;
-    setLoadingInvoices(true);
+    setLoading(true);
     api.get("/api/v1/client-receipts/open-invoices/", { params: { client: client.value, currency, source: kind } })
       .then(({ data }) => {
         if (!live) return;
-        const rows: OpenInvoice[] = data.invoices ?? [];
+        const rows: OpenInvoice[] = [...(data.invoices ?? [])];
+        rows.sort((a, b) => Number(mine.has(b.id)) - Number(mine.has(a.id)));
         setInvoices(rows);
         setCredit(Number(data.credit || 0));
-        const wanted = preset?.invoiceId ? rows.find((r) => r.id === preset.invoiceId) : undefined;
-        if (wanted) {
-          const owing = maskAmountInput(wanted.outstanding_amount, currency);
-          setSplits({ [wanted.id]: owing });
-          if (mode === "receipt") setAmount(owing);
-        } else {
-          setSplits({});
-        }
       })
-      .catch((e) => { if (live) setError(apiDetail(e, "Couldn't load the client's invoices.")); })
-      .finally(() => { if (live) setLoadingInvoices(false); });
+      .catch((e) => { if (live) setError(apiDetail(e, "Couldn't load the client's open invoices.")); })
+      .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, [open, client, currency, kind, mode, preset]);
+  }, [open, step === "who", client, currency, kind, mine]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const available = mode === "receipt" ? toNumber(amount) : credit;
-  const split = useMemo(() => Object.values(splits).reduce((sum, v) => sum + toNumber(v), 0), [splits]);
-  const left = Math.round((available - split) * 100) / 100;
+  const shown = showOthers ? invoices : invoices.filter((i) => mine.has(i.id));
+  const others = invoices.filter((i) => !mine.has(i.id));
+  const available = mode === "credit" ? credit : num(form.amount);
+  const totalSplit = round2(invoices.reduce((s, i) => s + num(splits[i.id]), 0));
+  const stillOwed = round2(shown.reduce((s, i) => s + Math.max(Number(i.outstanding_amount) - num(splits[i.id]), 0), 0));
+  const left = round2(available - totalSplit);
+  const overInvoice = invoices.find((i) => num(splits[i.id]) > Number(i.outstanding_amount) + 0.001);
 
-  function spreadOldestFirst() {
-    let remaining = available;
+  // The money goes on the shown invoices, oldest first, until it runs out.
+  useEffect(() => {
+    if (!open || manual || loading) return;
+    let pool = available;
     const next: Record<string, string> = {};
-    for (const invoice of invoices) {
-      if (remaining <= 0) break;
-      const take = Math.min(remaining, Number(invoice.outstanding_amount));
-      if (take > 0) next[invoice.id] = maskAmountInput(String(take), currency);
-      remaining = Math.round((remaining - take) * 100) / 100;
-    }
+    [...shown].sort((a, b) => a.invoice_date.localeCompare(b.invoice_date)).forEach((i) => {
+      const take = round2(Math.min(pool, Number(i.outstanding_amount)));
+      if (take > 0) { next[i.id] = maskAmountInput(String(take), currency); pool = round2(pool - take); }
+    });
     setSplits(next);
-  }
+  }, [open, available, showOthers, invoices, manual, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!client) { setError("Choose the client."); return; }
-    if (mode === "receipt" && toNumber(amount) <= 0) { setError("Enter the amount received."); return; }
-    if (left < 0) {
-      setError(mode === "receipt" ? "The amounts below add up to more than the amount received."
-        : "The amounts below add up to more than the credit available.");
-      return;
-    }
-    const allocations = Object.entries(splits)
-      .map(([invoice, value]) => ({ invoice, amount: formatAmountForAPI(value) }))
-      .filter((row) => Number(row.amount) > 0);
-    if (mode === "credit" && allocations.length === 0) { setError("Enter at least one amount to apply."); return; }
+  const allocations = invoices
+    .filter((i) => num(splits[i.id]) > 0)
+    .map((i) => ({ invoice: i.id, amount: formatAmountForAPI(splits[i.id]) }));
+  const canContinue = !loading && !overInvoice && left >= -0.001
+    && (mode === "credit" ? allocations.length > 0 : num(form.amount) > 0 && Boolean(form.date));
+
+  async function save() {
+    if (!client) return;
     setSaving(true);
     setError(null);
     try {
       if (mode === "receipt") {
         const { data } = await api.post("/api/v1/client-receipts/", {
-          client: client.value, currency, amount: formatAmountForAPI(amount), receipt_date: date,
-          payment_method: method, reference, notes, allocations,
-        }, { headers: { "Idempotency-Key": saveKey.current } });
+          client: client.value, currency, amount: formatAmountForAPI(form.amount), receipt_date: form.date,
+          payment_method: form.method, reference: form.reference.trim(), notes: form.notes.trim(), allocations,
+          // In the body like every other Pay button: a custom header is refused by the browser (CORS).
+          idempotency_key: saveKey.current,
+        });
         const unused = Number(data.unallocated || 0);
-        onDone(`Receipt ${data.receipt_number} recorded — ${money(currency, data.amount)}`
-          + (unused > 0 ? `, ${money(currency, unused)} kept as the client's credit.` : "."));
+        onDone(`Payment ${data.receipt_number} recorded — ${money(currency, data.amount)}`
+          + (unused > 0 ? `, ${money(currency, unused)} kept as client credit.` : "."));
       } else {
-        const { data } = await api.post("/api/v1/client-receipts/apply-credit/", { client: client.value, currency, allocations });
-        onDone(`Credit applied. ${money(currency, data.credit)} of credit left.`);
+        await api.post("/api/v1/client-receipts/apply-credit/", { client: client.value, currency, allocations });
+        onDone(`Credit of ${money(currency, totalSplit)} applied.`);
       }
-    } catch (e2) {
-      setError(apiDetail(e2, mode === "receipt" ? "Couldn't record the payment." : "Couldn't apply the credit."));
+    } catch (e) {
+      setError(apiDetail(e, mode === "receipt" ? "Couldn't record the payment." : "Couldn't apply the credit."));
+      setStep("form");
     } finally {
       setSaving(false);
     }
   }
 
-  const title = mode === "receipt" ? "Record payment" : "Apply credit";
-  const subtitle = mode === "receipt"
-    ? "Money received from a client, split across the invoices it pays."
-    : "Use money the client has already paid on invoices still owing.";
+  const label = (i: OpenInvoice) => (i.ref && !mine.has(i.id) ? `${i.invoice_number} · ${i.ref}` : i.invoice_number);
+  const subtitle = mode === "credit"
+    ? `${money(currency, credit)} received earlier is not on any invoice yet. Put it on the invoices below.`
+    : mine.size
+      ? `Money received from the client for this ${recordKind}. Anything above what is owed stays as client credit.`
+      : "Money received from the client. It goes on their open invoices; anything left stays as credit.";
 
-  return (
-    <Modal open={open} onClose={onClose} size="xl" title={title} subtitle={subtitle}>
-      <form onSubmit={submit} className="space-y-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+  if (step === "who") {
+    return (
+      <Modal open={open} onClose={onClose} size="sm" title="Record payment" subtitle="Who paid, and in which currency.">
+        <div className="space-y-4">
           <SearchableSelect
-            label="Client"
-            placeholder="Type a client name…"
+            label="Client" placeholder="Type a client name…"
             value={client?.value ?? ""}
             onChange={(v, opt) => setClient(v ? { value: v, label: opt?.label ?? "Selected client" } : null)}
-            endpoint="/api/v1/clients/"
-            minSearchLength={1}
+            endpoint="/api/v1/clients/" minSearchLength={1}
             mapItem={(c: { id: string; name: string }) => toClientSelectOption(c)}
-            formatLabel={formatClientName}
-            initialOption={client}
-            disabled={Boolean(preset)}
+            formatLabel={formatClientName} initialOption={client}
             emptyHint="Type a client name to search…"
           />
-          <Select label="Currency" value={currency} disabled={Boolean(preset)} onChange={(e) => { setCurrency(e.target.value); setAmount(""); }}>
-            <option value="TZS">TZS</option>
-            <option value="USD">USD</option>
-            <option value="ZMW">ZMW</option>
+          <Select label="Currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            <option value="USD">USD</option><option value="TZS">TZS</option><option value="ZMW">ZMW</option>
           </Select>
-          {mode === "receipt" && (
-            <>
-              <Field label="Amount received" type="text" inputMode="decimal" required placeholder={getAmountPlaceholder(currency)}
-                value={amount} onChange={(e) => setAmount(maskAmountInput(e.target.value, currency))} />
-              <Field label="Date received" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
-              <Select label="How it was paid" value={method} onChange={(e) => setMethod(e.target.value)}>
-                <option value="bank">Bank transfer</option>
-                <option value="mobile">Mobile money</option>
-                <option value="cash">Cash</option>
-                <option value="cheque">Cheque</option>
-              </Select>
-              <Field label="Reference" placeholder="Bank reference or cheque number" value={reference} onChange={(e) => setReference(e.target.value)} />
-            </>
-          )}
         </div>
-
-        {client && (
-          <div className="rounded-xl border border-ink-200">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-200 bg-ink-50 px-4 py-2.5">
-              <div className="text-sm font-semibold text-ink-800">
-                Invoices still owing
-                {credit > 0 && <span className="ml-2 font-normal text-ink-500">· credit available {money(currency, credit)}</span>}
-              </div>
-              {invoices.length > 0 && available > 0 && (
-                <button type="button" onClick={spreadOldestFirst} className="text-sm font-semibold text-brand-600 hover:text-brand-700">
-                  Fill oldest first
-                </button>
-              )}
-            </div>
-            {loadingInvoices && <p className="px-4 py-6 text-center text-sm text-ink-400">Loading invoices…</p>}
-            {!loadingInvoices && invoices.length === 0 && (
-              <p className="px-4 py-6 text-center text-sm text-ink-400">
-                This client owes nothing in {currency} here.
-                {mode === "receipt" && " The whole amount will be kept as the client's credit."}
-              </p>
-            )}
-            {!loadingInvoices && invoices.length > 0 && (
-              <div className="max-h-64 overflow-y-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-ink-100 text-left text-xs font-medium text-ink-500">
-                      <th className="px-4 py-2">Invoice</th>
-                      <th className="px-4 py-2">Due</th>
-                      <th className="px-4 py-2 text-right">Outstanding</th>
-                      <th className="px-4 py-2 text-right">Pay now</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {invoices.map((invoice) => (
-                      <tr key={invoice.id} className="border-b border-ink-100 last:border-0">
-                        <td className="px-4 py-2">
-                          <span className="font-semibold tabular-nums text-ink-900">{invoice.ref ?? invoice.invoice_number}</span>
-                          {invoice.ref && <span className="block text-xs text-ink-500">{invoice.invoice_number}</span>}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-2 tabular-nums text-ink-600">{shortDate(invoice.due_date)}</td>
-                        <td className="whitespace-nowrap px-4 py-2 text-right tabular-nums text-ink-800">{money(currency, invoice.outstanding_amount)}</td>
-                        <td className="px-4 py-2 text-right">
-                          <input
-                            type="text" inputMode="decimal" placeholder={getAmountPlaceholder(currency)}
-                            aria-label={`Amount for ${invoice.invoice_number}`}
-                            value={splits[invoice.id] ?? ""}
-                            onChange={(e) => setSplits((s) => ({ ...s, [invoice.id]: maskAmountInput(e.target.value, currency) }))}
-                            className="w-32 rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-right text-sm tabular-nums text-ink-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {available > 0 && (
-              <div className={`border-t border-ink-200 px-4 py-2.5 text-sm ${left < 0 ? "text-error-600" : "text-ink-600"}`}>
-                {left < 0
-                  ? `${money(currency, -left)} more than ${mode === "receipt" ? "the amount received" : "the credit available"}.`
-                  : mode === "receipt"
-                    ? left > 0 ? `${money(currency, left)} not put on an invoice — it stays as the client's credit.` : "The whole amount is on invoices."
-                    : `${money(currency, left)} of credit will be left.`}
-              </div>
-            )}
-          </div>
-        )}
-
-        {mode === "receipt" && (
-          <TextArea label="Notes" placeholder="Anything worth remembering about this payment" value={notes} onChange={(e) => setNotes(e.target.value)} />
-        )}
-        {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>}
         <ModalActions>
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button type="submit" loading={saving} loadingLabel="Saving…" disabled={mode === "credit" && credit <= 0}>
-            {mode === "receipt" ? "Record payment" : "Apply credit"}
-          </Button>
+          <Button type="button" disabled={!client} onClick={() => setStep("form")}>Continue</Button>
         </ModalActions>
-      </form>
-    </Modal>
+      </Modal>
+    );
+  }
+
+  return (
+    <>
+      <Modal open={open && step === "form"} onClose={() => !saving && onClose()} size="lg"
+        title={mode === "credit" ? "Apply client credit" : "Record payment"} subtitle={subtitle}>
+        {client && !preset ? (
+          <p className="-mt-1 mb-4 text-sm text-ink-600">
+            {formatClientName(client.label) || client.label} · {currency}{" "}
+            <button type="button" className="ml-1 text-xs font-medium text-brand-600 hover:text-brand-700" onClick={() => setStep("who")}>Change</button>
+          </p>
+        ) : null}
+
+        {mode === "receipt" ? (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label={`Amount received (${currency})`} type="text" inputMode="decimal" required autoFocus
+              placeholder={getAmountPlaceholder(currency)} value={form.amount}
+              onChange={(e) => setForm((f) => ({ ...f, amount: maskAmountInput(e.target.value, currency) }))} />
+            {/* The app's calendar picker, as on the other payment forms. */}
+            <DatePicker id="rc_date" label="Date received" required value={form.date} maxDate={today()}
+              onValueChange={(v) => setForm((f) => ({ ...f, date: v }))} placeholder="Select the date" />
+            <Select label="Method" value={form.method} onChange={(e) => setForm((f) => ({ ...f, method: e.target.value }))}>
+              {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+            </Select>
+            <Field label="Reference" placeholder="Bank ref, cheque no." value={form.reference}
+              onChange={(e) => setForm((f) => ({ ...f, reference: e.target.value }))} />
+          </div>
+        ) : null}
+
+        <h4 className="mt-5 text-sm font-semibold text-ink-800">{shown.length > 1 ? "Goes to" : "Pays"}</h4>
+        <div className="mt-2 rounded-lg border border-ink-200">
+          {loading ? (
+            <p className="px-4 py-3 text-sm text-ink-500">Loading…</p>
+          ) : shown.length ? (
+            <ul className="max-h-56 divide-y divide-ink-100 overflow-y-auto">
+              {shown.map((i) => {
+                const over = num(splits[i.id]) > Number(i.outstanding_amount) + 0.001;
+                return (
+                  <li key={i.id} className="flex items-center gap-4 px-4 py-2.5">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm">
+                      <span className="font-medium text-ink-900">{label(i)}</span>
+                      <span className="text-xs text-ink-500">· Outstanding {money(currency, i.outstanding_amount)}</span>
+                    </div>
+                    {showOthers && shown.length > 1 ? (
+                      // Several invoices: say how much goes to each.
+                      <input
+                        type="text" inputMode="decimal" placeholder={getAmountPlaceholder(currency)}
+                        aria-label={`Amount for ${i.invoice_number}`}
+                        value={splits[i.id] ?? ""}
+                        onChange={(e) => { setManual(true); setSplits((s) => ({ ...s, [i.id]: maskAmountInput(e.target.value, currency) })); }}
+                        className={`w-36 rounded-lg border bg-white px-3 py-1.5 text-right text-sm tabular-nums text-ink-900 outline-none focus:ring-2 ${over ? "border-error-400 focus:ring-error-500/20" : "border-ink-200 focus:border-brand-500 focus:ring-brand-500/20"}`}
+                      />
+                    ) : (
+                      // One invoice: the amount goes on it — nothing to type twice.
+                      <span className="pl-4 text-sm font-semibold tabular-nums text-ink-900">{money(currency, num(splits[i.id]))}</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="px-4 py-3 text-sm text-ink-500">
+              {mine.size ? `Nothing open on this ${recordKind}.` : `No open invoices in ${currency} for this client.`}
+              {mode === "receipt" ? " The payment is kept as client credit." : ""}
+            </p>
+          )}
+        </div>
+        {!loading && mine.size > 0 && others.length > 0 ? (
+          <button type="button" className="mt-2 text-xs font-medium text-brand-600 hover:text-brand-700"
+            onClick={() => { setShowOthers((v) => !v); setManual(false); }}>
+            {showOthers ? `Only this ${recordKind}` : `This payment also covers other invoices of the client (${others.length} open)`}
+          </button>
+        ) : null}
+
+        {mode === "receipt" ? (
+          <div className="mt-4">
+            <TextArea label="Notes (optional)" rows={2} value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} />
+          </div>
+        ) : null}
+        {error ? <p className="mt-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p> : null}
+
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-4">
+          <p className="text-sm text-ink-600">
+            {left < -0.001 ? (
+              <span className="font-medium text-error-600">{money(currency, -left)} more than available</span>
+            ) : totalSplit <= 0 ? null : (
+              <>
+                {stillOwed > 0.001 ? (
+                  <>Partial payment · Outstanding after this <span className="font-semibold tabular-nums text-warning-700">{money(currency, stillOwed)}</span></>
+                ) : (
+                  <span className="font-medium text-success-600">{shown.length > 1 ? "Invoices paid in full" : "Invoice paid in full"}</span>
+                )}
+                {left > 0.001 ? (
+                  <> · {mode === "credit" ? "credit left" : "kept as client credit"} <span className="font-semibold tabular-nums text-ink-900">{money(currency, left)}</span></>
+                ) : null}
+              </>
+            )}
+          </p>
+          <div className="flex gap-3">
+            <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
+            <Button type="button" disabled={!canContinue} onClick={() => setStep("confirm")}>Continue</Button>
+          </div>
+        </div>
+      </Modal>
+
+      <ConfirmActionDialog
+        open={open && step === "confirm"}
+        onClose={() => !saving && setStep("form")}
+        onConfirm={() => void save()}
+        loading={saving}
+        title={mode === "credit" ? "Confirm credit" : "Confirm payment"}
+        question={mode === "credit" ? "Apply this credit?" : "Record this payment?"}
+        confirmLabel={mode === "credit" ? "Apply credit" : "Record payment"}
+      >
+        <dl className="space-y-2 rounded-lg bg-ink-50 px-4 py-3 text-sm">
+          {client ? (
+            <div className="flex justify-between gap-4"><dt className="text-ink-500">Client</dt><dd className="text-right text-ink-900">{formatClientName(client.label) || client.label}</dd></div>
+          ) : null}
+          {mode === "receipt" ? (
+            <>
+              <div className="flex justify-between gap-4"><dt className="text-ink-500">Received</dt><dd className="font-semibold tabular-nums text-ink-900">{money(currency, num(form.amount))}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-ink-500">Date · method</dt>
+                <dd className="text-right text-ink-900">{[form.date, METHODS.find((m) => m.value === form.method)?.label, form.reference.trim()].filter(Boolean).join(" · ")}</dd></div>
+            </>
+          ) : null}
+          {invoices.filter((i) => num(splits[i.id]) > 0).map((i) => (
+            <div key={i.id} className="flex justify-between gap-4"><dt className="text-ink-500">{label(i)}</dt><dd className="tabular-nums text-ink-900">{money(currency, num(splits[i.id]))}</dd></div>
+          ))}
+          {stillOwed > 0.001 ? (
+            <div className="flex justify-between gap-4"><dt className="text-ink-500">Outstanding after this</dt><dd className="tabular-nums text-warning-700">{money(currency, stillOwed)}</dd></div>
+          ) : null}
+          {left > 0.001 ? (
+            <div className="flex justify-between gap-4"><dt className="text-ink-500">{mode === "credit" ? "Credit left" : "Kept as client credit"}</dt><dd className="tabular-nums text-ink-900">{money(currency, left)}</dd></div>
+          ) : null}
+        </dl>
+      </ConfirmActionDialog>
+    </>
   );
 }

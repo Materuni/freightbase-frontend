@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api } from "@/lib/api";
 import { IconSearch, IconChevronDown, IconCheck } from "@/components/icons";
 import { formatClientName } from "@/lib/textFormatting";
@@ -97,6 +98,11 @@ export function SearchableSelect({
   const [createError, setCreateError] = useState<string | null>(null);
   const [selected, setSelected] = useState<SearchableOption | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  // The list is drawn on <body>, against its field: a card or window that
+  // clips (overflow) can't cut it off or make itself scroll.
+  const [at, setAt] = useState<{ left: number; top: number; width: number; up: boolean } | null>(null);
 
   useEffect(() => {
     if (!value) {
@@ -114,7 +120,9 @@ export function SearchableSelect({
 
   useEffect(() => {
     function onClickOutside(e: MouseEvent) {
-      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (boxRef.current?.contains(target) || listRef.current?.contains(target)) return;
+      setOpen(false);
     }
     document.addEventListener("mousedown", onClickOutside);
     return () => document.removeEventListener("mousedown", onClickOutside);
@@ -193,6 +201,31 @@ export function SearchableSelect({
     }
   }
 
+  useLayoutEffect(() => {
+    if (!open) { setAt(null); return; }
+    // Re-checked every frame while open: the field can move by scrolling (the
+    // page panel, a window, anything) or by the form shifting under it, and
+    // only some of that fires scroll events. It only re-renders when it moved.
+    let frame = 0;
+    let last = "";
+    function place() {
+      const box = triggerRef.current?.getBoundingClientRect();
+      if (box) {
+        // The field left the screen: close rather than float over other content.
+        if (box.bottom < 0 || box.top > window.innerHeight) { setOpen(false); return; }
+        const listHeight = 300;
+        const below = window.innerHeight - box.bottom;
+        const up = below < listHeight && box.top > below;
+        const next = { left: Math.round(box.left), width: Math.round(box.width), top: Math.round(up ? box.top - 6 : box.bottom + 6), up };
+        const key = `${next.left}|${next.width}|${next.top}|${next.up}`;
+        if (key !== last) { last = key; setAt(next); }
+      }
+      frame = requestAnimationFrame(place);
+    }
+    place();
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
+
   const fieldBase =
     "flex w-full items-center justify-between gap-2 rounded-lg border bg-white px-3.5 py-2.5 text-left text-sm shadow-sm outline-none transition focus:ring-4";
   const fieldOk = "border-ink-200 focus:border-brand-500 focus:ring-brand-500/10";
@@ -202,6 +235,7 @@ export function SearchableSelect({
     <div className="relative" ref={boxRef}>
       {label && <span className="mb-1.5 block text-sm font-medium text-ink-700">{label}</span>}
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
         onClick={() => setOpen((v) => !v)}
@@ -218,8 +252,12 @@ export function SearchableSelect({
         <span className="mt-1 block text-xs text-ink-400">{hint}</span>
       ) : null}
 
-      {open && !disabled && (
-        <div className="absolute z-50 mt-1.5 w-full overflow-hidden rounded-lg border border-ink-200 bg-white shadow-lg">
+      {open && !disabled && at && typeof document !== "undefined" && createPortal(
+        <div
+          ref={listRef}
+          style={{ left: at.left, top: at.top, width: at.width }}
+          className={`fixed z-[210] overflow-hidden rounded-lg border border-ink-200 bg-white shadow-lg ${at.up ? "-translate-y-full" : ""}`}
+        >
           <div className="relative border-b border-ink-100 p-2">
             <IconSearch className="pointer-events-none absolute left-4.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-400" />
             <input
@@ -271,7 +309,8 @@ export function SearchableSelect({
               <p className="px-3.5 py-2 text-xs font-medium text-error-600">{createError}</p>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

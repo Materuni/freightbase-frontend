@@ -91,6 +91,7 @@ export interface ClearanceFileDetail {
   priority: string;
   file_status: string;
   opened_date: string | null;
+  vessel_arrived_on?: string | null;
   latest_clearance_status: string | null;
   file_reference_pad: string;
   file_reference_tansad: string;
@@ -144,6 +145,7 @@ export interface ClearanceFile {
   file_status: string;
   latest_clearance_status: string | null;
   opened_date: string | null;
+  vessel_arrived_on?: string | null;
   current_stage_name: string | null;
   assigned_to_email: string | null;
   assigned_to_name: string | null;

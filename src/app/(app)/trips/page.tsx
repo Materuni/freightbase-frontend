@@ -20,7 +20,8 @@ export default function Trips() {
       subtitle="Transportation jobs"
       endpoint="/api/v1/trips/"
       icon={<IconLayers className="h-5 w-5" />}
-      createHref="/trips/create"
+      createHref="/trips/create" //I want to pass a custom label to use Create Trip instead of + New
+      createLabel="Create Trip"
       persistKey="shehena.trips.filters.v1"
       search={{ placeholder: "Search trip number (001/2026), origin, destination…" }}
       tabs={[

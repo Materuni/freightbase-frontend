@@ -1,4 +1,6 @@
 "use client";
+import { FuelStatusPill } from "@/components/fuel/format";
+import { invoiceHref } from "@/components/billing/types";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { CurrencyCode } from "@/lib/fxRates";
@@ -9,7 +11,7 @@ import {
   parseNumericValue,
 } from "@/lib/tripFxDisplay";
 import type { CategoryBreakdownRow, CurrencyTotals } from "./useTripFinanceAggregates";
-import { Badge, RowActionButton } from "@/components/primitives";
+import { Badge, Button, RowActionButton } from "@/components/primitives";
 import { IconCash, IconFuel, IconInvoice, IconRevenue, IconTrend } from "@/components/icons";
 import {
   TripDataTable,
@@ -285,7 +287,7 @@ export function TripFuelOrdersFinanceSection({
       noPadding
     >
       <div className="border-b border-ink-100 px-6 py-3 text-sm text-ink-600">
-        Total orders: {fuelOrders.length} · Total liters: {totalLiters.toLocaleString()} L · Issued: {issued} · Pending / approval: {pending}
+        Total orders: {fuelOrders.length} · Total liters: {totalLiters.toLocaleString()} L · Paid: {issued} · Pending / approval: {pending}
       </div>
       <TripDataTable columns={FUEL_ORDER_COLUMNS} loading={loading} empty={!loading && fuelOrders.length === 0 ? "No fuel orders for this trip." : undefined}>
         {fuelOrders.map((o) => {
@@ -297,7 +299,7 @@ export function TripFuelOrdersFinanceSection({
               <TripTableCell className="font-medium">
                 <Link href={`/fuel/${o.id}`} className="text-brand-600 hover:text-brand-700">{o.order_number}</Link>
               </TripTableCell>
-              <TripTableCell><Badge value={o.order_status} /></TripTableCell>
+              <TripTableCell><FuelStatusPill status={o.order_status} /></TripTableCell>
               <TripTableCell>{o.provider_name || "—"}</TripTableCell>
               <TripTableCell>{o.vehicle_name || "—"}</TripTableCell>
               <TripTableCell>{o.liters_issued} L</TripTableCell>
@@ -499,15 +501,24 @@ export function TripInvoiceManagementSection({
   viewCurrency,
   tripCurrency,
   effectiveFxRates,
+  onMakeDraft,
+  makingDraft,
 }: {
   invoices: TripInvoiceRow[];
   loading?: boolean;
+  /** Finance / owner / HOD: draft an invoice for what the trip has not yet invoiced. */
+  onMakeDraft?: () => void;
+  makingDraft?: boolean;
 } & FxProps) {
+  const hasDraft = invoices.some((inv) => inv.invoice_status === "draft");
   return (
     <TripDetailSection
-      title="Invoice management"
-      subtitle="Invoices generated for this trip. Unpaid invoices auto-sync when quotation or assignment amounts are updated."
+      title="Invoices & payments"
+      subtitle="Made automatically from the trip's quotation and charges. Send the draft, or record a payment — that sends it too."
       icon={<IconInvoice className="h-5 w-5" />}
+      action={onMakeDraft && !hasDraft ? (
+        <Button variant="secondary" loading={makingDraft} onClick={onMakeDraft}>Invoice the balance</Button>
+      ) : undefined}
       noPadding
     >
       <TripDataTable columns={INVOICE_COLUMNS} loading={loading} empty={!loading && invoices.length === 0 ? "No invoices for this trip yet." : undefined}>
@@ -525,7 +536,7 @@ export function TripInvoiceManagementSection({
               <DualCell amount={out} sourceCurrency={currency} viewCurrency={viewCurrency} tripCurrency={tripCurrency} effectiveFxRates={effectiveFxRates} />
               <TripTableCell><Badge value={inv.invoice_status} /></TripTableCell>
               <TripTableCell align="right">
-                <Link href={`/invoices/${inv.id}`}><RowActionButton>View</RowActionButton></Link>
+                <Link href={invoiceHref(inv.id, "transport")}><RowActionButton>View</RowActionButton></Link>
               </TripTableCell>
             </TripTableRow>
           );

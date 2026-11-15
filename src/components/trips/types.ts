@@ -159,9 +159,11 @@ export interface FuelOrder {
   id: string;
   order_number: string;
   liters_issued: string;
+  liters_requested?: string | null;
   total_cost: string;
   order_status: string;
   provider_name?: string | null;
+  requested_by_name?: string | null;
   vehicle_name?: string | null;
   currency?: string;
   created_at?: string;

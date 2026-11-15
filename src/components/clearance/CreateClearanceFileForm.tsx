@@ -3,15 +3,15 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { apiList } from "@/lib/collections";
 import { fetchAllListItems } from "@/lib/fetchAllListItems";
 import { Button, Field, TextArea, Select, Card } from "@/components/primitives";
+import { DatePicker } from "@/components/form/DatePicker";
+import { ClearanceTypePicker } from "@/components/clearance/ClearanceTypePicker";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { DocumentUploadCard } from "@/components/DocumentUploadCard";
 import { formatClientName } from "@/lib/textFormatting";
 
-interface Lookup { id: string; name: string }
-interface Client extends Lookup { service_type: string }
+interface Client { id: string; name: string; service_type: string }
 
 const PRIORITIES = [
   { value: "standard", label: "Standard" },
@@ -24,11 +24,6 @@ export function CreateClearanceFileForm() {
 
   const [clients, setClients] = useState<Client[]>([]);
   const [clientsLoading, setClientsLoading] = useState(true);
-  const [fileTypes, setFileTypes] = useState<Lookup[]>([]);
-  const [fileTypesLoading, setFileTypesLoading] = useState(true);
-  const [fileTypesError, setFileTypesError] = useState<string | null>(null);
-  const [subTypes, setSubTypes] = useState<Lookup[]>([]);
-  const [subTypesLoading, setSubTypesLoading] = useState(false);
 
   const [client, setClient] = useState("");
   const [description, setDescription] = useState("");
@@ -40,6 +35,7 @@ export function CreateClearanceFileForm() {
   const [fileType, setFileType] = useState("");
   const [subType, setSubType] = useState("");
   const [eta, setEta] = useState("");
+  const [vesselArrived, setVesselArrived] = useState("");
   const [priority, setPriority] = useState("standard");
   const [files, setFiles] = useState<File[]>([]);
 
@@ -56,36 +52,7 @@ export function CreateClearanceFileForm() {
       .then((rows) => setClients(rows.filter((c) => c.service_type === "clearance" || c.service_type === "both")))
       .catch(() => setClients([]))
       .finally(() => setClientsLoading(false));
-    setFileTypesLoading(true);
-    setFileTypesError(null);
-    fetchAllListItems<Lookup>("/api/v1/clearance-file-types/")
-      .then((rows) => {
-        setFileTypes(rows);
-        if (rows.length === 0) setFileTypesError("No clearance types are available for this workspace yet.");
-      })
-      .catch(() => {
-        setFileTypes([]);
-        setFileTypesError("Couldn't load clearance types. Check that the API is running on port 8010.");
-      })
-      .finally(() => setFileTypesLoading(false));
   }, []);
-
-  useEffect(() => {
-    if (!fileType) {
-      setSubTypes([]);
-      setSubType("");
-      return;
-    }
-    setSubTypesLoading(true);
-    api.get("/api/v1/clearance-sub-file-types/", { params: { clearance_file_type: fileType, page_size: 200 } })
-      .then((r) => {
-        const rows = apiList<Lookup>(r.data);
-        setSubTypes(rows);
-        setSubType("");
-      })
-      .catch(() => setSubTypes([]))
-      .finally(() => setSubTypesLoading(false));
-  }, [fileType]);
 
   const clientOptions = useMemo(
     () => clients.map((c) => ({
@@ -96,21 +63,10 @@ export function CreateClearanceFileForm() {
     [clients],
   );
 
-  const fileTypeOptions = useMemo(() => {
-    const placeholders = new Set(["Import", "Export", "Ex-bond", "Direct", "Reexport"]);
-    const preferred = fileTypes.filter((t) => !placeholders.has(t.name));
-    return (preferred.length ? preferred : fileTypes).map((t) => ({ value: t.id, label: t.name }));
-  }, [fileTypes]);
-
-  const subTypeOptions = useMemo(
-    () => subTypes.map((s) => ({ value: s.id, label: s.name })),
-    [subTypes],
-  );
-
   function validate() {
     const e: Record<string, string> = {};
     if (!client) e.client = "Client is required.";
-    if (!description.trim()) e.description = "File description is required.";
+    if (!description.trim()) e.description = "Describe the goods being cleared.";
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -147,7 +103,8 @@ export function CreateClearanceFileForm() {
         container_or_chasis: containerOrChasis || "",
         file_type: fileType || null,
         clearance_sub_type: subType || null,
-        opened_date: eta || null,
+        eta: eta || null,
+        vessel_arrived_on: vesselArrived || null,
         priority,
       };
       const { data } = await api.post("/api/v1/clearance-files/", payload);
@@ -219,14 +176,19 @@ export function CreateClearanceFileForm() {
     );
   }
 
+  // Comma-separated, as the team writes them; the count confirms nothing was run together.
+  const containerCount = containerOrChasis.split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean).length;
+  const today = new Date().toISOString().slice(0, 10);
+
   return (
     <Card className="w-full overflow-hidden">
       <div className="border-b border-ink-100 px-6 py-4">
-        <h2 className="text-lg font-semibold text-ink-900">File information</h2>
-        <p className="text-sm text-ink-500">Fill in the details for the clearance file</p>
+        <h2 className="text-lg font-semibold text-ink-900">New clearance file</h2>
+        <p className="text-sm text-ink-500">Only the client and the goods are required; the rest can be added later from the file.</p>
       </div>
 
       <form onSubmit={submit} className="space-y-6 p-6">
+        {/* Thosmamis' order and two-column layout. */}
         <SearchableSelect
           label="Client *"
           value={client}
@@ -234,74 +196,54 @@ export function CreateClearanceFileForm() {
           options={clientOptions}
           loadingOptions={clientsLoading}
           formatLabel={formatClientName}
-          placeholder="Search and select client"
+          placeholder="Search and select the client"
           emptyHint="No clearance clients found"
           error={errors.client}
         />
 
         <TextArea
-          label="File description *"
+          label="Goods description *"
           value={description}
           onChange={(e) => {
             setDescription(e.target.value);
             if (errors.description) setErrors((p) => { const { description: _d, ...rest } = p; return rest; });
           }}
-          rows={4}
-          placeholder="Describe the clearance file…"
+          rows={3}
+          placeholder="What is being cleared, e.g. 2 × 40ft containers of solar panels"
           error={errors.description}
           required
         />
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <Field label="Bill of lading" value={blNumber} onChange={(e) => setBlNumber(e.target.value)} placeholder="BOL number" />
-          <Field label="Other reference" value={otherReference} onChange={(e) => setOtherReference(e.target.value)} placeholder="Reference" />
+        <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
+          <Field label="BL number" value={blNumber} onChange={(e) => setBlNumber(e.target.value)} placeholder="e.g. MEDU1234567" />
+          <Field label="Other reference" value={otherReference} onChange={(e) => setOtherReference(e.target.value)} placeholder="Any other number the client uses" />
+          <Field label="Sub client" value={subClient} onChange={(e) => setSubClient(e.target.value)} placeholder="The client's own customer" />
+          <Field label="Client invoice number" value={clientInvoiceNumber} onChange={(e) => setClientInvoiceNumber(e.target.value)} placeholder="e.g. INV-00421" />
         </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <Field label="Sub client" value={subClient} onChange={(e) => setSubClient(e.target.value)} placeholder="Sub client" />
-          <Field label="Client invoice number" value={clientInvoiceNumber} onChange={(e) => setClientInvoiceNumber(e.target.value)} placeholder="Invoice number" />
-        </div>
-
+        {/* Full width: a file can carry 30–40 chassis numbers. */}
         <TextArea
-          label="Container / chassis"
+          label="Containers / chassis"
           value={containerOrChasis}
           onChange={(e) => setContainerOrChasis(e.target.value)}
-          rows={3}
-          placeholder="Enter container/chassis numbers (one per line or comma-separated)"
+          rows={4}
+          placeholder="Separate with commas, e.g. MSCU1234567, TCLU7654321 or chassis JTDBR32E720123456, JN1AZ4EH3BM012345"
+          hint={containerCount > 1 ? `${containerCount} numbers` : undefined}
         />
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <SearchableSelect
-            label="Clearance file type"
-            value={fileType}
-            onChange={(v) => { setFileType(v); setSubType(""); }}
-            options={fileTypeOptions}
-            loadingOptions={fileTypesLoading}
-            emptyHint={fileTypesError ?? "No file types found"}
-            placeholder="Select file type"
-            error={fileTypesError ?? undefined}
-          />
-          <SearchableSelect
-            label="Clearance sub type"
-            value={subType}
-            onChange={setSubType}
-            options={subTypeOptions}
-            loadingOptions={subTypesLoading}
-            disabled={!fileType || subTypeOptions.length === 0}
-            placeholder={fileType ? (subTypeOptions.length ? "Select sub type" : "No sub types for this type") : "Select file type first"}
-          />
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <Field
-            label="ETA (expected time of arrival)"
-            type="date"
-            value={eta}
-            onChange={(e) => setEta(e.target.value)}
+        <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
+          <ClearanceTypePicker
+            fileType={fileType}
+            subType={subType}
+            onChange={(next) => { setFileType(next.fileType); setSubType(next.subType); }}
+            error={errors.file_type || errors.clearance_sub_type}
           />
           <Select label="Priority" value={priority} onChange={(e) => setPriority(e.target.value)}>
             {PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
           </Select>
+          <DatePicker id="cf_eta" label="ETA" value={eta} onValueChange={setEta} placeholder="Expected arrival" />
+          <DatePicker id="cf_arrived" label="Vessel arrived on" value={vesselArrived} onValueChange={setVesselArrived}
+            maxDate={today} placeholder="Leave empty until it arrives" />
         </div>
 
         <DocumentUploadCard files={files} onChange={setFiles} />

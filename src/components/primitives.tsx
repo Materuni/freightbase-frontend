@@ -16,10 +16,14 @@ export function Spinner({ className = "" }: { className?: string }) {
 }
 
 export function Button({
-  variant = "primary", className = "", loading = false, loadingLabel, disabled, children, type, ...props
+  variant = "primary", className = "", loading = false, loadingLabel, disabled, children, type, plus = false, ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "cta" | "secondary" | "ghost" | "subtle" | "danger";
   loading?: boolean;
+  /** A create button ("Create File", "New client"): a plus icon in a small
+   * tile before the label, like the top bar's Quick actions. A label written
+   * as "+ Something" gets the same, without the "+". */
+  plus?: boolean;
   /** Shown with the spinner while `loading`. Defaults to Submitting… / Processing…. */
   loadingLabel?: string;
 }) {
@@ -29,7 +33,8 @@ export function Button({
   // Note `cta` uses dark ink on orange — white on #FF7C46 is 2.55:1 and
   // fails WCAG AA, while ink-900 on it is 6.1:1.
   const variants = {
-    primary: "bg-deep-600 text-white shadow-sm hover:bg-deep-700 hover:shadow-card",
+    // The platform's primary colour, the same teal gradient as the top bar's Quick actions.
+    primary: "brand-gradient text-white shadow-sm hover:-translate-y-px hover:shadow-[0_6px_16px_rgba(16,75,89,0.28)] active:translate-y-0 disabled:hover:translate-y-0",
     cta: "btn-cta font-bold hover:brightness-100",
     secondary: "border border-ink-200 bg-white text-ink-700 shadow-sm hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700",
     ghost: "bg-transparent text-ink-600 hover:bg-ink-100 hover:text-ink-800",
@@ -37,17 +42,27 @@ export function Button({
     danger: "bg-error-600 text-white shadow-sm hover:bg-error-700",
   } as const;
   const busyLabel = loadingLabel ?? (type === "submit" ? "Submitting…" : "Processing…");
-  const isLegacyCreateLabel = typeof children === "string" && /^\+\s*New\b/.test(children);
-  const content = isLegacyCreateLabel ? String(children).replace(/^\+\s*/, "") : children;
+  const plusLabel = typeof children === "string" && /^\+\s*\S/.test(children);
+  const isCreate = plus || plusLabel;
+  const content = plusLabel ? String(children).replace(/^\+\s*/, "") : children;
+  // On a filled button the tile is a lighter square of the button's colour; on a light one, brand-tinted.
+  const tile = variant === "primary" || variant === "cta" || variant === "danger" ? "bg-white/15" : "bg-brand-100 text-brand-700";
   return (
-    <button type={type} className={`${base} ${variants[variant]} ${className}`} disabled={disabled || loading} {...props}>
+    <button type={type} className={`${base} ${variants[variant]} ${isCreate ? "group pl-3" : ""} ${className}`} disabled={disabled || loading} {...props}>
       {loading ? (
         <>
           <Spinner className="h-4 w-4" />
           {busyLabel}
         </>
       ) : (
-        <>{isLegacyCreateLabel && <IconPlus aria-hidden />}{content}</>
+        <>
+          {isCreate && (
+            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md ${tile}`} aria-hidden>
+              <IconPlus className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-90" />
+            </span>
+          )}
+          {content}
+        </>
       )}
     </button>
   );
@@ -249,7 +264,7 @@ export function Select({ label, hint, error, children, className = "", dense = f
 
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [pos, setPos] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; width: number; maxHeight: number } | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const typeahead = useRef({ query: "", at: 0 });
@@ -263,7 +278,11 @@ export function Select({ label, hint, error, children, className = "", dense = f
     const above = r.top - gap - 8;
     const openUp = below < Math.min(DROPDOWN_MAX_HEIGHT, above);
     const maxHeight = Math.max(120, Math.min(DROPDOWN_MAX_HEIGHT, openUp ? above : below));
-    setPos({ left: r.left, width: r.width, maxHeight, top: openUp ? r.top - gap - maxHeight : r.bottom + gap });
+    // Opening upward, pin the list's bottom edge to the field: a short list
+    // (3 options) must sit on the field, not float a full max-height above it.
+    setPos(openUp
+      ? { left: r.left, width: r.width, maxHeight, bottom: window.innerHeight - r.top + gap }
+      : { left: r.left, width: r.width, maxHeight, top: r.bottom + gap });
   }, []);
 
   useIsoLayoutEffect(() => {
@@ -405,7 +424,7 @@ export function Select({ label, hint, error, children, className = "", dense = f
           id={listId}
           role="listbox"
           aria-labelledby={label ? labelId : undefined}
-          style={{ top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }}
+          style={{ top: pos.top, bottom: pos.bottom, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }}
           onMouseDown={(e) => e.stopPropagation()}
           className="fixed z-[300] overflow-y-auto overscroll-contain rounded-xl border border-ink-200 bg-white py-1 shadow-lift"
         >
@@ -599,6 +618,7 @@ const TONES: Record<string, { cls: string; dot: string }> = {
   exited: { cls: "bg-success-50 text-success-700", dot: "bg-success-500" },
   approved: { cls: "bg-success-50 text-success-700", dot: "bg-success-500" },
   closed: { cls: "bg-success-50 text-success-700", dot: "bg-success-500" },
+  issued: { cls: "bg-success-50 text-success-700", dot: "bg-success-500" },
   // neutral
   draft: { cls: "bg-ink-100 text-ink-600", dot: "bg-ink-400" },
   planned: { cls: "bg-ink-100 text-ink-600", dot: "bg-ink-400" },

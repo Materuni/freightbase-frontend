@@ -1,4 +1,6 @@
 "use client";
+import { TripInvoicesCard } from "./TripInvoicesCard";
+import { parseNumericValue } from "@/lib/tripFxDisplay";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -24,7 +26,6 @@ import {
   TripCashFlowSummary,
   TripCategoryBreakdownSection,
   TripFuelOrdersFinanceSection,
-  TripInvoiceManagementSection,
   TripPaymentManagementSection,
   TripProfitSnapshot,
   type TripInvoiceRow,
@@ -305,10 +306,15 @@ export function TripFinanceTab({
         {...fxProps}
       />
 
-      <TripInvoiceManagementSection
-        invoices={invoices}
-        loading={loading}
-        {...fxProps}
+      {/* The same Invoice & payments card as the trip's Overview and clearance files. */}
+      <TripInvoicesCard
+        tripId={trip.id}
+        refreshKey={trip.updated_at}
+        agreed={{
+          amount: summary ? parseNumericValue(summary.total_billable) || 0 : parseNumericValue(trip.total_quotation ?? trip.quotation_amount) || 0,
+          currency: summary?.currency || trip.currency || "TZS",
+        }}
+        client={{ id: trip.client, name: trip.client_name }}
       />
 
       <TripDetailSection

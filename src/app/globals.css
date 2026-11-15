@@ -612,3 +612,38 @@ html.dark .marketing-header { background: rgba(14, 27, 31, 0.85); }
 .date-range-panel .flatpickr-days {
   width: 100%;
 }
+
+/* The Actions ▾ chip (DetailActions / ActionsMenu): Thosmamis' soft gradient
+   chip, in a fresher aqua-to-sky teal than the grey brand-50 tint. */
+.actions-chip {
+  color: #0c4a57;
+  background: linear-gradient(90deg, #e3f6f8 0%, #cdebf0 55%, #dbe9f8 100%);
+  box-shadow: inset 0 0 0 1px #9fd2dc, 0 1px 2px rgba(26, 99, 119, 0.14);
+  transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.actions-chip:hover:not(:disabled),
+.actions-chip[aria-expanded="true"] {
+  background: linear-gradient(90deg, #d2f0f4 0%, #b9e2ea 55%, #c9ddf4 100%);
+  box-shadow: inset 0 0 0 1px #6fbccb, 0 6px 16px rgba(26, 99, 119, 0.2);
+  transform: translateY(-1px);
+}
+.actions-chip:active:not(:disabled) { transform: translateY(0); }
+.actions-chip .actions-chip-icon { background: rgba(255, 255, 255, 0.75); color: #1a6377; }
+html.dark .actions-chip {
+  color: #cdeef3;
+  background: linear-gradient(90deg, #0f3a44 0%, #124956 55%, #163d5c 100%);
+  box-shadow: inset 0 0 0 1px #2d6d7a, 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+html.dark .actions-chip:hover:not(:disabled),
+html.dark .actions-chip[aria-expanded="true"] {
+  background: linear-gradient(90deg, #134653 0%, #175a69 55%, #1b4a6e 100%);
+  box-shadow: inset 0 0 0 1px #3f8496, 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+html.dark .actions-chip .actions-chip-icon { background: rgba(255, 255, 255, 0.1); color: #8fd3df; }
+
+/* Container / chassis box on the clearance file: a thin, quiet scrollbar. */
+.chassis-scroll { scrollbar-width: thin; scrollbar-color: rgba(101, 118, 123, 0.35) transparent; }
+.chassis-scroll::-webkit-scrollbar { width: 6px; }
+.chassis-scroll::-webkit-scrollbar-track { background: transparent; }
+.chassis-scroll::-webkit-scrollbar-thumb { background-color: rgba(101, 118, 123, 0.35); border-radius: 9999px; }
+.chassis-scroll:hover::-webkit-scrollbar-thumb { background-color: rgba(101, 118, 123, 0.55); }

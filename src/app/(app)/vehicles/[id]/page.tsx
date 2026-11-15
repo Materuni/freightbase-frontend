@@ -1,4 +1,5 @@
 "use client";
+import { FuelStatusPill } from "@/components/fuel/format";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -84,7 +85,7 @@ export default function VehicleDetail() {
               <div key={f.id} className="flex items-center justify-between rounded-xl border border-ink-100 px-3 py-2 text-sm">
                 <span className="font-medium text-ink-800">{f.order_number}</span>
                 <span className="text-ink-500">{f.liters_issued} L</span>
-                <Badge value={f.order_status} />
+                <FuelStatusPill status={f.order_status} />
               </div>
             ))}
           </div>

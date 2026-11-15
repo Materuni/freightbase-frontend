@@ -13,6 +13,8 @@ export const IconRevenue = (p: any) => <I {...p}><path d="M12 1v22M17 5H9.5a3.5 
 export const IconClock = (p: any) => <I {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></I>;
 export const IconTruck = (p: any) => <I {...p}><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7" /><circle cx="5.5" cy="18.5" r="2" /><circle cx="18.5" cy="18.5" r="2" /></I>;
 export const IconFuel = (p: any) => <I {...p}><path d="M3 22h12V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z" /><path d="M15 9h3a2 2 0 0 1 2 2v6a2 2 0 0 0 2 2 2 2 0 0 0 2-2V8l-4-4" /><path d="M3 10h12" /></I>;
+export const IconUser = (p: any) => <I {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v1" /></I>;
+export const IconLogout = (p: any) => <I {...p}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5M21 12H9" /></I>;
 export const IconUsers = (p: any) => <I {...p}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13A4 4 0 0 1 16 11" /></I>;
 export const IconFile = (p: any) => <I {...p}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M9 13h6M9 17h4" /></I>;
 export const IconInvoice = (p: any) => <I {...p}><path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 V2l-3 2-3-2-3 2-3-2z" /><path d="M8 8h8M8 12h5" /></I>;
@@ -22,6 +24,10 @@ export const IconSpark = (p: any) => <I {...p}><path d="M13 2 3 14h9l-1 8 10-12h
 export const IconCheck = (p: any) => <I {...p}><path d="M20 6 9 17l-5-5" /></I>;
 export const IconArrowRight = (p: any) => <I {...p}><path d="M5 12h14M13 5l7 7-7 7" /></I>;
 export const IconPlus = (p: any) => <I {...p}><path d="M12 5v14M5 12h14" /></I>;
+/** "More actions": three dots in a row. */
+export const IconMore = (p: any) => <I {...p}><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></I>;
+/** A list of operations (the Actions menu). */
+export const IconMenuList = (p: any) => <I {...p}><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4.5" cy="6" r="1" /><circle cx="4.5" cy="12" r="1" /><circle cx="4.5" cy="18" r="1" /></I>;
 export const IconGlobe = (p: any) => <I {...p}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 4 6 4 9s-1.5 6.4-4 9c-2.5-2.6-4-6-4-9s1.5-6.4 4-9z" /></I>;
 export const IconShield = (p: any) => <I {...p}><path d="M12 2 4 5v6c0 5 3.4 8.6 8 11 4.6-2.4 8-6 8-11V5z" /><path d="m9 12 2 2 4-4" /></I>;
 export const IconBolt = (p: any) => <I {...p}><path d="M13 2 3 14h9l-1 8 10-12h-9z" /></I>;

@@ -1,4 +1,5 @@
 "use client";
+import { FuelStatusPill } from "@/components/fuel/format";
 import { useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import { Badge, Button } from "@/components/primitives";
@@ -17,7 +18,7 @@ function SubHeader({ icon, tone, title, subtitle, action, as: Tag = "h3" }: {
       <div className="flex items-center gap-3">
         <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg [&>svg]:h-5 [&>svg]:w-5 ${tone}`}>{icon}</span>
         <div>
-          <Tag className={`${Tag === "h2" ? "text-lg" : "text-base"} font-semibold text-ink-900`}>{title}</Tag>
+          <Tag className="text-base font-semibold text-ink-900">{title}</Tag>
           <p className="text-sm text-ink-500">{subtitle}</p>
         </div>
       </div>
@@ -148,7 +149,7 @@ export function ClearanceExpensesSection({ fileId, cash, fuel, loading }: {
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-600">
             <span>Total orders: <strong className="text-ink-900">{fuelStats.orders}</strong></span>
             <span>Total litres: <strong className="text-ink-900">{fuelStats.liters.toLocaleString(undefined, { maximumFractionDigits: 2 })} L</strong></span>
-            <span>Issued: <strong className="text-success-700">{fuelStats.issued}</strong></span>
+            <span>Paid: <strong className="text-success-700">{fuelStats.issued}</strong></span>
             <span>Pending / approval: <strong className="text-warning-700">{fuelStats.pending}</strong></span>
           </div>
           <div className="mt-4">
@@ -187,7 +188,7 @@ export function ClearanceExpensesSection({ fileId, cash, fuel, loading }: {
                             <td className={`${td} font-medium tabular-nums text-ink-900`}>
                               {cost > 0 ? formatClearanceMoney(cost, fo.currency || "TZS") : "—"}
                             </td>
-                            <td className={td}><Badge value={fo.order_status} /></td>
+                            <td className={td}><FuelStatusPill status={fo.order_status} /></td>
                             <td className={`${td} whitespace-nowrap pr-6 text-ink-500`}>{formatClearanceDate(fo.created_at)}</td>
                           </tr>
                         );
@@ -195,7 +196,7 @@ export function ClearanceExpensesSection({ fileId, cash, fuel, loading }: {
                     </tbody>
                   </table>
                 </div>
-                <TotalsBar label="Total issued value" totals={issuedFuel} />
+                <TotalsBar label="Total paid value" totals={issuedFuel} />
               </>
             )}
           </div>

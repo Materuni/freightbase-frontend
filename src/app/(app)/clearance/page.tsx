@@ -152,7 +152,7 @@ export default function ClearanceFilesPage() {
             <Button variant="ghost" className="border border-ink-200" disabled={exporting || loading} onClick={exportPdf}>
               {exporting ? "Exporting…" : "Export clearance"}
             </Button>
-            <Link href="/clearance/create"><Button>+ Create file</Button></Link>
+            <Link href="/clearance/create"><Button>+ Create File</Button></Link>
           </div>
         </div>
       <ListFilterBar

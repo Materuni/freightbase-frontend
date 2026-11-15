@@ -93,7 +93,7 @@ export function EditRequestModal({
 
   return (
     <Modal open={open} onClose={onClose} title="Edit request"
-      subtitle={`${request.request_number} — change amounts or details before it is paid.`} size="lg">
+      subtitle="Change amounts or details before it is paid." size="lg">
       <form onSubmit={submit} className="space-y-4">
         {request.is_file_request && (
           <SearchableSelect label="Clearance file" value={clearanceFile} onChange={setClearanceFile}

@@ -73,7 +73,11 @@ export function ClearanceFileHeader({ file, actions }: { file: ClearanceFileDeta
                 {priority}
               </span>
             )}
-            {file.sub_client && (<><Dot /><Meta label="Client reference">{formatClientName(file.sub_client)}</Meta></>)}
+            {file.sub_client && (
+              <><Dot /><Meta label="Sub client: the client's own customer the goods are for">
+                <span className="text-ink-400">Sub client</span> {formatClientName(file.sub_client)}
+              </Meta></>
+            )}
             {file.file_type_name && (<><Dot /><Meta icon={<IconFile />} label="Clearance type">{file.file_type_name}{file.clearance_sub_type_name ? ` · ${file.clearance_sub_type_name}` : ""}</Meta></>)}
             {file.latest_clearance_status && (
               <>

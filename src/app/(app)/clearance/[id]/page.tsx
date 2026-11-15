@@ -12,6 +12,7 @@ import {
 } from "@/components/clearance/ClearanceFileWorkflow";
 import { ClearanceFileDetailSections } from "@/components/clearance/ClearanceDetailsSections";
 import { ClearanceFileHeader } from "@/components/clearance/ClearanceFileHeader";
+import { ClearanceInvoicesCard } from "@/components/clearance/ClearanceInvoicesCard";
 import { ClearanceExpensesSection } from "@/components/clearance/ClearanceExpenses";
 import { clearanceMoneySummary, useClearanceFileMoney } from "@/components/clearance/clearanceMoney";
 import type { ClearanceFileDetail } from "@/components/clearance/types";
@@ -86,6 +87,9 @@ function ClearanceFileDetailContent({
         moneyLoading={money.loading}
         onEditFinancials={file.action_permissions.can_edit_financials ? wf.openFinancials : undefined}
         expenses={<ClearanceExpensesSection fileId={file.id} cash={money.cash} fuel={money.fuel} loading={money.loading} />}
+        invoices={<ClearanceInvoicesCard fileId={file.id} refreshKey={file.updated_at}
+          agreed={{ amount: [file.quotation_agreed, file.agency_fee, file.debt_note].reduce((s, v) => s + (parseFloat(v || "0") || 0), 0), currency: file.currency }}
+          client={{ id: file.client, name: file.client_name }} />}
       />
 
       <DocumentsPanel

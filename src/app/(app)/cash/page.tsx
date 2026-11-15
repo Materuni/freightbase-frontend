@@ -5,7 +5,8 @@ import { usePermissions } from "@/lib/permissions";
 import { DEFAULT_PAGE_SIZE, useList, usePagedList } from "@/lib/useList";
 import { stripFilterParams, usePersistedFilters } from "@/lib/persistFilters";
 import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
-import { Button, Card, Badge, TableSkeletonRows, Select } from "@/components/primitives";
+import { Button, Card, TableSkeletonRows, Select } from "@/components/primitives";
+import { CashStatusPill } from "@/components/cash/CashStatusPill";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
 import { BranchPicker } from "@/components/BranchPicker";
 import { IconCash, IconCheck } from "@/components/icons";
@@ -329,7 +330,7 @@ export default function CashRequests() {
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge value={r.approval_status} />
+                        <CashStatusPill value={r.approval_status} />
                         {r.approval_status === "pending" && r.urgency === "urgent" && (
                           <span className="rounded bg-error-100 px-1.5 py-0.5 text-[10px] font-semibold text-error-700">Urgent</span>
                         )}
@@ -337,7 +338,7 @@ export default function CashRequests() {
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge value={r.payment_status} />
+                        <CashStatusPill value={r.payment_status} />
                         {r.payment_status !== "paid" && r.preferred_payment_method && (
                           <span className="rounded bg-ink-100 px-1.5 py-0.5 text-[10px] font-semibold text-ink-500">
                             {PAYMENT_METHOD_CHIP[r.preferred_payment_method] ?? r.preferred_payment_method}

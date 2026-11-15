@@ -8,6 +8,7 @@ import { paymentMethodLabel } from "./formatters";
 import { money } from "./money";
 import { formatAmountForAPI, formatAmountForDisplay, maskAmountInput, parseAmountFromDisplay } from "@/lib/amountFormatting";
 import type { CashRequest } from "./types";
+import { formatCashCategoryLabel } from "@/lib/textFormatting";
 import { usePaymentKey } from "@/lib/paymentKey";
 
 const PAYMENT_METHODS = [
@@ -70,7 +71,7 @@ export function PayModal({
       try {
         const params = new URLSearchParams({ payment_method: method });
         if (amount) params.set("amount", formatAmountForAPI(amount));
-        if (charges) params.set("transaction_charges", formatAmountForAPI(charges));
+        if (charges && method !== "cash") params.set("transaction_charges", formatAmountForAPI(charges));
         const r = await api.get(`/api/v1/cash-requests/${request.id}/validate-payment/?${params}`);
         setPrecheck(r.data);
       } catch {
@@ -102,7 +103,7 @@ export function PayModal({
       await api.post(`/api/v1/cash-requests/${request!.id}/pay/`, {
         payment_method: method,
         amount: formatAmountForAPI(amount),
-        transaction_charges: charges ? formatAmountForAPI(charges) : undefined,
+        transaction_charges: method !== "cash" && charges ? formatAmountForAPI(charges) : undefined,
         notes,
         idempotency_key: paymentKey,
       });
@@ -124,73 +125,86 @@ export function PayModal({
     }
   }
 
-  const showPrecheckBanner = precheck && precheck.can_process === false;
-  const showPrecheckOk = precheck && precheck.can_process === true && !checking;
   const debitsBranch = method === "cash" || method === "mobile";
+  // A transaction fee only exists when money goes through a provider: never on cash.
+  const hasFee = method !== "cash";
   const cannotPay = !precheck || precheck.can_process !== true || precheck.error_code === "NO_BRANCH_ASSIGNED";
+  const partialOk = precheck?.can_process === false && precheck.error_code === "INSUFFICIENT_FUNDS" && Number(precheck.max_payable_amount ?? 0) > 0;
+  const principal = Number(parseAmountFromDisplay(amount) || 0);
+  const fee = hasFee ? Number(parseAmountFromDisplay(charges) || 0) : 0;
+  const paid = Number(request.amount_paid || 0);
 
   return (
     <>
-      <Modal open={open && !confirmOpen} onClose={closeAll} title="Record payment"
-        subtitle={`Pay the remaining ${money(remaining, request.currency)} from your assigned branch.`}>
-        <form onSubmit={requestConfirm} className="space-y-5">
-          <div className="grid grid-cols-2 gap-4 rounded-xl bg-ink-50 p-4">
-            <SummaryItem label="Request">{request.request_number}</SummaryItem>
-            <SummaryItem label="Approved">{money(request.amount_approved, request.currency)}</SummaryItem>
-            <SummaryItem label="Already paid">{money(request.amount_paid, request.currency)}</SummaryItem>
-            <SummaryItem label="Remaining">{money(remaining, request.currency)}</SummaryItem>
+      <Modal open={open && !confirmOpen} onClose={closeAll} title="Process Payment"
+        subtitle={`The ${formatCashCategoryLabel(request.category_name) || "cash"} request can be paid in full or in part.`}>
+        <form onSubmit={requestConfirm} className="space-y-3">
+          {precheck?.can_process === false && (
+            <div className={`rounded-lg border px-3 py-2 text-xs ${partialOk ? "border-warning-100 bg-warning-50 text-warning-700" : "border-error-100 bg-error-50 text-error-700"}`}>
+              <p className="font-semibold">{partialOk ? "Partial payment available" : "Cannot process"}</p>
+              <p className="mt-0.5 leading-snug">
+                {partialOk ? (
+                  <>
+                    You can pay up to {money(precheck.max_payable_amount!, request.currency)} from the branch this time.{" "}
+                    <button type="button" className="font-semibold underline"
+                      onClick={() => setAmount(formatAmountForDisplay(precheck.max_payable_amount!, request.currency))}>
+                      Use that amount
+                    </button>, or switch to bank transfer for the full remainder.
+                  </>
+                ) : precheck.reason}
+              </p>
+            </div>
+          )}
+
+          {/* Thosmamis PaymentSummary: what is still owed, and where it is paid from. */}
+          <div className="rounded-lg border border-ink-200/90 bg-ink-50/90 px-3 py-2.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-sm text-ink-500">Still to pay</span>
+              <span className="text-lg font-semibold tabular-nums text-ink-900">{money(remaining, request.currency)}</span>
+            </div>
+            {paid > 0 ? (
+              <p className="text-right text-[11px] tabular-nums text-ink-500">Paid {money(paid, request.currency)} of {money(request.amount_approved, request.currency)}</p>
+            ) : null}
+            <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-ink-200/70 pt-2 text-sm">
+              <span className="min-w-0 truncate text-ink-500">
+                From <span className="font-medium text-ink-900">{precheck?.branch_name ?? (checking ? "your branch…" : "—")}</span>
+              </span>
+              <span className="shrink-0 tabular-nums text-ink-700">
+                {debitsBranch && precheck?.available_balance ? money(precheck.available_balance, request.currency) : ""}
+              </span>
+            </div>
           </div>
 
-          <div>
-            <span className="mb-1.5 block text-sm font-medium text-ink-700">Branch</span>
-            <p className="rounded-xl border border-ink-200 bg-ink-50 px-3.5 py-2.5 text-sm font-medium text-ink-800">
-              {precheck?.branch_name ?? (checking ? "Looking up your assigned branch…" : "—")}
-            </p>
-            {debitsBranch && precheck?.available_balance && (
-              <p className="mt-1 text-xs text-ink-400">Available {money(precheck.available_balance, request.currency)}</p>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Select label="Payment method" value={method} onChange={(e) => setMethod(e.target.value)}>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Select label="Payment method" value={method} onChange={(e) => { setMethod(e.target.value); if (e.target.value === "cash") setCharges(""); }}>
               {PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
             </Select>
-            <Field label={`Amount (${request.currency})`} placeholder="0.00" type="text" inputMode="decimal"
-              value={amount} onChange={(e) => setAmount(maskAmountInput(e.target.value, request.currency))} required />
+            <div>
+              <span className="mb-1.5 block text-sm font-medium text-ink-700">Amount (this payment)</span>
+              <div className="relative">
+                <input type="text" inputMode="decimal" required placeholder="0.00" value={amount}
+                  onChange={(e) => setAmount(maskAmountInput(e.target.value, request.currency))}
+                  className="w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 pr-28 text-sm font-medium text-ink-800 shadow-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10" />
+                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[11px] text-ink-400">
+                  Up to {money(remaining, request.currency)}
+                </span>
+              </div>
+            </div>
           </div>
 
-          <Field label="Transaction charges (optional)" placeholder="0.00" type="text" inputMode="decimal" value={charges}
-            onChange={(e) => setCharges(maskAmountInput(e.target.value, request.currency))} hint="Added on top of the amount when debiting the branch." />
+          {hasFee && (
+            <Field label="Transaction fee (optional)" placeholder="0.00" type="text" inputMode="decimal" value={charges}
+              onChange={(e) => setCharges(maskAmountInput(e.target.value, request.currency))}
+              hint={principal > 0 || fee > 0 ? `Total debit this payment: ${money(principal + fee, request.currency)}` : undefined} />
+          )}
 
-          <div className="text-xs">
-            {checking && <p className="text-ink-400">Checking branch balance…</p>}
-            {showPrecheckOk && (
-              <p className="rounded-lg bg-success-50 px-3 py-2 font-medium text-success-700">
-                {precheck!.reason}{precheck!.available_balance ? ` — available ${money(precheck!.available_balance, request.currency)}.` : ""}
-              </p>
-            )}
-            {showPrecheckBanner && (
-              <p className="rounded-lg bg-warning-50 px-3 py-2 font-medium text-warning-700">
-                {precheck!.reason}
-                {precheck!.max_payable_amount && Number(precheck!.max_payable_amount) > 0 && (
-                  <>
-                    {" "}
-                    <button type="button" onClick={() => setAmount(formatAmountForDisplay(precheck!.max_payable_amount!, request.currency))} className="underline">
-                      Pay max payable ({money(precheck!.max_payable_amount, request.currency)}) instead
-                    </button>
-                  </>
-                )}
-              </p>
-            )}
-          </div>
-
-          <TextArea label="Notes (optional)" placeholder="Add a note for this payment (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
+          <TextArea label="Notes (optional)" placeholder="Optional notes…" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
 
           {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>}
 
-          <div className="flex justify-end gap-3 border-t border-ink-100 pt-4">
+          <div className="flex justify-end gap-3 border-t border-ink-100 pt-3">
             <Button type="button" variant="ghost" onClick={closeAll}>Cancel</Button>
-            <Button type="submit" disabled={cannotPay}>Review payment</Button>
+            <Button type="submit" disabled={cannotPay || checking}>Continue</Button>
           </div>
         </form>
       </Modal>
@@ -200,16 +214,15 @@ export function PayModal({
         onClose={() => setConfirmOpen(false)}
         onConfirm={submitPayment}
         title="Confirm payment"
-        subtitle={request.request_number}
         question="Process this payment from your assigned branch?"
-        confirmLabel="Process payment"
+        confirmLabel="Process Payment"
         loading={saving}
       >
         <div className="grid grid-cols-2 gap-3 rounded-xl bg-ink-50 p-4 text-sm">
           <SummaryItem label="Branch">{precheck?.branch_name ?? "—"}</SummaryItem>
           <SummaryItem label="Method">{paymentMethodLabel(method)}</SummaryItem>
           <SummaryItem label="Amount">{money(parseAmountFromDisplay(amount) || "0", request.currency)}</SummaryItem>
-          <SummaryItem label="Charges">{charges ? money(parseAmountFromDisplay(charges), request.currency) : "—"}</SummaryItem>
+          {hasFee ? <SummaryItem label="Transaction fee">{charges ? money(parseAmountFromDisplay(charges), request.currency) : "—"}</SummaryItem> : null}
         </div>
         {notes && <p className="mt-3 rounded-lg bg-ink-50 px-3 py-2 text-ink-700">{notes}</p>}
         {error && <p className="mt-3 rounded-lg bg-error-50 px-3 py-2 text-error-700">{error}</p>}
