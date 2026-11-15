@@ -8,6 +8,7 @@ import { paymentMethodLabel } from "./formatters";
 import { money } from "./money";
 import { formatAmountForAPI, formatAmountForDisplay, maskAmountInput, parseAmountFromDisplay } from "@/lib/amountFormatting";
 import type { CashRequest } from "./types";
+import { usePaymentKey } from "@/lib/paymentKey";
 
 const PAYMENT_METHODS = [
   { value: "cash", label: "Cash" },
@@ -47,6 +48,7 @@ export function PayModal({
   const [error, setError] = useState<string | null>(null);
   const [precheck, setPrecheck] = useState<Precheck | null>(null);
   const [checking, setChecking] = useState(false);
+  const paymentKey = usePaymentKey(open && request ? request.id : null);
 
   useEffect(() => {
     if (open && request) {
@@ -102,6 +104,7 @@ export function PayModal({
         amount: formatAmountForAPI(amount),
         transaction_charges: charges ? formatAmountForAPI(charges) : undefined,
         notes,
+        idempotency_key: paymentKey,
       });
       setConfirmOpen(false);
       onDone();

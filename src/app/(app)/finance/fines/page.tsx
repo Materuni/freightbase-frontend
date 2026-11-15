@@ -1,4 +1,6 @@
 "use client";
+import { parseAmountFromDisplay } from "@/lib/amountFormatting";
+import { AmountInput } from "@/components/finance/AmountInput";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { apiList } from "@/lib/collections";
@@ -29,7 +31,7 @@ export default function FinesPage() {
   async function create() {
     setBusy(true); setError(null);
     try {
-      await api.post("/api/v1/fines/", { ...form, fine_term_months: Number(form.fine_term_months) });
+      await api.post("/api/v1/fines/", { ...form, amount: parseAmountFromDisplay(form.amount), fine_term_months: Number(form.fine_term_months) });
       setOpen(false);
       load();
     } catch (e) { setError(errText(e, "Could not create fine.")); }
@@ -94,7 +96,7 @@ export default function FinesPage() {
       <Modal open={open} onClose={() => setOpen(false)} title="Create fine">
         <div className="space-y-3">
           <EmployeeSelect value={form.employee} onChange={(employee) => setForm({ ...form, employee })} />
-          <Field label="Amount" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+          <AmountInput label="Amount" currency={form.currency || "TZS"} value={form.amount} onValueChange={(amount) => setForm({ ...form, amount })} />
           <Select label="Currency" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
             <option>TZS</option><option>USD</option><option>ZMW</option>
           </Select>

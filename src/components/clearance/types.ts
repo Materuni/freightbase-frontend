@@ -42,6 +42,8 @@ export interface ClearanceActionPermissions {
   can_submit_to_hod: boolean;
   can_update_status: boolean;
   can_edit_file: boolean;
+  /** Finance / owner / admin: record the agreed quote, agency fee, debt note and rate. */
+  can_edit_financials: boolean;
   can_update_declaration_refs: boolean;
   can_upload_documents: boolean;
   pending_transfer_id: string | null;
@@ -116,6 +118,10 @@ export interface ClearanceFileDetail {
   transfer_candidates: ClearanceTransferCandidate[];
   routing_policy: ClearanceRoutingPolicy;
   status_department_type: string;
+  /** Audit: who opened / last changed the file (blank on files made before this was recorded). */
+  created_by: string | null;
+  created_by_name: string | null;
+  updated_by_name: string | null;
   created_at: string;
   updated_at: string;
 }

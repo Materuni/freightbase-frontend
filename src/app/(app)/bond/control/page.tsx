@@ -30,7 +30,7 @@ const resources: WorkbenchResource[] = [
     key: "invoices", label: "Bond invoices", endpoint: "/api/v1/bond-invoices/", canCreate: false, canEdit: false,
     description: "Invoices generated from in-bond due cycles, including partial-payment history.",
     columns: [{ key: "inbond_reference", label: "Bond file", render: (row) => <NumberedCell href={`/bond/${row.inbond_file}`} number={row.inbond_reference} client={row.client_name} icon={<IconInvoice />} /> }, { key: "invoice_number", label: "Invoice" }, { key: "cycle_start", label: "Cycle start", date: true }, { key: "cycle_end", label: "Cycle end", date: true }, { key: "amount", label: "Amount", money: true }, { key: "payment_status", label: "Payment", badge: true }],
-    actions: [{ label: "Add payment", path: (row) => `/api/v1/bond-invoices/${row.id}/add-payment/`, show: (row) => row.payment_status !== "paid", fields: [{ name: "amount_paid", label: "Payment amount", type: "number", required: true }, { name: "payment_date", label: "Payment date", type: "date", required: true }, { name: "payment_method", label: "Method", type: "select", options: paymentMethods }, { name: "notes", label: "Notes", type: "textarea" }] }],
+    actions: [{ label: "Add payment", path: (row) => `/api/v1/bond-invoices/${row.id}/add-payment/`, show: (row) => row.payment_status !== "paid", fields: [{ name: "amount_paid", label: "Payment amount", type: "money", required: true }, { name: "payment_date", label: "Payment date", type: "date", required: true }, { name: "payment_method", label: "Method", type: "select", options: paymentMethods }, { name: "notes", label: "Notes", type: "textarea" }] }],
   },
 ];
 

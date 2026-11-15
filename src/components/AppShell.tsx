@@ -66,7 +66,7 @@ const NAV: NavEntry[] = [
     { href: "/clearance", label: "All Files" },
     { href: "/clearance/create", label: "Create File" },
     { href: "/clearance/billing", label: "Billing" },
-    { href: "/clearance/control", label: "Workflow Control" },
+    { href: "/clearance/statuses", label: "Manage Statuses" },
   ] },
   { label: "Cash Management", Icon: IconCash, tourId: "cash", subItems: [
     { href: "/cash", label: "All Requests" },

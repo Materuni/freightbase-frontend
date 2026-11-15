@@ -75,6 +75,8 @@ export function TripOverviewTab({
           <SummaryItem label="Departure">{formatDate(trip.departure_date)}</SummaryItem>
           <SummaryItem label="Expected return">{formatDate(trip.expected_return_date)}</SummaryItem>
           <SummaryItem label="Actual return">{formatDate(trip.actual_return_date)}</SummaryItem>
+          <SummaryItem label="Created by">{trip.created_by_name || "—"}</SummaryItem>
+          <SummaryItem label="Last updated by">{trip.updated_by_name || "—"}</SummaryItem>
         </div>
 
         {showLegacyVehicle && (

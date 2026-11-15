@@ -1,5 +1,6 @@
 "use client";
 
+import { maskAmountInput, parseAmountFromDisplay } from "@/lib/amountFormatting";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { DEFAULT_PAGE_SIZE, usePagedList } from "@/lib/useList";
@@ -12,11 +13,13 @@ import { useList } from "@/lib/useList";
 import { fieldPlaceholder } from "@/lib/placeholders";
 import { ListCardHeader } from "@/components/ListCardHeader";
 import { ListTabRibbon } from "@/components/ListFiltersCollapse";
+import { newPaymentKey } from "@/lib/paymentKey";
 
 export type WorkbenchField = {
   name: string;
   label: string;
-  type?: "text" | "number" | "date" | "textarea" | "select" | "checkbox" | "searchable" | "multi-searchable";
+  /** "money": thousand-separated while typing, sent without commas. */
+  type?: "text" | "number" | "money" | "date" | "textarea" | "select" | "checkbox" | "searchable" | "multi-searchable";
   required?: boolean;
   placeholder?: string;
   hint?: string;
@@ -47,6 +50,8 @@ export type WorkbenchAction = {
   description?: string;
   submitLabel?: string;
   resultTitle?: string;
+  /** Moves money: sends an idempotency_key made when the dialog opens, so a retry can't pay twice. */
+  payment?: boolean;
 };
 
 export type WorkbenchResource = {
@@ -97,7 +102,10 @@ function cleanPayload(form: Record<string, any>, fields: WorkbenchField[] = []) 
     if (field.show && !field.show(form)) continue;
     const value = form[field.name];
     if (field.type === "checkbox") result[field.name] = Boolean(value);
-    else if (value !== "" && value !== undefined) result[field.name] = field.serialize ? field.serialize(value) : value;
+    else if (value !== "" && value !== undefined) {
+      const clean = field.type === "money" ? parseAmountFromDisplay(String(value)) : value;
+      result[field.name] = field.serialize ? field.serialize(clean) : clean;
+    }
   }
   return result;
 }
@@ -149,6 +157,9 @@ function WorkbenchInput({ field, value, onChange }: { field: WorkbenchField; val
         {(field.options ?? []).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </Select>
     );
+  }
+  if (field.type === "money") {
+    return <Field label={field.label} hint={field.hint} required={field.required} placeholder={field.placeholder ?? "0.00"} type="text" inputMode="decimal" value={value === undefined || value === null || value === "" ? "" : maskAmountInput(String(value), "")} onChange={(event) => onChange(maskAmountInput(event.target.value, ""))} />;
   }
   return <Field label={field.label} hint={field.hint} required={field.required} placeholder={placeholder} type={field.type ?? "text"} value={value ?? ""} onChange={(event) => onChange(event.target.value)} />;
 }
@@ -203,7 +214,7 @@ function ResourcePane({ resource }: { resource: WorkbenchResource }) {
   const [form, setForm] = useState<Record<string, any>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [actionState, setActionState] = useState<{ row: any; action: WorkbenchAction } | null>(null);
+  const [actionState, setActionState] = useState<{ row: any; action: WorkbenchAction; key: string } | null>(null);
   const [actionForm, setActionForm] = useState<Record<string, any>>({});
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionResult, setActionResult] = useState<any | null>(null);
@@ -236,7 +247,7 @@ function ResourcePane({ resource }: { resource: WorkbenchResource }) {
   }
 
   function openAction(row: any, action: WorkbenchAction) {
-    setActionState({ row, action }); setActionForm(createDefaults(action.fields)); setActionError(null); setActionResult(null);
+    setActionState({ row, action, key: newPaymentKey() }); setActionForm(createDefaults(action.fields)); setActionError(null); setActionResult(null);
   }
 
   async function submitAction(event: React.FormEvent) {
@@ -248,7 +259,10 @@ function ResourcePane({ resource }: { resource: WorkbenchResource }) {
       const method = action.method ?? "post";
       const response = method === "get"
         ? await api.get(action.path(row))
-        : await api[method](action.path(row), cleanPayload(actionForm, action.fields));
+        : await api[method](action.path(row), {
+          ...cleanPayload(actionForm, action.fields),
+          ...(action.payment ? { idempotency_key: actionState.key } : {}),
+        });
       if (method === "get" || action.resultTitle) setActionResult(response.data);
       else { setActionState(null); reload(); }
     } catch (reason) { setActionError(apiError(reason, "The action could not be completed.")); }

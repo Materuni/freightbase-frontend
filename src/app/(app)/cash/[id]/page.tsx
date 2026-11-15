@@ -29,7 +29,7 @@ interface ClearanceFileRef {
   origin: string;
   destination: string;
   file_type_name: string | null;
-  current_stage_name: string | null;
+  latest_clearance_status: string | null;
   file_status: string;
 }
 
@@ -405,7 +405,7 @@ export default function CashRequestDetail() {
                   <DetailField label="File type">{clearance.file_type_name || "—"}</DetailField>
                   <DetailField label="Origin">{clearance.origin || "—"}</DetailField>
                   <DetailField label="Destination">{clearance.destination || "—"}</DetailField>
-                  <DetailField label="Stage">{clearance.current_stage_name || "—"}</DetailField>
+                  <DetailField label="Clearance status">{clearance.latest_clearance_status || "—"}</DetailField>
                   <DetailField label="Status"><span className="capitalize">{clearance.file_status?.replace(/_/g, " ") ?? "—"}</span></DetailField>
                 </dl>
               ) : (

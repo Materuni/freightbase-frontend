@@ -10,6 +10,7 @@ import { Card, Select, PageLoader } from "@/components/primitives";
 import { DetailTabs } from "@/components/DetailTabs";
 import { ActionsMenu } from "@/components/DetailActions";
 import { BranchTransactionModal } from "@/components/BranchTransactionModal";
+import { BranchAdjustmentModal } from "@/components/branches/BranchAdjustmentModal";
 import { BranchTransactionTable } from "@/components/branches/BranchTransactionTable";
 import { EditBranchModal } from "@/components/branches/EditBranchModal";
 import {
@@ -29,6 +30,7 @@ export default function BranchDetail() {
   const [branch, setBranch] = useState<Branch | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [modal, setModal] = useState<"deposit" | "transfer" | null>(null);
+  const [adjustOpen, setAdjustOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const perm = usePermissions();
   const { items: accessible } = useList<{ id: string }>("/api/v1/branches/accessible/");
@@ -59,6 +61,10 @@ export default function BranchDetail() {
     ...(canRequest ? [
       { id: "deposit", label: "Add deposit", icon: <IconPlus />, onClick: () => setModal("deposit") },
       { id: "transfer", label: "Transfer to branch", icon: <IconArrowRight />, onClick: () => setModal("transfer") },
+    ] : []),
+    // Head of Finance, or a cashier authorized on this branch (same rule as the API).
+    ...(perm.isHeadOfFinance || (perm.isFinance && accessible.some((b) => b.id === id)) ? [
+      { id: "adjust", label: "Adjust balance", icon: <IconCash />, onClick: () => setAdjustOpen(true) },
     ] : []),
     ...(canEdit ? [{ id: "edit", label: "Edit branch", icon: <IconBuilding />, onClick: () => setEditOpen(true) }] : []),
   ];
@@ -166,6 +172,9 @@ export default function BranchDetail() {
           onDone={() => { setModal(null); load(); }}
         />
       )}
+
+      <BranchAdjustmentModal branch={branch} open={adjustOpen} onClose={() => setAdjustOpen(false)}
+        onDone={() => { setAdjustOpen(false); load(); }} />
 
       <EditBranchModal open={editOpen} onClose={() => setEditOpen(false)} branch={branch} onDone={load} />
     </div>

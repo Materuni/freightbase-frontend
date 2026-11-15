@@ -5,6 +5,8 @@ import { useAuth } from "@/lib/auth";
 import { downloadFile } from "@/lib/download";
 import { fetchAllListItems } from "@/lib/fetchAllListItems";
 import { Button, Select, Field, TextArea } from "@/components/primitives";
+import { AmountInput } from "@/components/finance/AmountInput";
+import { maskAmountInput, parseAmountFromDisplay } from "@/lib/amountFormatting";
 import { DatePicker } from "@/components/form/DatePicker";
 import { DetailActions } from "@/components/DetailActions";
 import type { DetailActionItem } from "@/lib/detailActions";
@@ -62,12 +64,44 @@ function editFormFromFile(file: ClearanceFileDetail): EditForm {
     clearance_sub_type: file.clearance_sub_type || "",
     opened_date: file.opened_date ? file.opened_date.slice(0, 10) : "",
     priority: file.priority || "standard",
-    quotation_agreed: file.quotation_agreed || "0",
-    agency_fee: file.agency_fee || "0",
-    debt_note: file.debt_note || "0",
-    dollar_rate: file.dollar_rate ?? "",
+    quotation_agreed: maskAmountInput(file.quotation_agreed || "", file.currency || "TZS"),
+    agency_fee: maskAmountInput(file.agency_fee || "", file.currency || "TZS"),
+    debt_note: maskAmountInput(file.debt_note || "", file.currency || "TZS"),
+    dollar_rate: maskAmountInput(file.dollar_rate ?? "", ""),
     currency: file.currency || "TZS",
   };
+}
+
+type FinancialsForm = {
+  currency: string;
+  quotation_agreed: string;
+  agency_fee: string;
+  debt_note: string;
+  dollar_rate: string;
+};
+
+function financialsFormFromFile(file: ClearanceFileDetail): FinancialsForm {
+  const currency = file.currency || "USD";
+  const blankZero = (v: string | null | undefined) => (v && parseFloat(v) !== 0 ? maskAmountInput(v, currency) : "");
+  return {
+    currency,
+    quotation_agreed: blankZero(file.quotation_agreed),
+    agency_fee: blankZero(file.agency_fee),
+    debt_note: blankZero(file.debt_note),
+    dollar_rate: blankZero(file.dollar_rate),
+  };
+}
+
+/** Debt note is billed on top of the agreed quote or agency fee, never alone (Thosmamis rule). */
+export function debtNoteError(f: { quotation_agreed: string; agency_fee: string; debt_note: string }) {
+  const n = (v: string) => parseFloat(parseAmountFromDisplay(v) || "0") || 0;
+  return n(f.debt_note) > 0 && n(f.quotation_agreed) <= 0 && n(f.agency_fee) <= 0
+    ? "A debt note is added on top of the agreed quote or the agency fee. Enter one of them first."
+    : undefined;
+}
+
+function financialsRecorded(file: ClearanceFileDetail) {
+  return [file.quotation_agreed, file.agency_fee, file.debt_note].some((v) => parseFloat(v || "0") > 0);
 }
 
 export function useClearanceFileWorkflow(
@@ -104,6 +138,8 @@ export function useClearanceFileWorkflow(
   const [refsForm, setRefsForm] = useState({ pad: file.file_reference_pad ?? "", tansad: file.file_reference_tansad ?? "" });
 
   const [editOpen, setEditOpen] = useState(false);
+  const [financialsOpen, setFinancialsOpen] = useState(false);
+  const [financialsForm, setFinancialsForm] = useState(() => financialsFormFromFile(file));
   const [editForm, setEditForm] = useState<EditForm>(() => editFormFromFile(file));
   const [pdfBusy, setPdfBusy] = useState<"clearance" | "financial" | null>(null);
 
@@ -162,7 +198,9 @@ export function useClearanceFileWorkflow(
 
   const submitPrimary = perms.can_submit_to_hod && (hasPadAndTansad || !perms.can_update_declaration_refs);
   const submitInMore = perms.can_submit_to_hod && !submitPrimary;
-  const statusPrimary = perms.can_update_status && !perms.can_accept_reject && !submitPrimary;
+  // Same rule as Thosmamis: Update status is the primary button only when
+  // nothing else is (no respond / submit / transfer); otherwise it lives in Actions.
+  const statusPrimary = perms.can_update_status && !perms.can_accept_reject && !submitPrimary && !perms.can_transfer;
   const statusInMore = perms.can_update_status && !statusPrimary;
 
   const transferBlurb = useMemo(
@@ -207,6 +245,12 @@ export function useClearanceFileWorkflow(
     setRefsForm({ pad: file.file_reference_pad ?? "", tansad: file.file_reference_tansad ?? "" });
     setErr(null);
     setRefsOpen(true);
+  }
+
+  function openFinancials() {
+    setFinancialsForm(financialsFormFromFile(file));
+    setErr(null);
+    setFinancialsOpen(true);
   }
 
   function openEdit() {
@@ -291,6 +335,11 @@ export function useClearanceFileWorkflow(
     setRefsForm,
     editOpen,
     setEditOpen,
+    financialsOpen,
+    setFinancialsOpen,
+    financialsForm,
+    setFinancialsForm,
+    openFinancials,
     editForm,
     setEditForm,
     pdfBusy,
@@ -341,6 +390,13 @@ export function ClearanceFileActionBar({ wf }: { wf: ClearanceWorkflowState }) {
     const items: DetailActionItem[] = [];
     if (perms.can_edit_file) {
       items.push({ id: "edit", label: "Edit file", onClick: wf.openEdit });
+    }
+    if (perms.can_edit_financials) {
+      items.push({
+        id: "financials",
+        label: financialsRecorded(wf.file) ? "Edit financials" : "Record financials",
+        onClick: wf.openFinancials,
+      });
     }
     if (submitInMore) {
       items.push({ id: "submit-hod-more", label: "Submit to HOD", onClick: wf.openSubmit });
@@ -652,10 +708,10 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
               clearance_sub_type: wf.editForm.clearance_sub_type || null,
               opened_date: wf.editForm.opened_date || null,
               priority: wf.editForm.priority,
-              quotation_agreed: wf.editForm.quotation_agreed || "0",
-              agency_fee: wf.editForm.agency_fee || "0",
-              debt_note: wf.editForm.debt_note || "0",
-              dollar_rate: wf.editForm.dollar_rate || null,
+              quotation_agreed: parseAmountFromDisplay(wf.editForm.quotation_agreed) || "0",
+              agency_fee: parseAmountFromDisplay(wf.editForm.agency_fee) || "0",
+              debt_note: parseAmountFromDisplay(wf.editForm.debt_note) || "0",
+              dollar_rate: parseAmountFromDisplay(wf.editForm.dollar_rate) || null,
               currency: wf.editForm.currency,
             });
             wf.setEditOpen(false);
@@ -692,14 +748,78 @@ export function ClearanceFileWorkflowModals({ wf }: { wf: ClearanceWorkflowState
               <option value="high">High</option>
               <option value="urgent">Urgent</option>
             </Select>
-            <Field label="Agreed quote" placeholder="0.00" value={wf.editForm.quotation_agreed} onChange={(e) => wf.setEditForm((p) => ({ ...p, quotation_agreed: e.target.value }))} />
-            <Field label="Agency fee + VAT" placeholder="0.00" value={wf.editForm.agency_fee} onChange={(e) => wf.setEditForm((p) => ({ ...p, agency_fee: e.target.value }))} />
-            <Field label="Debt note" placeholder="0.00" value={wf.editForm.debt_note} onChange={(e) => wf.setEditForm((p) => ({ ...p, debt_note: e.target.value }))} />
-            <Field label="Estimated rate ($)" placeholder="0.00" value={wf.editForm.dollar_rate} onChange={(e) => wf.setEditForm((p) => ({ ...p, dollar_rate: e.target.value }))} />
+            <AmountInput label="Agreed quote" currency={wf.editForm.currency} value={wf.editForm.quotation_agreed} onValueChange={(v) => wf.setEditForm((p) => ({ ...p, quotation_agreed: v }))} />
+            <AmountInput label="Agency fee + VAT" currency={wf.editForm.currency} value={wf.editForm.agency_fee} onValueChange={(v) => wf.setEditForm((p) => ({ ...p, agency_fee: v }))} />
+            <AmountInput label="Debt note" currency={wf.editForm.currency} value={wf.editForm.debt_note} error={debtNoteError(wf.editForm)} onValueChange={(v) => wf.setEditForm((p) => ({ ...p, debt_note: v }))} />
+            <AmountInput label="Exchange rate (TZS per USD)" currency="" value={wf.editForm.dollar_rate} onValueChange={(v) => wf.setEditForm((p) => ({ ...p, dollar_rate: v }))} />
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="ghost" onClick={() => wf.setEditOpen(false)}>Cancel</Button>
-            <Button type="submit" loading={busy} disabled={!wf.editForm.client || !wf.editForm.description.trim()}>Save file</Button>
+            <Button type="submit" loading={busy} disabled={!wf.editForm.client || !wf.editForm.description.trim() || Boolean(debtNoteError(wf.editForm))}>Save file</Button>
+          </div>
+        </form>
+      </Modal>
+      <Modal open={wf.financialsOpen} onClose={() => wf.setFinancialsOpen(false)}
+        title={financialsRecorded(file) ? "Edit financials" : "Record financials"}
+        subtitle="What the client is billed for this file. Finance can update these at any stage.">
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          const f = wf.financialsForm;
+          if (debtNoteError(f)) return;
+          run(async () => {
+            await api.patch(`/api/v1/clearance-files/${fileId}/financials/`, {
+              currency: f.currency,
+              quotation_agreed: parseAmountFromDisplay(f.quotation_agreed) || "0",
+              agency_fee: parseAmountFromDisplay(f.agency_fee) || "0",
+              debt_note: parseAmountFromDisplay(f.debt_note) || "0",
+              dollar_rate: parseAmountFromDisplay(f.dollar_rate) || null,
+            });
+            wf.setFinancialsOpen(false);
+          });
+        }} className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Select label="Currency" required value={wf.financialsForm.currency}
+              onChange={(e) => {
+                const currency = e.target.value;
+                wf.setFinancialsForm((p) => ({
+                  ...p,
+                  currency,
+                  quotation_agreed: maskAmountInput(p.quotation_agreed, currency),
+                  agency_fee: maskAmountInput(p.agency_fee, currency),
+                  debt_note: maskAmountInput(p.debt_note, currency),
+                }));
+              }}>
+              <option value="USD">USD</option>
+              <option value="TZS">TZS</option>
+              <option value="ZMW">ZMW</option>
+            </Select>
+            <AmountInput label="Exchange rate (TZS per USD)" currency="" placeholder="e.g. 2,550"
+              hint={file.dollar_rate ? undefined : "Defaults to the workspace rate when the file is created."}
+              value={wf.financialsForm.dollar_rate}
+              onValueChange={(v) => wf.setFinancialsForm((p) => ({ ...p, dollar_rate: v }))} />
+            <AmountInput label="Agreed quote" currency={wf.financialsForm.currency}
+              value={wf.financialsForm.quotation_agreed}
+              onValueChange={(v) => wf.setFinancialsForm((p) => ({ ...p, quotation_agreed: v }))} />
+            <AmountInput label="Agency fee (incl. VAT 18%)" currency={wf.financialsForm.currency}
+              hint={(() => {
+                const total = parseFloat(parseAmountFromDisplay(wf.financialsForm.agency_fee) || "0");
+                if (!(total > 0)) return undefined;
+                const before = total / 1.18;
+                const fmt = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                return `${fmt(before)} + VAT ${fmt(total - before)}`;
+              })()}
+              value={wf.financialsForm.agency_fee}
+              onValueChange={(v) => wf.setFinancialsForm((p) => ({ ...p, agency_fee: v }))} />
+            <AmountInput label="Debt note" currency={wf.financialsForm.currency}
+              hint="Added on top of the agreed quote or the agency fee."
+              error={debtNoteError(wf.financialsForm)}
+              value={wf.financialsForm.debt_note}
+              onValueChange={(v) => wf.setFinancialsForm((p) => ({ ...p, debt_note: v }))} />
+          </div>
+          {wf.err && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{wf.err}</p>}
+          <div className="flex justify-end gap-3 pt-2">
+            <Button type="button" variant="ghost" onClick={() => wf.setFinancialsOpen(false)}>Cancel</Button>
+            <Button type="submit" loading={busy} disabled={Boolean(debtNoteError(wf.financialsForm))}>Save financials</Button>
           </div>
         </form>
       </Modal>

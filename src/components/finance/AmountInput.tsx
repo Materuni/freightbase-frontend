@@ -11,6 +11,8 @@ export function AmountInput({
   currency,
   onValueChange,
   label,
+  hint,
+  error,
   compact: isCompact = false,
   ...props
 }: {
@@ -18,6 +20,8 @@ export function AmountInput({
   currency: string;
   onValueChange: (display: string) => void;
   label?: string;
+  hint?: string;
+  error?: string;
   compact?: boolean;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type">) {
   const onChange = (e: ChangeEvent<HTMLInputElement>) => onValueChange(maskAmountInput(e.target.value, currency));
@@ -38,6 +42,8 @@ export function AmountInput({
   return (
     <Field
       label={label}
+      hint={hint}
+      error={error}
       type="text"
       inputMode="decimal"
       value={value}

@@ -1,4 +1,6 @@
 "use client";
+import { parseAmountFromDisplay } from "@/lib/amountFormatting";
+import { AmountInput } from "@/components/finance/AmountInput";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -37,7 +39,7 @@ export default function MyAdvancesPage() {
     try {
       const employee = await resolveMyUserId(email);
       if (!employee) { setError("Could not resolve your employee record."); return; }
-      await api.post("/api/v1/advance-salary-requests/", { ...form, employee });
+      await api.post("/api/v1/advance-salary-requests/", { ...form, amount: parseAmountFromDisplay(form.amount), employee });
       setOpen(false);
       await load();
     } catch (e) { setError(errText(e, "Could not request advance.")); }
@@ -85,7 +87,7 @@ export default function MyAdvancesPage() {
       </Card>
       <Modal open={open} onClose={() => setOpen(false)} title="Request advance">
         <div className="space-y-3">
-          <Field label="Amount" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+          <AmountInput label="Amount" currency={form.currency || "TZS"} value={form.amount} onValueChange={(amount) => setForm({ ...form, amount })} />
           <Select label="Currency" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
             <option>TZS</option><option>USD</option><option>ZMW</option>
           </Select>

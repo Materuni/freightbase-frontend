@@ -54,7 +54,10 @@ export function formatRateForStorage(value: number): string {
 export function buildFxRatesState(
   baseCurrency: CurrencyCode,
   source?: Partial<Record<CurrencyCode, number | string | null>>,
+  /** Workspace default (Settings → Exchange rate). Without one, the USD/TZS field is left blank. */
+  defaultTzsPerUsd?: number | null,
 ): Record<CurrencyCode, string> {
+  const fallback = defaultTzsPerUsd && defaultTzsPerUsd > 0 ? defaultTzsPerUsd : null;
   const fxRates: Record<CurrencyCode, string> = { TZS: "", USD: "", ZMW: "" };
 
   SUPPORTED_FX_CURRENCIES.forEach((currency) => {
@@ -75,14 +78,13 @@ export function buildFxRatesState(
   if (baseCurrency === "TZS") {
     const usdRate = Number(fxRates.USD);
     if (!Number.isFinite(usdRate) || usdRate <= 0 || usdRate === 1) {
-      fxRates.USD = "2700";
+      fxRates.USD = fallback ? formatRateForStorage(fallback) : "";
     }
   }
   if (baseCurrency === "USD") {
     const tzsStoredRate = Number(fxRates.TZS);
-    const defaultInverse = 1 / 2700;
     if (!Number.isFinite(tzsStoredRate) || tzsStoredRate <= 0 || tzsStoredRate === 1) {
-      fxRates.TZS = formatRateForStorage(defaultInverse);
+      fxRates.TZS = fallback ? formatRateForStorage(1 / fallback) : "";
     }
   }
 

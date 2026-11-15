@@ -25,7 +25,7 @@ const resources: WorkbenchResource[] = [
       { name: "office_asset", label: "Office asset", type: "searchable", endpoint: "/api/v1/office-assets/", labelKey: "name", show: (form) => form.order_source === "office" },
       { name: "provider", label: "Provider", type: "searchable", endpoint: "/api/v1/providers/", labelKey: "name", required: true },
       { name: "station", label: "Station", type: "searchable", endpoint: "/api/v1/stations/", labelKey: "name" },
-      { name: "liters_requested", label: "Litres requested", type: "number", required: true }, { name: "unit_price", label: "Unit price", type: "number" },
+      { name: "liters_requested", label: "Litres requested", type: "number", required: true }, { name: "unit_price", label: "Unit price", type: "money" },
       { name: "currency", label: "Currency", type: "select", options: currencies, defaultValue: "TZS" },
       { name: "payment_type", label: "Payment type", type: "select", required: true, options: [{ value: "deposit", label: "Provider cash deposit" }, { value: "credit", label: "Provider credit" }] },
       { name: "reference_code", label: "External reference" }, { name: "notes", label: "Request notes", type: "textarea" },

@@ -179,6 +179,9 @@ export const EXPENSE_STATUS_STYLES: Record<string, string> = {
   pending: "bg-warning-50 text-warning-700",
   approved: "bg-brand-50 text-brand-700",
   paid: "bg-success-50 text-success-700",
+  partially_paid: "bg-warning-50 text-warning-700",
+  not_paid: "bg-ink-100 text-ink-600",
+  rejected: "bg-error-50 text-error-700",
   cancelled: "bg-error-50 text-error-700",
 };
 

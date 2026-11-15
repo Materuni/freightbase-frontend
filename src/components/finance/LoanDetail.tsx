@@ -1,14 +1,18 @@
 "use client";
+import { formatAmountForDisplay, parseAmountFromDisplay } from "@/lib/amountFormatting";
+import { AmountInput } from "@/components/finance/AmountInput";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { api } from "@/lib/api";
+import { usePermissions } from "@/lib/permissions";
 import { Button, Card, Badge, PageLoader, SummaryItem, TextArea, Field, Select } from "@/components/primitives";
 import { ConfirmModal } from "@/components/cash/ConfirmModal";
 import { BranchPicker } from "@/components/BranchPicker";
 import { Modal } from "@/components/Modal";
 import { errText, money } from "@/components/finance/formatters";
 import type { Loan } from "@/components/finance/types";
+import { usePaymentKey } from "@/lib/paymentKey";
 
 const LEVELS = ["guarantor", "hod", "accountant", "management"] as const;
 
@@ -18,6 +22,10 @@ export function LoanDetail({ backHref, backLabel }: { backHref: string; backLabe
   const [act, setAct] = useState<{ level: typeof LEVELS[number]; action: "approve" | "reject" } | null>(null);
   const [comment, setComment] = useState("");
   const [payOpen, setPayOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const canFinance = usePermissions((s) => s.isFinance || s.isOwnerOrAdmin);
+  const payKey = usePaymentKey(payOpen);
   const [editOpen, setEditOpen] = useState(false);
   const [branch, setBranch] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,11 +48,24 @@ export function LoanDetail({ backHref, backLabel }: { backHref: string; backLabe
     finally { setBusy(false); }
   }
 
+  async function cancelDisbursement() {
+    if (!cancelReason.trim()) { setError("Give the reason for cancelling."); return; }
+    setBusy(true); setError(null);
+    try {
+      await api.post(`/api/v1/loans/${loan!.id}/cancel-payment/`, { reason: cancelReason.trim() });
+      setCancelOpen(false);
+      load();
+    } catch (e: any) {
+      setError(errText(e, "Couldn't cancel the disbursement."));
+      setCancelOpen(false);
+    } finally { setBusy(false); }
+  }
+
   async function disburse() {
     if (!loan || !branch) return;
     setBusy(true); setError(null);
     try {
-      await api.post(`/api/v1/loans/${loan.id}/pay/`, { branch, payment_method: "cash" });
+      await api.post(`/api/v1/loans/${loan.id}/pay/`, { branch, payment_method: "cash", idempotency_key: payKey });
       setPayOpen(false);
       load();
     } catch (e) { setError(errText(e, "Disbursement failed.")); }
@@ -56,7 +77,7 @@ export function LoanDetail({ backHref, backLabel }: { backHref: string; backLabe
     setBusy(true); setError(null);
     try {
       await api.patch(`/api/v1/loans/${loan.id}/`, {
-        amount: edit.amount, start_date: edit.start_date,
+        amount: parseAmountFromDisplay(edit.amount), start_date: edit.start_date,
         loan_term_months: Number(edit.loan_term_months), description: edit.description,
       });
       setEditOpen(false);
@@ -66,6 +87,9 @@ export function LoanDetail({ backHref, backLabel }: { backHref: string; backLabe
   }
 
   if (!loan) return <PageLoader />;
+
+  // A mistaken disbursement can be reversed until repayments are recorded.
+  const canCancelDisbursement = canFinance && loan.payment_status === "paid" && loan.repayment_status === "not_paid";
 
   return (
     <div className="space-y-4">
@@ -79,7 +103,7 @@ export function LoanDetail({ backHref, backLabel }: { backHref: string; backLabe
           {canEdit && (
             <Button variant="ghost" onClick={() => {
               setEdit({
-                amount: loan.amount, start_date: loan.start_date,
+                amount: formatAmountForDisplay(loan.amount, loan.currency || "TZS"), start_date: loan.start_date,
                 loan_term_months: String(loan.loan_term_months), description: loan.description || "",
               });
               setEditOpen(true);
@@ -89,6 +113,9 @@ export function LoanDetail({ backHref, backLabel }: { backHref: string; backLabe
             <Button key={level} onClick={() => setAct({ level, action: "approve" })}>Approve as {level}</Button>
           ) : null)}
           {loan.can_pay && <Button onClick={() => setPayOpen(true)}>Disburse</Button>}
+          {canCancelDisbursement && (
+            <Button variant="secondary" onClick={() => { setCancelReason(""); setCancelOpen(true); }}>Cancel disbursement</Button>
+          )}
         </div>
       </div>
       {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
@@ -108,6 +135,12 @@ export function LoanDetail({ backHref, backLabel }: { backHref: string; backLabe
         <TextArea label="Comment" placeholder="Add a note with your decision (optional)" value={comment} onChange={(e) => setComment(e.target.value)} />
         {act?.action === "approve" && <button type="button" className="mt-2 text-sm text-error-600" onClick={() => setAct(act ? { ...act, action: "reject" } : null)}>Reject instead</button>}
       </ConfirmModal>
+      <ConfirmModal open={cancelOpen} onClose={() => !busy && setCancelOpen(false)} onConfirm={cancelDisbursement}
+        title="Cancel disbursement" variant="danger" confirmLabel="Cancel disbursement" loading={busy}
+        subtitle="Reverses the disbursement: cash or mobile money goes back to the branch it came from, and the loan returns to approved-but-unpaid."
+        question="The reversal is kept on the branch ledger. Continue?">
+        <TextArea label="Reason" required placeholder="e.g. Disbursed to the wrong employee" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} />
+      </ConfirmModal>
       <Modal open={payOpen} onClose={() => setPayOpen(false)} title="Disburse loan">
         <BranchPicker value={branch} onChange={setBranch} label="Paying branch" required />
         <div className="mt-5 flex justify-end gap-2">
@@ -117,7 +150,7 @@ export function LoanDetail({ backHref, backLabel }: { backHref: string; backLabe
       </Modal>
       <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit loan">
         <div className="space-y-3">
-          <Field label="Amount" placeholder="0.00" value={edit.amount} onChange={(e) => setEdit({ ...edit, amount: e.target.value })} />
+          <AmountInput label="Amount" currency={loan.currency || "TZS"} value={edit.amount} onValueChange={(amount) => setEdit({ ...edit, amount })} />
           <Field label="Start date" type="date" value={edit.start_date} onChange={(e) => setEdit({ ...edit, start_date: e.target.value })} />
           <Field label="Term (months)" placeholder="e.g. 12" value={edit.loan_term_months} onChange={(e) => setEdit({ ...edit, loan_term_months: e.target.value })} />
           <Select label="Currency" value={loan.currency} disabled><option>{loan.currency}</option></Select>

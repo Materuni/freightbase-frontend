@@ -32,6 +32,9 @@ export interface Trip {
   description: string;
   cancellation_reason: string;
   special_instructions: string;
+  /** Audit: who created / last changed the trip (blank on trips made before this was recorded). */
+  created_by_name: string | null;
+  updated_by_name: string | null;
   status: string;
   created_at: string;
   updated_at: string;

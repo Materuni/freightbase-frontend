@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { maskAmountInput, parseAmountFromDisplay } from "@/lib/amountFormatting";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
@@ -26,7 +27,8 @@ export interface Column {
 export interface FormField {
   name: string;
   label: string;
-  type?: "text" | "number" | "date" | "select";
+  /** "money": thousand-separated while typing, sent without commas. */
+  type?: "text" | "number" | "money" | "date" | "select";
   required?: boolean;
   /** Overrides the placeholder derived from `label` by `fieldPlaceholder`. */
   placeholder?: string;
@@ -123,7 +125,7 @@ export function ResourcePage({
   async function submitAction(e: React.FormEvent) {
     e.preventDefault(); setActionSaving(true); setActionError(null);
     try {
-      await api.post(rowAction!.path(actionRow), actionForm);
+      await api.post(rowAction!.path(actionRow), stripMoneyCommas(actionForm, rowAction!.fields));
       setActionRow(null); setActionForm({}); reload();
     } catch (err: any) {
       const d = err.response?.data;
@@ -248,8 +250,9 @@ export function ResourcePage({
     setSaving(true);
     setFormError(null);
     try {
-      if (editRow) await api.patch(resourceItemUrl(editRow.id), form);
-      else await api.post(endpoint, form);
+      const payload = stripMoneyCommas(form, formFields);
+      if (editRow) await api.patch(resourceItemUrl(editRow.id), payload);
+      else await api.post(endpoint, payload);
       closeForm();
       reload();
     } catch (err: any) {
@@ -479,9 +482,23 @@ function FormInput({ field, value, onChange }: { field: FormField; value: any; o
       </Select>
     );
   }
+  if (field.type === "money") {
+    return <Field label={field.label} type="text" inputMode="decimal" required={field.required}
+      placeholder={field.placeholder ?? "0.00"}
+      value={value === undefined || value === null ? "" : maskAmountInput(String(value), "")}
+      onChange={(e) => onChange(maskAmountInput(e.target.value, ""))} />;
+  }
   return <Field label={field.label} type={field.type ?? "text"} required={field.required}
     placeholder={field.placeholder ?? fieldPlaceholder(field.label, field.type)}
     value={value} onChange={(e) => onChange(e.target.value)} />;
+}
+
+function stripMoneyCommas(values: Record<string, any>, fields: FormField[]) {
+  const out = { ...values };
+  for (const f of fields) {
+    if (f.type === "money" && typeof out[f.name] === "string") out[f.name] = parseAmountFromDisplay(out[f.name]);
+  }
+  return out;
 }
 
 function fmtMoney(v: any) {

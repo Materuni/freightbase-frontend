@@ -85,6 +85,8 @@ const TRANSACTION_META: Record<string, { label: string; direction: "in" | "out" 
   expense: { label: "Expense", direction: "out" },
   transfer_out: { label: "Transfer out", direction: "out" },
   external_payment: { label: "Bank payment", direction: "none" },
+  adjustment_in: { label: "Adjustment up", direction: "in" },
+  adjustment_out: { label: "Adjustment down", direction: "out" },
 };
 
 export function transactionMeta(type: string) {
@@ -135,7 +137,7 @@ export function countryLabel(code: string) {
 }
 
 export function isPendingApproval(txn: Pick<BranchTransaction, "status" | "transaction_type">) {
-  return txn.status === "Pending" && ["deposit", "transfer_out"].includes(txn.transaction_type);
+  return txn.status === "Pending" && ["deposit", "transfer_out", "adjustment_in", "adjustment_out"].includes(txn.transaction_type);
 }
 
 export function parseApiError(err: unknown): string {

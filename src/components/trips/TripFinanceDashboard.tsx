@@ -156,22 +156,21 @@ export function TripProfitSnapshot({
   const spend = summary ? actualSpend(summary) : 0;
   const quoted = summary ? parseNumericValue(summary.total_billable) : NaN;
   const variance = summary ? quoted - spend : NaN;
-  const margin = summary?.margin_percent ?? 0;
-
-  const quotedConverted = summary
-    ? convertAmountToView(quoted, tripCurrency, viewCurrency, tripCurrency, effectiveFxRates)
-    : NaN;
-  const spendConverted = summary
-    ? convertAmountToView(spend, tripCurrency, viewCurrency, tripCurrency, effectiveFxRates)
-    : NaN;
-  const varianceConverted = summary
-    ? convertAmountToView(variance, tripCurrency, viewCurrency, tripCurrency, effectiveFxRates)
-    : NaN;
+  // Gross margin = gross profit / billed, from the same figures shown here
+  // (Thosmamis shows it under Gross profit as "12.5% margin").
+  const margin = Number.isFinite(variance) && quoted > 0 ? (variance / quoted) * 100 : null;
+  const view = (amount: number) => convertAmountToView(amount, tripCurrency, viewCurrency, tripCurrency, effectiveFxRates);
+  const show = (amount: number) => {
+    const converted = view(amount);
+    return Number.isFinite(converted) ? formatCurrencyDisplay(converted, viewCurrency) : "—";
+  };
+  const cash = summary ? parseNumericValue(summary.expenses_paid) : 0;
+  const fuel = summary ? parseNumericValue(summary.fuel_cost) : 0;
 
   return (
     <TripDetailSection
       title="Trip profit snapshot"
-      subtitle="Quoted amount vs paid transportation spend"
+      subtitle="What the client is billed vs what the trip has spent"
       icon={<IconTrend className="h-5 w-5" />}
     >
       {summary?.multi_currency_note && (
@@ -179,31 +178,24 @@ export function TripProfitSnapshot({
           {summary.multi_currency_note}
         </div>
       )}
-      <TripMetricGrid>
+      <TripMetricGrid className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <TripMetricTile
-          label="Quoted amount"
-          value={Number.isFinite(quotedConverted) ? formatCurrencyDisplay(quotedConverted, viewCurrency) : "—"}
-          hint="Total client quotation"
+          label="Billed"
+          value={summary ? show(quoted) : "—"}
+          hint="Quotation and additional charges"
           loading={loading}
         />
         <TripMetricTile
-          label="Actual spend"
-          value={Number.isFinite(spendConverted) ? formatCurrencyDisplay(spendConverted, viewCurrency) : "—"}
-          hint="Paid transportation expenses"
+          label="Spent so far"
+          value={summary ? show(spend) : "—"}
+          hint={summary ? `Cash ${show(cash)} · Fuel ${show(fuel)}` : "Paid cash requests and issued fuel"}
           loading={loading}
         />
         <TripMetricTile
-          label="Variance"
-          value={Number.isFinite(varianceConverted) ? formatCurrencyDisplay(varianceConverted, viewCurrency) : "—"}
-          hint="Quotation minus paid spend"
+          label="Gross profit"
+          value={summary ? show(variance) : "—"}
+          hint={margin === null ? "No billed amount yet" : `${margin.toFixed(1)}% margin`}
           tone={variance >= 0 ? "success" : "error"}
-          loading={loading}
-        />
-        <TripMetricTile
-          label="Margin"
-          value={summary ? `${margin.toFixed(1)}%` : "—"}
-          hint="Gross margin vs. quotation"
-          tone={margin >= 20 ? "success" : margin < 0 ? "error" : "neutral"}
           loading={loading}
         />
       </TripMetricGrid>

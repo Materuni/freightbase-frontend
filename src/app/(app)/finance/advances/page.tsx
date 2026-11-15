@@ -1,4 +1,6 @@
 "use client";
+import { parseAmountFromDisplay } from "@/lib/amountFormatting";
+import { AmountInput } from "@/components/finance/AmountInput";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { apiList } from "@/lib/collections";
@@ -10,6 +12,7 @@ import { EmployeeSelect } from "@/components/finance/EmployeeSelect";
 import { errText, money } from "@/components/finance/formatters";
 import type { Advance } from "@/components/finance/types";
 import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/components/ListCardHeader";
+import { usePaymentKey } from "@/lib/paymentKey";
 
 export default function AdvancesPage() {
   const perms = usePermissions();
@@ -20,6 +23,9 @@ export default function AdvancesPage() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ employee: "", amount: "", currency: "TZS", request_date: "", description: "" });
   const [payId, setPayId] = useState<string | null>(null);
+  const payKey = usePaymentKey(payId);
+  const [cancelId, setCancelId] = useState<string | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
   const [branch, setBranch] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,7 +40,7 @@ export default function AdvancesPage() {
   async function create() {
     setBusy(true); setError(null);
     try {
-      await api.post("/api/v1/advance-salary-requests/", form);
+      await api.post("/api/v1/advance-salary-requests/", { ...form, amount: parseAmountFromDisplay(form.amount) });
       setOpen(false);
       load();
     } catch (e) { setError(errText(e, "Could not request advance.")); }
@@ -48,11 +54,23 @@ export default function AdvancesPage() {
     } catch (e) { setError(errText(e, "Decision failed.")); }
   }
 
+  async function cancelPayment() {
+    if (!cancelId) return;
+    if (!cancelReason.trim()) { setError("Give the reason for cancelling."); return; }
+    setBusy(true); setError(null);
+    try {
+      await api.post(`/api/v1/advance-salary-requests/${cancelId}/cancel-payment/`, { reason: cancelReason.trim() });
+      setCancelId(null);
+      load();
+    } catch (e) { setError(errText(e, "Couldn't cancel the payment.")); setCancelId(null); }
+    finally { setBusy(false); }
+  }
+
   async function markPaid() {
     if (!payId) return;
     setBusy(true); setError(null);
     try {
-      await api.post(`/api/v1/advance-salary-requests/${payId}/mark-paid/`, { branch });
+      await api.post(`/api/v1/advance-salary-requests/${payId}/mark-paid/`, { branch, idempotency_key: payKey });
       setPayId(null);
       load();
     } catch (e) { setError(errText(e, "Payment failed.")); }
@@ -104,6 +122,9 @@ export default function AdvancesPage() {
                     {canPay && row.approval_status === "approved" && row.payment_status !== "paid" && (
                       <RowActionButton onClick={() => setPayId(row.id)}>Mark paid</RowActionButton>
                     )}
+                    {canPay && row.payment_status === "paid" && !row.is_deducted && (
+                      <RowActionButton tone="error" onClick={() => { setCancelReason(""); setCancelId(row.id); }}>Cancel payment</RowActionButton>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -116,7 +137,7 @@ export default function AdvancesPage() {
       <Modal open={open} onClose={() => setOpen(false)} title="Request advance">
         <div className="space-y-3">
           <EmployeeSelect value={form.employee} onChange={(employee) => setForm({ ...form, employee })} />
-          <Field label="Amount" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+          <AmountInput label="Amount" currency={form.currency || "TZS"} value={form.amount} onValueChange={(amount) => setForm({ ...form, amount })} />
           <Select label="Currency" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
             <option>TZS</option><option>USD</option><option>ZMW</option>
           </Select>
@@ -126,6 +147,14 @@ export default function AdvancesPage() {
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
           <Button loading={busy} onClick={create}>Submit</Button>
+        </div>
+      </Modal>
+      <Modal open={!!cancelId} onClose={() => !busy && setCancelId(null)} title="Cancel advance payment"
+        subtitle="Reverses the payout. Cash or mobile money goes back to the branch it came from. Not possible once a salary has deducted it.">
+        <TextArea label="Reason" required placeholder="e.g. Paid twice" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} />
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setCancelId(null)}>Back</Button>
+          <Button variant="danger" loading={busy} onClick={cancelPayment}>Cancel payment</Button>
         </div>
       </Modal>
       <Modal open={!!payId} onClose={() => setPayId(null)} title="Mark advance paid">
