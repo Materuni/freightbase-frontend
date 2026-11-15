@@ -112,12 +112,6 @@ export function BranchBalancesCard() {
 
         {!loading && rows.length > 0 && (
           <>
-          <div className="grid grid-cols-1 border-b border-ink-100 bg-ink-50/70 sm:grid-cols-3 sm:divide-x sm:divide-ink-100">
-            <Total currency="TZS" value={totals.tzs} tone="brand" />
-            <Total currency="USD" value={totals.usd} tone="accent" />
-            <Total currency="ZMW" value={totals.zmw} tone="ink" />
-          </div>
-
           {rows.length > 6 && (
           <div className="border-b border-ink-100 px-5 py-2.5"><label className="relative block w-full sm:w-64">
             <span className="sr-only">Search branches</span>
@@ -150,6 +144,17 @@ export function BranchBalancesCard() {
                   </tr>
                 ))}
               </tbody>
+              {/* The totals sit under their own columns, at the foot of the table. */}
+              {!query && (
+                <tfoot className="sticky bottom-0 z-10 bg-ink-50/95 backdrop-blur-sm">
+                  <tr className="border-t border-ink-200">
+                    <td className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-ink-500">Total</td>
+                    <TotalCell value={totals.tzs} currency="TZS" tone="brand" />
+                    <TotalCell value={totals.usd} currency="USD" tone="accent" />
+                    <TotalCell value={totals.zmw} currency="ZMW" tone="ink" last />
+                  </tr>
+                </tfoot>
+              )}
             </table>
             {visibleRows.length === 0 && (
               <p className="px-5 py-8 text-center text-sm text-ink-400">No branches match “{query}”.</p>
@@ -162,17 +167,12 @@ export function BranchBalancesCard() {
   );
 }
 
-function Total({ currency, value, tone }: { currency: string; value: number; tone: "brand" | "accent" | "ink" }) {
-  const dot = tone === "brand" ? "bg-brand-500" : tone === "accent" ? "bg-accent-500" : "bg-ink-400";
+function TotalCell({ value, currency, tone, last = false }: { value: number; currency: string; tone: "brand" | "accent" | "ink"; last?: boolean }) {
+  const color = value < 0 ? "text-error-600" : tone === "brand" ? "text-brand-700" : tone === "accent" ? "text-accent-700" : "text-ink-800";
   return (
-    <div className="flex items-center justify-between gap-3 px-5 py-3 sm:block">
-      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-ink-400">
-        <span className={`h-2 w-2 rounded-full ${dot}`} /> Total {currency}
-      </div>
-      <div className={`mt-0.5 truncate text-base font-bold tabular-nums ${amountClass(value)}`} title={formatAmount(value, currency)}>
-        {formatAmount(value, currency)}
-      </div>
-    </div>
+    <td className={`${last ? "px-5" : "px-4"} py-3 text-right text-sm font-bold tabular-nums ${color}`}>
+      {formatAmount(value, currency)}
+    </td>
   );
 }
 
