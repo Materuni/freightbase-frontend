@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { PageLoader } from "@/components/primitives";
 import { TripDetailHeader } from "@/components/trips/TripDetailHeader";
 import { TripDetailProvider, useTripDetailLoader } from "@/components/trips/TripDetailContext";
-import { TripSubnav } from "@/components/trips/TripSubnav";
 
 export default function TripDetailLayout({ children }: { children: ReactNode }) {
   const { id } = useParams<{ id: string }>();
@@ -35,14 +34,8 @@ export default function TripDetailLayout({ children }: { children: ReactNode }) 
       reloadAssignments={reloadAssignments}
     >
       <div className="mx-auto max-w-7xl space-y-6">
-        <Link href="/trips" className="inline-block text-sm font-semibold text-brand-600 hover:text-brand-700">
-          ← Trips
-        </Link>
         <TripDetailHeader trip={trip} onUpdated={setTrip} />
-        <div>
-          <TripSubnav assignmentCount={assignments.length} />
-          {children}
-        </div>
+        {children}
       </div>
     </TripDetailProvider>
   );

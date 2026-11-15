@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/permissions";
-import { Button, Card, Badge, RowActionButton } from "@/components/primitives";
+import { Button, Card } from "@/components/primitives";
+import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
+import { ActionsMenu } from "@/components/DetailActions";
 import { IconBuilding } from "@/components/icons";
 import { ListFilterBar, ListTabRibbon } from "@/components/ListFiltersCollapse";
 import { Pagination } from "@/components/Pagination";
@@ -13,8 +15,17 @@ import { EditBranchModal } from "@/components/branches/EditBranchModal";
 import { countryLabel, formatBranchMoney, type Branch } from "@/components/branches/types";
 import { DEFAULT_PAGE_SIZE, paginateLocal } from "@/lib/useList";
 import { fetchAllListItems } from "@/lib/fetchAllListItems";
+import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/components/ListCardHeader";
 
-const money = (v: string) => Number(v ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
+/** A balance without the currency code (the column says which), red if negative. */
+function Balance({ value, currency }: { value: string; currency: string }) {
+  const n = Number(value ?? 0);
+  return (
+    <span className={`whitespace-nowrap font-semibold tabular-nums ${n < 0 ? "text-error-600" : n === 0 ? "text-ink-400" : "text-ink-900"}`}>
+      {formatBranchMoney(n, currency).replace(`${currency} `, "")}
+    </span>
+  );
+}
 
 export default function BranchesPage() {
   const searchParams = useSearchParams();
@@ -28,6 +39,10 @@ export default function BranchesPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [editBranch, setEditBranch] = useState<Branch | null | undefined>(undefined);
+  const [deleting, setDeleting] = useState<Branch | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const router = useRouter();
 
   const load = () => {
     setLoading(true);
@@ -65,27 +80,35 @@ export default function BranchesPage() {
     inactive: items.filter((b) => b.status !== "active").length,
   }), [items]);
 
-  async function deleteBranch(b: Branch) {
-    if (!window.confirm(`Delete branch "${b.name}"? This cannot be undone.`)) return;
-    await api.delete(`/api/v1/branches/${b.id}/`).catch(() => {});
-    load();
+  async function confirmDelete() {
+    if (!deleting) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    try {
+      await api.delete(`/api/v1/branches/${deleting.id}/`);
+      setDeleting(null);
+      load();
+    } catch {
+      setDeleteError("Couldn't delete the branch. Try again.");
+    } finally {
+      setDeleteBusy(false);
+    }
   }
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">
-            <span className="text-brand-500"><IconBuilding className="h-5 w-5" /></span> Branches
-          </h1>
-          <p className="text-sm text-ink-500">Offices holding cash across your workspace</p>
-        </div>
-        {canCreate && <Button onClick={() => setEditBranch(null)}>+ New branch</Button>}
-      </div>
-
       <div className="mb-6"><BranchBalancesCard /></div>
 
       <Card className="overflow-hidden">
+        <div className={LIST_CARD_HEADER}>
+          <div>
+            <h1 className={LIST_CARD_TITLE}>
+              <span className="text-brand-500"><IconBuilding className="h-5 w-5" /></span> Branches
+            </h1>
+            <p className={LIST_CARD_SUBTITLE}>Offices holding cash across your workspace</p>
+          </div>
+          {canCreate && <Button onClick={() => setEditBranch(null)}>+ New branch</Button>}
+        </div>
       <ListFilterBar
         embedded
         searchValue={searchInput}
@@ -109,38 +132,55 @@ export default function BranchesPage() {
             <thead>
               <tr className="border-b border-ink-200 bg-ink-50 text-left text-xs font-semibold uppercase tracking-wide text-ink-500">
                 <th className="px-5 py-3">Branch</th>
-                <th className="px-5 py-3">Code</th>
-                <th className="px-5 py-3">Country</th>
-                <th className="px-5 py-3">TZS</th>
-                <th className="px-5 py-3">USD</th>
-                <th className="px-5 py-3">ZMW</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3"></th>
+                <th className="px-4 py-3">Country</th>
+                <th className="px-4 py-3 text-right">TZS</th>
+                <th className="px-4 py-3 text-right">USD</th>
+                <th className="px-4 py-3 text-right">ZMW</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3"></th>
               </tr>
             </thead>
             <tbody>
-              {loading && <tr><td colSpan={8} className="px-5 py-10 text-center text-ink-400">Loading…</td></tr>}
+              {loading && <tr><td colSpan={7} className="px-5 py-10 text-center text-ink-400">Loading…</td></tr>}
               {!loading && filtered.length === 0 && (
-                <tr><td colSpan={8} className="px-5 py-10 text-center text-ink-400">No branches match.</td></tr>
+                <tr><td colSpan={7} className="px-5 py-10 text-center text-ink-400">No branches match.</td></tr>
               )}
               {paged.pageItems.map((b) => (
                 <tr key={b.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
-                  <td className="px-5 py-3.5">
-                    <Link href={`/branches/${b.id}`} className="font-semibold text-brand-600 hover:text-brand-700">{b.name}</Link>
-                  </td>
-                  <td className="px-5 py-3.5 text-ink-700">{b.branch_code}</td>
-                  <td className="px-5 py-3.5 text-ink-700">{countryLabel(b.country)}</td>
-                  <td className="px-5 py-3.5 font-medium">{money(b.balance_tzs)}</td>
-                  <td className="px-5 py-3.5 font-medium">{money(b.balance_usd)}</td>
-                  <td className="px-5 py-3.5 font-medium">{money(b.balance_kwacha)}</td>
-                  <td className="px-5 py-3.5"><Badge value={b.status} /></td>
-                  <td className="px-5 py-3.5 text-right">
-                    {canCreate && (
-                      <div className="flex justify-end gap-2">
-                        <RowActionButton tone="ink" onClick={() => setEditBranch(b)}>Edit</RowActionButton>
-                        <RowActionButton tone="error" onClick={() => deleteBranch(b)}>Delete</RowActionButton>
+                  {/* Name with the code beneath, like the numbered lists. */}
+                  <td className="px-5 py-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600" aria-hidden>
+                        <IconBuilding className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0 max-w-[240px]">
+                        <Link href={`/branches/${b.id}`} className="block truncate text-sm font-semibold text-ink-900 hover:text-brand-600" title={b.name}>{b.name}</Link>
+                        <span className="block truncate text-xs text-ink-500">
+                          {b.branch_code}{b.is_head_office ? " · Head office" : ""}
+                        </span>
                       </div>
-                    )}
+                    </div>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-ink-600">{countryLabel(b.country)}</td>
+                  <td className="px-4 py-3 text-right"><Balance value={b.balance_tzs} currency="TZS" /></td>
+                  <td className="px-4 py-3 text-right"><Balance value={b.balance_usd} currency="USD" /></td>
+                  <td className="px-4 py-3 text-right"><Balance value={b.balance_kwacha} currency="ZMW" /></td>
+                  <td className={`whitespace-nowrap px-4 py-3 ${b.status === "active" ? "text-ink-600" : "text-error-600"}`}>
+                    {b.status === "active" ? "Active" : "Inactive"}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <div className="flex justify-end">
+                      <ActionsMenu
+                        size="sm"
+                        items={[
+                          { id: "view", label: "View details", icon: <IconBuilding />, onClick: () => router.push(`/branches/${b.id}`) },
+                          ...(canCreate ? [
+                            { id: "edit", label: "Edit branch", onClick: () => setEditBranch(b) },
+                            { id: "delete", label: "Delete branch", destructive: true, onClick: () => { setDeleteError(null); setDeleting(b); } },
+                          ] : []),
+                        ]}
+                      />
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -149,6 +189,15 @@ export default function BranchesPage() {
         </div>
         <Pagination page={paged.page} pageSize={pageSize} count={paged.count} onPageChange={setPage} onPageSizeChange={setPageSize} />
       </Card>
+
+      <Modal open={Boolean(deleting)} onClose={() => setDeleting(null)} tone="danger" title="Delete branch" subtitle={deleting ? `${deleting.name} · ${deleting.branch_code}` : undefined}>
+        <ModalQuestion tone="danger">Delete this branch? This cannot be undone.</ModalQuestion>
+        {deleteError && <p className="mt-3 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{deleteError}</p>}
+        <ModalActions>
+          <Button variant="ghost" onClick={() => setDeleting(null)}>Keep branch</Button>
+          <Button variant="danger" loading={deleteBusy} loadingLabel="Deleting…" onClick={confirmDelete}>Delete branch</Button>
+        </ModalActions>
+      </Modal>
 
       <EditBranchModal
         open={editBranch !== undefined}

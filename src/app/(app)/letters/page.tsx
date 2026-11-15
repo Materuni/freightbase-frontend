@@ -14,6 +14,7 @@ import { useAnalytics } from "@/lib/useAnalytics";
 import { IconFile } from "@/components/icons";
 import { Pagination } from "@/components/Pagination";
 import { ListFilterBar, ListTabRibbon, countActiveFilters, FilterField } from "@/components/ListFiltersCollapse";
+import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/components/ListCardHeader";
 
 interface Letter {
   id: string; reference_number: string; subject: string; sent_to_name: string; category_name: string;
@@ -113,17 +114,6 @@ export default function Letters() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900"><span className="text-brand-500"><IconFile /></span> Letters</h1>
-          <p className="text-sm text-ink-500">Official correspondence — approve, sign and send.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link href="/letters/organizations" className="text-sm font-semibold text-brand-600 hover:text-brand-700">Organizations & categories →</Link>
-          <Button onClick={() => { setErr(null); setOpen(true); }}>+ New letter</Button>
-        </div>
-      </div>
-
       <div className="mb-6">
         <FeatureAnalytics
           loading={analyticsLoading}
@@ -140,6 +130,16 @@ export default function Letters() {
       {actionErr && <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{actionErr}</p>}
 
       <Card className="overflow-hidden">
+        <div className={LIST_CARD_HEADER}>
+          <div>
+            <h1 className={LIST_CARD_TITLE}><span className="text-brand-500"><IconFile /></span> Letters</h1>
+            <p className={LIST_CARD_SUBTITLE}>Official correspondence — approve, sign and send.</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link href="/letters/organizations" className="text-sm font-semibold text-brand-600 hover:text-brand-700">Organizations & categories →</Link>
+            <Button onClick={() => { setErr(null); setOpen(true); }}>+ New letter</Button>
+          </div>
+        </div>
       <ListFilterBar
         embedded
         searchValue={searchInput}

@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { Badge, PageLoader } from "@/components/primitives";
+import { PageLoader } from "@/components/primitives";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import {
   useClearanceFileWorkflow,
@@ -11,10 +11,11 @@ import {
   ClearanceFileWorkflowModals,
 } from "@/components/clearance/ClearanceFileWorkflow";
 import { ClearanceFileDetailSections } from "@/components/clearance/ClearanceDetailsSections";
+import { ClearanceFileHeader } from "@/components/clearance/ClearanceFileHeader";
+import { ClearanceInvoicesCard } from "@/components/clearance/ClearanceInvoicesCard";
 import { ClearanceExpensesSection } from "@/components/clearance/ClearanceExpenses";
-import { ClearanceWorkflowOverview } from "@/components/clearance/ClearanceWorkflowOverview";
+import { clearanceMoneySummary, useClearanceFileMoney } from "@/components/clearance/clearanceMoney";
 import type { ClearanceFileDetail } from "@/components/clearance/types";
-import { formatClientName } from "@/lib/textFormatting";
 
 export default function ClearanceFileDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -69,45 +70,34 @@ function ClearanceFileDetailContent({
   onReload: () => void;
 }) {
   const wf = useClearanceFileWorkflow(id, file, onReload);
+  const money = useClearanceFileMoney(file.id);
+  const moneySummary = useMemo(() => clearanceMoneySummary(file, money.cash, money.fuel), [file, money.cash, money.fuel]);
 
   return (
     <div className="space-y-6">
-      <Link href="/clearance" className="inline-block text-sm font-semibold text-brand-600 hover:text-brand-700">
-        ← Clearance files
-      </Link>
-
-      <div className="flex flex-col gap-4 border-b border-ink-200 pb-5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold text-ink-900">{file.file_number}</h1>
-            <Badge value={file.file_status} />
-          </div>
-          {file.client_name && (
-            <p className="mt-1 text-sm text-ink-500">{formatClientName(file.client_name)}</p>
-          )}
-        </div>
-        <ClearanceFileActionBar wf={wf} />
-      </div>
+      <ClearanceFileHeader file={file} actions={<ClearanceFileActionBar wf={wf} />} />
 
       {wf.err && (
         <p className="rounded-xl border border-error-100 bg-error-50 px-4 py-3 text-sm text-error-700">{wf.err}</p>
       )}
 
-      <ClearanceWorkflowOverview file={file} />
-
       <ClearanceFileDetailSections
         file={file}
-        onTransfer={file.action_permissions.can_transfer ? wf.openTransfer : undefined}
-        onUpdateStatus={file.action_permissions.can_update_status ? wf.openStatus : undefined}
+        moneySummary={moneySummary}
+        moneyLoading={money.loading}
+        onEditFinancials={file.action_permissions.can_edit_financials ? wf.openFinancials : undefined}
+        expenses={<ClearanceExpensesSection fileId={file.id} cash={money.cash} fuel={money.fuel} loading={money.loading} />}
+        invoices={<ClearanceInvoicesCard fileId={file.id} refreshKey={file.updated_at}
+          agreed={{ amount: [file.quotation_agreed, file.agency_fee, file.debt_note].reduce((s, v) => s + (parseFloat(v || "0") || 0), 0), currency: file.currency }}
+          client={{ id: file.client, name: file.client_name }} />}
       />
-
-      <ClearanceExpensesSection fileId={file.id} />
 
       <DocumentsPanel
         appLabel="clearance"
         modelName="clearancefile"
         objectId={file.id}
         canUpload={file.action_permissions.can_upload_documents}
+        subtitle="Supporting documents attached while processing this file."
       />
 
       <ClearanceFileWorkflowModals wf={wf} />

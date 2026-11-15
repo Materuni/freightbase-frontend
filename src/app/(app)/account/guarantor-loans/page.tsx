@@ -7,6 +7,7 @@ import { Button, Card, Badge, TextArea, TableSkeletonRows } from "@/components/p
 import { ConfirmModal } from "@/components/cash/ConfirmModal";
 import { errText, money } from "@/components/finance/formatters";
 import type { Loan } from "@/components/finance/types";
+import { ListCardHeader } from "@/components/ListCardHeader";
 
 export default function GuarantorLoansPage() {
   const [items, setItems] = useState<Loan[]>([]);
@@ -35,13 +36,11 @@ export default function GuarantorLoansPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <Link href="/account" className="text-sm font-semibold text-brand-600">← Account</Link>
-        <h1 className="mt-2 text-2xl font-bold">Guarantor loans</h1>
-        <p className="text-sm text-ink-500">Loans that named you as guarantor. Only you can act at this stage.</p>
-      </div>
+      <Link href="/account" className="inline-block text-sm font-semibold text-brand-600">← Account</Link>
       {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
-      <Card className="overflow-x-auto p-0">
+      <Card className="overflow-hidden p-0">
+        <ListCardHeader title="Guarantor loans" subtitle="Loans that named you as guarantor. Only you can act at this stage." />
+        <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
             <tr>
@@ -71,6 +70,7 @@ export default function GuarantorLoansPage() {
             {!loading && items.length === 0 && <tr><td colSpan={4} className="px-4 py-8 text-center text-ink-400">No loans name you as guarantor.</td></tr>}
           </tbody>
         </table>
+        </div>
       </Card>
       <ConfirmModal
         open={!!act}

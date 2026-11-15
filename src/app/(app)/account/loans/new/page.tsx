@@ -1,4 +1,6 @@
 "use client";
+import { parseAmountFromDisplay } from "@/lib/amountFormatting";
+import { AmountInput } from "@/components/finance/AmountInput";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,7 +23,7 @@ export default function CreateLoanPage() {
     try {
       const employee = await resolveMyUserId(email);
       if (!employee) { setError("Could not resolve your employee record."); return; }
-      await api.post("/api/v1/loans/", { ...form, employee, loan_term_months: Number(form.loan_term_months) });
+      await api.post("/api/v1/loans/", { ...form, amount: parseAmountFromDisplay(form.amount), employee, loan_term_months: Number(form.loan_term_months) });
       router.push("/account/loans");
     } catch (e) { setError(errText(e, "Could not create loan.")); }
     finally { setBusy(false); }
@@ -37,7 +39,7 @@ export default function CreateLoanPage() {
       {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
       <Card className="space-y-3 p-6">
         <EmployeeSelect label="Guarantor" value={form.guarantor} onChange={(guarantor) => setForm({ ...form, guarantor })} />
-        <Field label="Amount" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+        <AmountInput label="Amount" currency={form.currency || "TZS"} value={form.amount} onValueChange={(amount) => setForm({ ...form, amount })} />
         <Select label="Currency" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
           <option>TZS</option><option>USD</option><option>ZMW</option>
         </Select>

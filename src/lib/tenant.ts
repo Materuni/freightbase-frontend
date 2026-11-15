@@ -75,6 +75,13 @@ export function workspaceSubdomainFromDomain(value?: string | null): string | nu
     candidate = hostname.slice(0, -(API_BASE.length + 1)).split(".")[0];
   } else if (hostname.endsWith(`.${BASE}`)) {
     candidate = hostname.slice(0, -(BASE.length + 1)).split(".")[0];
+  } else if (BASE === "localhost" && hostname.includes(".")) {
+    // Local dev against a remote DB (start_dev_with_remote_db.sh): the
+    // backend returns deployed domains such as "acme.api.shehena.co.tz".
+    // Keep the first label so the workspace opens at acme.localhost, which
+    // the backend's dev-only LocalhostAliasTenantMiddleware maps back.
+    // Never reached in production, where BASE is the real domain.
+    candidate = hostname.split(".")[0];
   }
 
   if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(candidate)) return null;

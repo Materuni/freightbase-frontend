@@ -23,13 +23,13 @@ import { formatCashCategoryLabel, formatClientName } from "@/lib/textFormatting"
 
 interface ClearanceFileRef {
   id: string;
-  file_number: string;
+  file_ref: string;
   client_name: string;
   bl_number: string;
   origin: string;
   destination: string;
   file_type_name: string | null;
-  current_stage_name: string | null;
+  latest_clearance_status: string | null;
   file_status: string;
 }
 
@@ -70,6 +70,40 @@ interface PaymentTranche {
   created_at: string;
   description: string;
   branch_name: string | null;
+  payment_method?: string | null;
+  paid_by?: string | null;
+}
+
+const PAY_METHOD: Record<string, string> = { cash: "Cash", mobile: "Mobile money", bank: "Bank transfer", cheque: "Cheque" };
+/** A long client name cut to fit the one-line linked card ("Saadani Logistics Cl…"). */
+const shortClient = (name: string | null | undefined, max = 24) => {
+  const full = formatClientName(name) || name || "";
+  return full.length > max ? `${full.slice(0, max - 1).trimEnd()}…` : full;
+};
+const words = (v: string | null | undefined) => (v ? v.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "—");
+
+/** One line for what the request is linked to: number (opening it), client, route / BL, status. */
+function LinkedRecord({ kind, href, number, lines, status, loading }: {
+  kind: "Trip" | "File"; href: string; number: string | null; lines: Array<string | null | undefined>; status?: string | null; loading?: boolean;
+}) {
+  return (
+    <Card className="flex flex-wrap items-center gap-3 px-5 py-4">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-xs font-bold text-brand-700">{kind === "Trip" ? "TR" : "CF"}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-medium text-ink-500">Linked {kind === "Trip" ? "trip" : "clearance file"}</p>
+        {loading ? (
+          <p className="text-sm text-ink-400">Loading…</p>
+        ) : (
+          <p className="truncate text-sm text-ink-700">
+            <Link href={href} className="font-semibold text-ink-900 hover:text-brand-600">{kind} {number ?? "—"}</Link>
+            {lines.filter(Boolean).map((l, i) => <span key={i}><span className="mx-1.5 text-ink-300">·</span>{l}</span>)}
+          </p>
+        )}
+      </div>
+      {status ? <span className="whitespace-nowrap rounded-full bg-ink-100 px-2.5 py-0.5 text-xs font-medium text-ink-700">{words(status)}</span> : null}
+      <Link href={href} className="whitespace-nowrap text-xs font-semibold text-brand-600 hover:text-brand-700">View {kind === "Trip" ? "trip" : "file"} →</Link>
+    </Card>
+  );
 }
 
 function SectionCard({ title, subtitle, action, children }: {
@@ -217,8 +251,8 @@ export default function CashRequestDetail() {
   const { primary: headerPrimary, overflow: headerOverflow } = resolveSinglePrimaryActions([
     {
       id: "pay",
-      label: "Process payment",
-      shortLabel: "Pay",
+      label: "Process Payment",
+      shortLabel: "Process Payment",
       when: canPay,
       primaryPriority: 1,
       onClick: () => setPayOpen(true),
@@ -272,7 +306,6 @@ export default function CashRequestDetail() {
             {isRejected && <Tag tone="warning">Rejected</Tag>}
             {isCanceled && <Tag>Canceled</Tag>}
           </div>
-          <p className="mt-1 text-sm text-ink-500">{req.request_number}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {!isCanceled && <Badge value={req.approval_status} />}
             <Badge value={req.payment_status} />
@@ -313,6 +346,36 @@ export default function CashRequestDetail() {
               </div>
             )}
           </SectionCard>
+
+          {req.is_file_request && req.clearance_file && (
+            <LinkedRecord
+              kind="File"
+              href={`/clearance/${req.clearance_file}`}
+              number={clearance?.file_ref ?? null}
+              loading={!clearance}
+              lines={clearance ? [
+                shortClient(clearance.client_name),
+                clearance.file_type_name,
+                clearance.bl_number ? `BL ${clearance.bl_number}` : null,
+              ] : []}
+              status={clearance?.latest_clearance_status || clearance?.file_status}
+            />
+          )}
+
+          {req.is_transportation_request && req.trip && (
+            <LinkedRecord
+              kind="Trip"
+              href={`/trips/${req.trip}`}
+              number={trip?.reference ?? null}
+              loading={!trip}
+              lines={trip ? [
+                shortClient(trip.client_name),
+                trip.origin || trip.destination ? `${trip.origin || "—"} → ${trip.destination || "—"}` : null,
+                vehicle ? `${vehicle.name}${vehicle.plate_number ? ` (${vehicle.plate_number})` : ""}` : null,
+              ] : []}
+              status={trip?.trip_status}
+            />
+          )}
 
           <SectionCard title="Financial information">
             <dl className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -355,95 +418,37 @@ export default function CashRequestDetail() {
           {payments.length > 0 && (
             <SectionCard title="Payment transactions" subtitle="Each disbursement can be reversed on its own.">
               <ul className="divide-y divide-ink-100">
-                {payments.map((t) => (
-                  <li key={t.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                    <div>
-                      <p className="text-sm font-semibold text-ink-800">
-                        {t.transaction_type === "expense" ? "Cash / mobile payment" : "Bank / cheque payment"}
-                        {t.is_reversed && <span className="ml-2 text-xs font-medium text-warning-700">Cancelled</span>}
-                      </p>
-                      <p className="mt-0.5 text-sm tabular-nums text-ink-700">{money(t.amount, t.currency)}</p>
-                      {Number(t.charges) > 0 && (
-                        <p className="text-xs text-ink-500">Charges {money(t.charges, t.currency)}</p>
-                      )}
-                      {t.branch_name && <p className="text-xs text-ink-500">Branch: {t.branch_name}</p>}
-                      {t.description && <p className="mt-1 text-xs text-ink-400">{t.description}</p>}
-                    </div>
-                    <div className="flex flex-col items-end gap-2">
-                      <span className="text-xs text-ink-400">{formatDate(t.created_at, true)}</span>
+                {payments.map((t) => {
+                  const method = PAY_METHOD[t.payment_method ?? ""] ?? (t.transaction_type === "expense" ? "Cash / mobile" : "Bank / cheque");
+                  return (
+                    <li key={t.id} className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0 ${t.is_reversed ? "opacity-60" : ""}`}>
+                      <div className="min-w-0">
+                        <p className="text-sm">
+                          <span className={`font-semibold tabular-nums text-ink-900 ${t.is_reversed ? "line-through" : ""}`}>{money(t.amount, t.currency)}</span>
+                          <span className="ml-2 text-ink-600">{method}</span>
+                          {Number(t.charges) > 0 && <span className="ml-2 text-xs text-ink-500">+ {money(t.charges, t.currency)} charges</span>}
+                          {t.is_reversed && <span className="ml-2 rounded-full bg-warning-50 px-2 py-0.5 text-xs font-medium text-warning-700">Cancelled</span>}
+                        </p>
+                        <p className="mt-0.5 text-xs text-ink-500">
+                          {[formatDate(t.created_at, true), t.branch_name, t.paid_by ? `Paid by ${t.paid_by}` : null].filter(Boolean).join(" · ")}
+                        </p>
+                      </div>
                       {canCancelPayment && !t.is_reversed && (
                         <button
                           type="button"
                           className="text-xs font-semibold text-error-600 hover:text-error-700"
                           onClick={() => { setCancelOpen(false); setCancelTx(t); }}
                         >
-                          Cancel this payment
+                          Cancel payment
                         </button>
                       )}
-                    </div>
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ul>
             </SectionCard>
           )}
 
-          {req.is_file_request && req.clearance_file && (
-            <SectionCard
-              title="Clearance file"
-              subtitle="This cash request is linked to a clearance file."
-              action={
-                <Link href={`/clearance/${req.clearance_file}`}>
-                  <Button variant="ghost">View file</Button>
-                </Link>
-              }
-            >
-              {clearance ? (
-                <dl className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <DetailField label="File number">{clearance.file_number}</DetailField>
-                  <DetailField label="Client">{formatClientName(clearance.client_name) || "—"}</DetailField>
-                  <DetailField label="BL number">{clearance.bl_number || "—"}</DetailField>
-                  <DetailField label="File type">{clearance.file_type_name || "—"}</DetailField>
-                  <DetailField label="Origin">{clearance.origin || "—"}</DetailField>
-                  <DetailField label="Destination">{clearance.destination || "—"}</DetailField>
-                  <DetailField label="Stage">{clearance.current_stage_name || "—"}</DetailField>
-                  <DetailField label="Status"><span className="capitalize">{clearance.file_status?.replace(/_/g, " ") ?? "—"}</span></DetailField>
-                </dl>
-              ) : (
-                <p className="text-sm text-ink-400">Loading clearance details…</p>
-              )}
-            </SectionCard>
-          )}
-
-          {req.is_transportation_request && req.trip && (
-            <SectionCard
-              title="Transportation"
-              subtitle="This cash request is linked to a trip."
-              action={
-                <Link href={`/trips/${req.trip}`}>
-                  <Button variant="ghost">View trip</Button>
-                </Link>
-              }
-            >
-              {trip ? (
-                <dl className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <DetailField label="Trip reference">{trip.reference}</DetailField>
-                  <DetailField label="Client">{formatClientName(trip.client_name) || "—"}</DetailField>
-                  <DetailField label="Origin">{trip.origin || "—"}</DetailField>
-                  <DetailField label="Destination">{trip.destination || "—"}</DetailField>
-                  <DetailField label="Departure">{formatDate(trip.departure_date)}</DetailField>
-                  <DetailField label="Trip status"><span className="capitalize">{trip.trip_status?.replace(/_/g, " ") ?? "—"}</span></DetailField>
-                  {vehicle && (
-                    <>
-                      <DetailField label="Vehicle">{vehicle.name}</DetailField>
-                      <DetailField label="Plate">{vehicle.plate_number || "—"}</DetailField>
-                    </>
-                  )}
-                </dl>
-              ) : (
-                <p className="text-sm text-ink-400">Loading trip details…</p>
-              )}
-            </SectionCard>
-          )}
 
           {req.approvals.length > 0 && (
             <SectionCard title="Approval history">
@@ -467,7 +472,6 @@ export default function CashRequestDetail() {
             </SectionCard>
           )}
 
-          <DocumentsPanel appLabel="cash" modelName="cashrequest" objectId={req.id} />
         </div>
 
         <div className="space-y-6 lg:col-span-1">
@@ -481,18 +485,17 @@ export default function CashRequestDetail() {
               </DetailField>
               <DetailField label="Created">{formatDate(req.created_at, true)}</DetailField>
               <DetailField label="Last updated">{formatDate(req.updated_at, true)}</DetailField>
-              {req.approved_at && (
-                <DetailField label="Approved at">{formatDate(req.approved_at, true)}</DetailField>
-              )}
-              <DetailField label="Payment branch">
-                {branch ? `${branch.name} (${branch.branch_code})` : req.branch ? "—" : "Not assigned"}
-              </DetailField>
               {req.bulk_payment_batch && (
                 <DetailField label="Bulk payment">Part of a bulk payment batch</DetailField>
               )}
             </dl>
           </SectionCard>
         </div>
+      </div>
+
+      {/* Full width, below both columns. */}
+      <div className="mt-6">
+        <DocumentsPanel appLabel="cash" modelName="cashrequest" objectId={req.id} />
       </div>
 
       <ApprovalModal open={approvalOpen} onClose={() => setApprovalOpen(false)} request={req} onDone={load} />

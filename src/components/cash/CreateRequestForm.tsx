@@ -94,7 +94,7 @@ export function CreateRequestForm() {
   useEffect(() => {
     if (!prefillFile) return;
     api.get(`/api/v1/clearance-files/${prefillFile}/`)
-      .then((r) => setPrefillFileLabel(r.data.file_number || prefillFile))
+      .then((r) => setPrefillFileLabel(r.data.file_ref || prefillFile))
       .catch(() => setPrefillFileLabel(prefillFile));
   }, [prefillFile]);
 
@@ -286,11 +286,11 @@ export function CreateRequestForm() {
               endpoint="/api/v1/clearance-files/"
               minSearchLength={1}
               emptyHint="Type a file number, BL, or client name to search…"
-              mapItem={(f: { id: string; file_number: string; client_name?: string; bl_number?: string }) => {
+              mapItem={(f: { id: string; file_ref: string; client_name?: string; bl_number?: string }) => {
                 const client = formatClientName(f.client_name) || f.client_name;
                 return {
                   value: f.id,
-                  label: client ? `${f.file_number} · ${client}` : f.file_number,
+                  label: client ? `${f.file_ref} · ${client}` : f.file_ref,
                   description: f.bl_number ? `BL ${f.bl_number}` : undefined,
                 };
               }}
@@ -324,12 +324,12 @@ export function CreateRequestForm() {
             </div>
             <SearchableSelect
               label="Trip *"
-              placeholder="Type to search trip reference…"
+              placeholder="Type to search trip number…"
               value={trip}
               onChange={(v) => { setTrip(v); setVehicle(""); }}
               endpoint="/api/v1/trips/"
               minSearchLength={1}
-              emptyHint="Type a trip reference, origin, or destination to search…"
+              emptyHint="Type a trip number, origin, or destination to search…"
               mapItem={(t: any) => {
                 const client = formatClientName(t.client_name) || t.client_name;
                 const route = t.origin && t.destination ? `${t.origin} → ${t.destination}` : null;

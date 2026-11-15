@@ -7,6 +7,7 @@ import { Button, Card, Badge, TableSkeletonRows } from "@/components/primitives"
 import { errText, money } from "@/components/finance/formatters";
 import { formatDisplayLabel } from "@/lib/textFormatting";
 import type { Loan } from "@/components/finance/types";
+import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/components/ListCardHeader";
 
 export default function MyLoansPage() {
   const [items, setItems] = useState<Loan[]>([]);
@@ -22,16 +23,17 @@ export default function MyLoansPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-end justify-between">
-        <div>
-          <Link href="/account" className="text-sm font-semibold text-brand-600">← Account</Link>
-          <h1 className="mt-2 text-2xl font-bold">My loans</h1>
-          <p className="text-sm text-ink-500">Loans you requested. Approval is guarantor → HOD → accountant → management.</p>
-        </div>
-        <Link href="/account/loans/new"><Button type="button">Request loan</Button></Link>
-      </div>
+      <Link href="/account" className="inline-block text-sm font-semibold text-brand-600">← Account</Link>
       {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
-      <Card className="overflow-x-auto p-0">
+      <Card className="overflow-hidden p-0">
+        <div className={LIST_CARD_HEADER}>
+          <div>
+            <h1 className={LIST_CARD_TITLE}>My loans</h1>
+            <p className={LIST_CARD_SUBTITLE}>Loans you requested. Approval is guarantor → HOD → accountant → management.</p>
+          </div>
+          <Link href="/account/loans/new"><Button type="button">Request loan</Button></Link>
+        </div>
+        <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
             <tr>
@@ -60,6 +62,7 @@ export default function MyLoansPage() {
             {!loading && items.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-ink-400">You have no loans.</td></tr>}
           </tbody>
         </table>
+        </div>
       </Card>
     </div>
   );

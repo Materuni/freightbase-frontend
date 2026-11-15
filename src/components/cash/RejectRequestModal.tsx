@@ -42,7 +42,7 @@ export function RejectRequestModal({
 
   return (
     <Modal open={open} onClose={onClose} title="Reject request" tone="danger"
-      subtitle={`${request.request_number} is approved but not yet paid.`}>
+      subtitle="This request is approved but not yet paid.">
       <form onSubmit={submit} className="space-y-4">
         <div className="grid grid-cols-2 gap-3 rounded-lg bg-ink-50 p-4 text-sm">
           <SummaryItem label="Request">{request.request_number}</SummaryItem>

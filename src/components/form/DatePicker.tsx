@@ -49,6 +49,9 @@ export function DatePicker({
     const el = document.getElementById(inputId);
     if (!el || disabled) return;
 
+    let frame = 0;
+    let lastTop = NaN;
+    let lastLeft = NaN;
     const fp = flatpickr(el, {
       dateFormat: "Y-m-d",
       defaultDate: value || undefined,
@@ -56,14 +59,39 @@ export function DatePicker({
       maxDate: maxDate || undefined,
       allowInput: true,
       appendTo: document.body,
-      position: "below left",
+      // Above the field when there is no room below (the end of a form or a window).
+      position: "auto left",
       onChange: (_dates, dateStr) => {
         onValueChangeRef.current?.(dateStr || "");
       },
+      onOpen: () => {
+        cancelAnimationFrame(frame);
+        lastTop = NaN;
+        frame = requestAnimationFrame(follow);
+      },
+      onClose: () => cancelAnimationFrame(frame),
     });
+
+    // The calendar lives on <body> while the page scrolls inside its own panel
+    // (and forms inside windows): every frame while it is open, keep it against
+    // its field -- whatever moved the field -- and close it once the field has
+    // left the screen.
+    function follow() {
+      const inst = instanceRef.current as (FlatpickrInstance & { _positionCalendar?: () => void }) | null;
+      if (!inst?.isOpen) return;
+      const box = inst.input.getBoundingClientRect();
+      if (box.bottom < 0 || box.top > window.innerHeight) { inst.close(); return; }
+      if (box.top !== lastTop || box.left !== lastLeft) {
+        lastTop = box.top;
+        lastLeft = box.left;
+        inst._positionCalendar?.();
+      }
+      frame = requestAnimationFrame(follow);
+    }
 
     instanceRef.current = Array.isArray(fp) ? fp[0] : fp;
     return () => {
+      cancelAnimationFrame(frame);
       instanceRef.current?.destroy();
       instanceRef.current = null;
     };

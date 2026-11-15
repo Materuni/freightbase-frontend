@@ -1,11 +1,19 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Archivo } from "next/font/google";
+import { Plus_Jakarta_Sans, Archivo, Inter } from "next/font/google";
 import { THEME_BOOTSTRAP } from "@/lib/theme";
 import { PLATFORM_NAME } from "@/lib/brand";
 import { DEFAULT_OG_IMAGE, GOOGLE_SITE_VERIFICATION, SITE_URL } from "@/lib/seo";
 
-/** UI + body text across the product app and marketing site. */
+/** Text inside the product app (everything under AppShell) — see
+ * "App typography" in globals.css. The same face Thosmamis moved to. */
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-inter",
+});
+
+/** Body text on the marketing site and the sign-in / sign-up pages. */
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   display: "swap",
@@ -71,7 +79,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${archivo.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${jakarta.variable} ${archivo.variable} ${inter.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
       </head>

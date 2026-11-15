@@ -5,7 +5,8 @@ import { usePermissions } from "@/lib/permissions";
 import { DEFAULT_PAGE_SIZE, useList, usePagedList } from "@/lib/useList";
 import { stripFilterParams, usePersistedFilters } from "@/lib/persistFilters";
 import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
-import { Button, Card, Badge, TableSkeletonRows, Select } from "@/components/primitives";
+import { Button, Card, TableSkeletonRows, Select } from "@/components/primitives";
+import { CashStatusPill } from "@/components/cash/CashStatusPill";
 import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
 import { BranchPicker } from "@/components/BranchPicker";
 import { IconCash, IconCheck } from "@/components/icons";
@@ -16,6 +17,7 @@ import { SearchableSelect } from "@/components/SearchableSelect";
 import { Pagination } from "@/components/Pagination";
 import { ListFilterBar, ListTabRibbon, countActiveFilters, FilterDateRange, FilterField } from "@/components/ListFiltersCollapse";
 import { formatCashCategoryLabel, truncateCashCategoryForTable } from "@/lib/textFormatting";
+import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/components/ListCardHeader";
 
 const PAYMENT_METHOD_CHIP: Record<string, string> = { cash: "Cash", bank: "Bank", cheque: "Chq", mobile: "Mob" };
 const CASH_FILTERS_KEY = "shehena.cash.filters.v1";
@@ -152,19 +154,18 @@ export default function CashRequests() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900"><span className="text-brand-500"><IconCash /></span> Cash requests</h1>
-          <p className="text-sm text-ink-500">Manage and track cash requests across your workspace.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link href="/cash/create"><Button>+ New request</Button></Link>
-        </div>
-      </div>
-
       {canSeeAll && <div className="mb-6"><BranchBalancesCard /></div>}
 
       <Card className="overflow-visible">
+        <div className={LIST_CARD_HEADER}>
+          <div>
+            <h1 className={LIST_CARD_TITLE}><span className="text-brand-500"><IconCash /></span> Cash requests</h1>
+            <p className={LIST_CARD_SUBTITLE}>Manage and track cash requests across your workspace.</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link href="/cash/create"><Button>+ New request</Button></Link>
+          </div>
+        </div>
       <ListFilterBar
         embedded
         searchValue={searchInput}
@@ -190,17 +191,17 @@ export default function CashRequests() {
           endpoint="/api/v1/clearance-files/"
           minSearchLength={1}
           emptyHint="Type a file number, BL, or client name to search…"
-          mapItem={(f: { id: string; file_number: string }) => ({ value: f.id, label: f.file_number })}
+          mapItem={(f: { id: string; file_ref: string }) => ({ value: f.id, label: f.file_ref })}
           initialOption={filters.clearance_file ? { value: filters.clearance_file, label: filters.clearance_file__label || "Selected file" } : null}
         />
         <SearchableSelect
           label="Transportation"
-          placeholder="Type a trip reference…"
+          placeholder="Type a trip number…"
           value={filters.trip ?? ""}
           onChange={(v, opt) => setFilter("trip", v, opt?.label)}
           endpoint="/api/v1/trips/"
           minSearchLength={1}
-          emptyHint="Type a trip reference, origin, or destination to search…"
+          emptyHint="Type a trip number, origin, or destination to search…"
           mapItem={(t: { id: string; reference: string }) => ({ value: t.id, label: t.reference })}
           initialOption={filters.trip ? { value: filters.trip, label: filters.trip__label || "Selected trip" } : null}
         />
@@ -329,7 +330,7 @@ export default function CashRequests() {
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge value={r.approval_status} />
+                        <CashStatusPill value={r.approval_status} />
                         {r.approval_status === "pending" && r.urgency === "urgent" && (
                           <span className="rounded bg-error-100 px-1.5 py-0.5 text-[10px] font-semibold text-error-700">Urgent</span>
                         )}
@@ -337,7 +338,7 @@ export default function CashRequests() {
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge value={r.payment_status} />
+                        <CashStatusPill value={r.payment_status} />
                         {r.payment_status !== "paid" && r.preferred_payment_method && (
                           <span className="rounded bg-ink-100 px-1.5 py-0.5 text-[10px] font-semibold text-ink-500">
                             {PAYMENT_METHOD_CHIP[r.preferred_payment_method] ?? r.preferred_payment_method}

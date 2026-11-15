@@ -1,8 +1,9 @@
 "use client";
 
+import { maskAmountInput, parseAmountFromDisplay } from "@/lib/amountFormatting";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
-import { usePagedList } from "@/lib/useList";
+import { DEFAULT_PAGE_SIZE, usePagedList } from "@/lib/useList";
 import { Badge, Button, Card, Checkbox, Field, PageLoader, RowActionButton, Select, TextArea } from "@/components/primitives";
 import { Modal } from "@/components/Modal";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -10,11 +11,15 @@ import { Pagination } from "@/components/Pagination";
 import { MultiSelect } from "@/components/MultiSelect";
 import { useList } from "@/lib/useList";
 import { fieldPlaceholder } from "@/lib/placeholders";
+import { ListCardHeader } from "@/components/ListCardHeader";
+import { ListTabRibbon } from "@/components/ListFiltersCollapse";
+import { newPaymentKey } from "@/lib/paymentKey";
 
 export type WorkbenchField = {
   name: string;
   label: string;
-  type?: "text" | "number" | "date" | "textarea" | "select" | "checkbox" | "searchable" | "multi-searchable";
+  /** "money": thousand-separated while typing, sent without commas. */
+  type?: "text" | "number" | "money" | "date" | "textarea" | "select" | "checkbox" | "searchable" | "multi-searchable";
   required?: boolean;
   placeholder?: string;
   hint?: string;
@@ -45,6 +50,8 @@ export type WorkbenchAction = {
   description?: string;
   submitLabel?: string;
   resultTitle?: string;
+  /** Moves money: sends an idempotency_key made when the dialog opens, so a retry can't pay twice. */
+  payment?: boolean;
 };
 
 export type WorkbenchResource = {
@@ -61,6 +68,12 @@ export type WorkbenchResource = {
   canView?: boolean;
   searchPlaceholder?: string;
   emptyMessage?: string;
+  /** Ribbon above the table; the active tab's params are added to the list query. */
+  tabs?: Array<{ key: string; label: string; params?: Record<string, string> }>;
+  /** Rendered above the table, e.g. totals for the list. */
+  summary?: React.ReactNode;
+  /** Called after a record is created, changed, removed or acted on. */
+  onChanged?: () => void;
 };
 
 export type WorkbenchInsight = {
@@ -89,7 +102,10 @@ function cleanPayload(form: Record<string, any>, fields: WorkbenchField[] = []) 
     if (field.show && !field.show(form)) continue;
     const value = form[field.name];
     if (field.type === "checkbox") result[field.name] = Boolean(value);
-    else if (value !== "" && value !== undefined) result[field.name] = field.serialize ? field.serialize(value) : value;
+    else if (value !== "" && value !== undefined) {
+      const clean = field.type === "money" ? parseAmountFromDisplay(String(value)) : value;
+      result[field.name] = field.serialize ? field.serialize(clean) : clean;
+    }
   }
   return result;
 }
@@ -142,6 +158,9 @@ function WorkbenchInput({ field, value, onChange }: { field: WorkbenchField; val
       </Select>
     );
   }
+  if (field.type === "money") {
+    return <Field label={field.label} hint={field.hint} required={field.required} placeholder={field.placeholder ?? "0.00"} type="text" inputMode="decimal" value={value === undefined || value === null || value === "" ? "" : maskAmountInput(String(value), "")} onChange={(event) => onChange(maskAmountInput(event.target.value, ""))} />;
+  }
   return <Field label={field.label} hint={field.hint} required={field.required} placeholder={placeholder} type={field.type ?? "text"} value={value ?? ""} onChange={(event) => onChange(event.target.value)} />;
 }
 
@@ -180,15 +199,22 @@ function ResourcePane({ resource }: { resource: WorkbenchResource }) {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
-  const endpoint = useMemo(() => search ? `${resource.endpoint}?search=${encodeURIComponent(search)}` : resource.endpoint, [resource.endpoint, search]);
-  const { items, count, loading, error, reload } = usePagedList(endpoint, page, pageSize);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [tab, setTab] = useState(resource.tabs?.[0]?.key ?? "");
+  const endpoint = useMemo(() => {
+    const params = new URLSearchParams(resource.tabs?.find((t) => t.key === tab)?.params ?? {});
+    if (search) params.set("search", search);
+    const qs = params.toString();
+    return qs ? `${resource.endpoint}?${qs}` : resource.endpoint;
+  }, [resource.endpoint, resource.tabs, search, tab]);
+  const { items, count, loading, error, reload: reloadList } = usePagedList(endpoint, page, pageSize);
+  const reload = () => { reloadList(); resource.onChanged?.(); };
   const [editing, setEditing] = useState<any | "new" | null>(null);
   const [viewing, setViewing] = useState<any | null>(null);
   const [form, setForm] = useState<Record<string, any>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [actionState, setActionState] = useState<{ row: any; action: WorkbenchAction } | null>(null);
+  const [actionState, setActionState] = useState<{ row: any; action: WorkbenchAction; key: string } | null>(null);
   const [actionForm, setActionForm] = useState<Record<string, any>>({});
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionResult, setActionResult] = useState<any | null>(null);
@@ -221,7 +247,7 @@ function ResourcePane({ resource }: { resource: WorkbenchResource }) {
   }
 
   function openAction(row: any, action: WorkbenchAction) {
-    setActionState({ row, action }); setActionForm(createDefaults(action.fields)); setActionError(null); setActionResult(null);
+    setActionState({ row, action, key: newPaymentKey() }); setActionForm(createDefaults(action.fields)); setActionError(null); setActionResult(null);
   }
 
   async function submitAction(event: React.FormEvent) {
@@ -233,7 +259,10 @@ function ResourcePane({ resource }: { resource: WorkbenchResource }) {
       const method = action.method ?? "post";
       const response = method === "get"
         ? await api.get(action.path(row))
-        : await api[method](action.path(row), cleanPayload(actionForm, action.fields));
+        : await api[method](action.path(row), {
+          ...cleanPayload(actionForm, action.fields),
+          ...(action.payment ? { idempotency_key: actionState.key } : {}),
+        });
       if (method === "get" || action.resultTitle) setActionResult(response.data);
       else { setActionState(null); reload(); }
     } catch (reason) { setActionError(apiError(reason, "The action could not be completed.")); }
@@ -244,11 +273,15 @@ function ResourcePane({ resource }: { resource: WorkbenchResource }) {
   const canEdit = resource.canEdit ?? Boolean(resource.fields?.length);
   return (
     <div>
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div><h2 className="text-xl font-bold text-ink-900">{resource.label}</h2><p className="mt-1 max-w-3xl text-sm text-ink-500">{resource.description}</p></div>
-        {canCreate && <Button onClick={() => openForm("new")}>+ New {resource.label.replace(/s$/, "").toLowerCase()}</Button>}
-      </div>
+      {resource.summary}
       <Card className="overflow-hidden">
+        <ListCardHeader
+          as="h2" title={resource.label} subtitle={resource.description}
+          actions={canCreate ? <Button onClick={() => openForm("new")}>+ New {resource.label.replace(/s$/, "").toLowerCase()}</Button> : undefined}
+        />
+        {resource.tabs?.length ? (
+          <ListTabRibbon items={resource.tabs.map((t) => ({ key: t.key, label: t.label }))} value={tab} onChange={(key) => { setTab(key); setPage(1); }} />
+        ) : null}
         <div className="border-b border-ink-100 bg-ink-50/50 p-4">
           <Field aria-label="Search" placeholder={resource.searchPlaceholder ?? `Search ${resource.label.toLowerCase()}…`} value={searchInput} onChange={(event) => setSearchInput(event.target.value)} className="max-w-md" />
         </div>

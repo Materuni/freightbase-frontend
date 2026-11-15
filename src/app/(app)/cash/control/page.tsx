@@ -9,7 +9,7 @@ const resources: WorkbenchResource[] = [
     description: "Only cash requests whose current approval level can be decided by you.",
     columns: [{ key: "request_number", label: "Request" }, { key: "requested_by_name", label: "Requested by" }, { key: "description", label: "Description" }, { key: "amount_requested", label: "Requested", money: true }, { key: "urgency", label: "Urgency", badge: true }, { key: "approval_status", label: "Approval", badge: true }],
     actions: [
-      { label: "Approve", path: (row) => `/api/v1/cash-requests/${row.id}/approve/`, show: (row) => row.can_approve !== false, fields: [{ name: "amount_approved", label: "Approved amount", type: "number", required: true }, { name: "notes", label: "Approval notes", type: "textarea" }] },
+      { label: "Approve", path: (row) => `/api/v1/cash-requests/${row.id}/approve/`, show: (row) => row.can_approve !== false, fields: [{ name: "amount_approved", label: "Approved amount", type: "money", required: true }, { name: "notes", label: "Approval notes", type: "textarea" }] },
       { label: "Reject", tone: "error", path: (row) => `/api/v1/cash-requests/${row.id}/reject/`, show: (row) => row.can_reject !== false, fields: [{ name: "notes", label: "Reason", type: "textarea", required: true }] },
     ],
   },

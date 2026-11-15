@@ -14,25 +14,28 @@ export function TripDetailSection({
   action,
   children,
   noPadding,
+  tone = "bg-brand-50 text-brand-600",
 }: {
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
   icon?: ReactNode;
+  /** Icon tile colours, as on the clearance file cards (e.g. "bg-success-50 text-success-600"). */
+  tone?: string;
   action?: ReactNode;
   children: ReactNode;
   noPadding?: boolean;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-ink-200 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-xl border border-ink-200 bg-white">
       <div className="flex flex-col gap-3 border-b border-ink-200 px-6 py-4 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
           {icon && (
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg [&>svg]:h-5 [&>svg]:w-5 ${tone}`}>
               {icon}
             </span>
           )}
           <div>
-            <h2 className="text-lg font-semibold text-ink-900">{title}</h2>
+            <h2 className="text-base font-semibold text-ink-900">{title}</h2>
             {subtitle && <p className="text-sm text-ink-500">{subtitle}</p>}
           </div>
         </div>
@@ -179,6 +182,9 @@ export const EXPENSE_STATUS_STYLES: Record<string, string> = {
   pending: "bg-warning-50 text-warning-700",
   approved: "bg-brand-50 text-brand-700",
   paid: "bg-success-50 text-success-700",
+  partially_paid: "bg-warning-50 text-warning-700",
+  not_paid: "bg-ink-100 text-ink-600",
+  rejected: "bg-error-50 text-error-700",
   cancelled: "bg-error-50 text-error-700",
 };
 

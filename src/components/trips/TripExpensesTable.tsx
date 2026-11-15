@@ -15,12 +15,14 @@ import { RowActionButton } from "@/components/primitives";
 import { useState } from "react";
 
 const EXPENSE_COLUMNS = [
+  // Who/what first, then the money, then approval → payment → date.
   { key: "category", label: "Category" },
-  { key: "status", label: "Status" },
-  { key: "amount", label: "Amount" },
-  { key: "date", label: "Incurred date" },
   { key: "created_by", label: "Created by" },
   { key: "truck", label: "Truck" },
+  { key: "amount", label: "Amount" },
+  { key: "approval", label: "Approval" },
+  { key: "payment", label: "Payment" },
+  { key: "date", label: "Incurred date" },
   { key: "actions", label: "" },
 ];
 
@@ -38,11 +40,6 @@ function expenseAmount(expense: TransportationExpense) {
     return expense.amount_approved;
   }
   return expense.amount_requested;
-}
-
-function expenseStatus(expense: TransportationExpense) {
-  if (expense.payment_status === "paid") return "paid";
-  return expense.operational_status || "pending";
 }
 
 function categoryLabel(expense: TransportationExpense) {
@@ -107,17 +104,20 @@ export function TripExpensesTable({
                 </span>
               )}
             </TripTableCell>
-            <TripTableCell>
-              <ExpenseStatusPill status={expenseStatus(e)} />
-            </TripTableCell>
-            <TripTableCell className="font-medium text-ink-900">
-              {money(expenseAmount(e), e.currency)}
-            </TripTableCell>
-            <TripTableCell>{formatDate(e.incurred_at || e.created_at)}</TripTableCell>
             <TripTableCell>{e.requested_by_name || "—"}</TripTableCell>
             <TripTableCell className={e.assignment ? "font-semibold text-ink-900" : "text-ink-500"}>
               {truckLabel(e, assignments)}
             </TripTableCell>
+            <TripTableCell className="font-medium text-ink-900">
+              {money(expenseAmount(e), e.currency)}
+            </TripTableCell>
+            <TripTableCell>
+              <ExpenseStatusPill status={e.operational_status || "pending"} />
+            </TripTableCell>
+            <TripTableCell>
+              <ExpenseStatusPill status={e.payment_status || "not_paid"} />
+            </TripTableCell>
+            <TripTableCell className="whitespace-nowrap">{formatDate(e.incurred_at || e.created_at)}</TripTableCell>
             <TripTableCell>
               <RowActionButton tone="ink" disabled={resyncing === e.id} onClick={() => resync(e.id)}>
                 {resyncing === e.id ? "Syncing…" : "Resync"}

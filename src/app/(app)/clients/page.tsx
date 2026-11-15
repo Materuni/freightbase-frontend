@@ -13,6 +13,7 @@ import { EditClientModal } from "@/components/clients/EditClientModal";
 import type { Client } from "@/components/clients/types";
 import { IconUsers } from "@/components/icons";
 import { formatClientName } from "@/lib/textFormatting";
+import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/components/ListCardHeader";
 
 type ListTab = "all" | "active" | "inactive" | "clearance" | "transport";
 
@@ -74,18 +75,17 @@ export default function Clients() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">
-            <span className="text-brand-500"><IconUsers /></span>
-            Clients
-          </h1>
-          <p className="text-sm text-ink-500">Manage clients for clearance and transportation services</p>
-        </div>
-        <Link href="/clients/create"><Button>+ New client</Button></Link>
-      </div>
-
       <Card className="overflow-visible">
+        <div className={LIST_CARD_HEADER}>
+          <div>
+            <h1 className={LIST_CARD_TITLE}>
+              <span className="text-brand-500"><IconUsers /></span>
+              Clients
+            </h1>
+            <p className={LIST_CARD_SUBTITLE}>Manage clients for clearance and transportation services</p>
+          </div>
+          <Link href="/clients/create"><Button>+ New client</Button></Link>
+        </div>
       <ListFilterBar
         embedded
         searchValue={searchInput}
@@ -167,7 +167,7 @@ export default function Clients() {
                     <div className="flex justify-end">
                       <ActionsMenu
                         label="Actions"
-                        triggerClassName="!px-3 !py-1.5 text-xs"
+                        size="sm"
                         items={[
                           { id: "view", label: "View details", onClick: () => router.push(`/clients/${c.id}`) },
                           { id: "edit", label: "Edit", onClick: () => setEditClient(c) },

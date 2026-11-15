@@ -1,4 +1,6 @@
 "use client";
+import { parseAmountFromDisplay } from "@/lib/amountFormatting";
+import { AmountInput } from "@/components/finance/AmountInput";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Button, Field, TextArea, Select } from "@/components/primitives";
@@ -7,6 +9,7 @@ import { BranchPicker } from "@/components/BranchPicker";
 import { money } from "./formatters";
 import { errText } from "./formatters";
 import type { Salary } from "./types";
+import { usePaymentKey } from "@/lib/paymentKey";
 
 const METHODS = [
   { value: "bank", label: "Bank transfer" },
@@ -26,6 +29,7 @@ export function PaySalaryModal({
 }) {
   const [branch, setBranch] = useState<string | null>(null);
   const [method, setMethod] = useState("bank");
+  const paymentKey = usePaymentKey(open && salary ? salary.id : null);
   const [charges, setCharges] = useState("");
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
@@ -52,12 +56,12 @@ export function PaySalaryModal({
       if (isBulk && bulkIds) {
         await api.post("/api/v1/salaries/bulk-pay/", {
           salary_ids: bulkIds, branch, payment_method: method,
-          total_charges: charges || "0", reference_number: reference, notes,
+          total_charges: parseAmountFromDisplay(charges) || "0", reference_number: reference, notes,
         });
       } else if (salary) {
         await api.post(`/api/v1/salaries/${salary.id}/pay/`, {
-          branch, payment_method: method, transaction_charges: charges || "0",
-          reference_number: reference, notes,
+          branch, payment_method: method, transaction_charges: parseAmountFromDisplay(charges) || "0",
+          reference_number: reference, notes, idempotency_key: paymentKey,
         });
       }
       onDone();
@@ -80,7 +84,7 @@ export function PaySalaryModal({
         <Select label="Payment method" value={method} onChange={(e) => setMethod(e.target.value)}>
           {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
         </Select>
-        <Field label="Transaction charges" value={charges} onChange={(e) => setCharges(e.target.value)} placeholder="0" />
+        <AmountInput label="Transaction charges" currency={currency} value={charges} onValueChange={setCharges} />
         <Field label="Reference" placeholder="e.g. TXN-4821" value={reference} onChange={(e) => setReference(e.target.value)} />
         <TextArea label="Notes" placeholder="Add a note for this payment (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
         {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}

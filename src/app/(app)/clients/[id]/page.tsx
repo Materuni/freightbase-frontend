@@ -141,7 +141,7 @@ export default function ClientDetail() {
           {files.length === 0 && <p className="text-sm text-ink-400">No clearance files yet.</p>}
           {files.slice(0, 8).map((f) => (
             <Link key={f.id} href={`/clearance/${f.id}`} className="flex items-center justify-between rounded-xl border border-ink-100 px-3 py-2 text-sm hover:bg-ink-50">
-              <span className="font-medium text-brand-600">{f.file_number}</span>
+              <span className="font-medium text-brand-600">{f.file_ref}</span>
               <span className="capitalize text-ink-500">{f.file_type}</span>
               <Badge value={f.file_status} />
             </Link>
