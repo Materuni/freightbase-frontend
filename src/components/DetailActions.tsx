@@ -11,6 +11,9 @@ interface ActionsMenuProps {
   label?: string;
   /** "sm" for a menu inside a table row. */
   size?: "sm" | "md";
+  /** "dots": a small round ⋯ button, for a table row where an Actions
+   * button would take a column's worth of room. */
+  trigger?: "button" | "dots";
   triggerClassName?: string;
 }
 
@@ -26,7 +29,7 @@ const MENU_WIDTH = 224;
  * table's scroll box or a card's rounded corner never cuts it off. Arrow
  * keys move through it, Escape closes it and hands focus back.
  */
-export function ActionsMenu({ items, disabled, label = "Actions", size = "md", triggerClassName }: ActionsMenuProps) {
+export function ActionsMenu({ items, disabled, label = "Actions", size = "md", trigger = "button", triggerClassName }: ActionsMenuProps) {
   const [at, setAt] = useState<{ left: number; top: number; up: boolean } | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -107,6 +110,24 @@ export function ActionsMenu({ items, disabled, label = "Actions", size = "md", t
 
   return (
     <>
+      {trigger === "dots" ? (
+        <button
+          ref={triggerRef}
+          type="button"
+          disabled={disabled}
+          onClick={toggle}
+          aria-expanded={open}
+          aria-haspopup="menu"
+          aria-controls={open ? menuId : undefined}
+          aria-label={label}
+          title={label}
+          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-500 transition-colors hover:bg-ink-100 hover:text-ink-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 disabled:cursor-not-allowed disabled:opacity-50 ${open ? "bg-ink-100 text-ink-800" : ""} ${triggerClassName ?? ""}`}
+        >
+          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+            <circle cx="5" cy="12" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="19" cy="12" r="1.75" />
+          </svg>
+        </button>
+      ) : (
       <button
         ref={triggerRef}
         type="button"
@@ -120,6 +141,7 @@ export function ActionsMenu({ items, disabled, label = "Actions", size = "md", t
         {label}
         <IconChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
+      )}
       {at && typeof document !== "undefined" && createPortal(
         <>
           <button type="button" tabIndex={-1} className="fixed inset-0 z-40 cursor-default" aria-label="Close menu" onClick={() => close()} />

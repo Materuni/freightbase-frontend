@@ -1,9 +1,11 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Button, Card, RowActionButton } from "@/components/primitives";
-import { Modal } from "@/components/Modal";
+import { Button, Card } from "@/components/primitives";
+import { ActionsMenu } from "@/components/DetailActions";
 import { BranchApprovalModal } from "@/components/branches/BranchApprovalModal";
+import { BranchTransactionDetailsModal } from "@/components/branches/BranchTransactionDetailsModal";
+import { MethodTag, StatusTag } from "@/components/branches/tags";
 import {
   formatBranchMoney, formatDay, isPendingApproval, transactionMeta, transactionStatus, type BranchTransaction,
 } from "@/components/branches/types";
@@ -19,13 +21,6 @@ const CIRCLE: Record<string, string> = {
   external_payment: "bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400",
 };
 const ARROW = { in: "M12 19V5m0 0-6 6m6-6 6 6", out: "M12 5v14m0 0-6-6m6 6 6-6", none: "M5 12h14" } as const;
-
-/** Pending yellow, Approved green, Rejected red — small tinted tags, as on Thosmamis. */
-const STATUS_TAG = {
-  waiting: "bg-yellow-100 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300",
-  done: "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300",
-  gone: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300",
-} as const;
 
 /** Day first, then the time: 13/11/2026, 12:53 PM. */
 function dayAndTime(iso: string) {
@@ -131,11 +126,11 @@ export function BranchTransactionTable({
               <tr className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
                 <th className="whitespace-nowrap px-5 py-3">Type</th>
                 <th className="whitespace-nowrap px-4 py-3 text-right">Amount</th>
+                <th className="whitespace-nowrap px-4 py-3">Method</th>
                 <th className="whitespace-nowrap px-4 py-3">Status</th>
-                <th className="whitespace-nowrap px-4 py-3 text-right">Balance after</th>
                 <th className="whitespace-nowrap px-4 py-3">Processed by</th>
                 <th className="whitespace-nowrap px-4 py-3">Date</th>
-                <th className="px-4 py-3" />
+                <th className="w-12 px-3 py-3"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -150,26 +145,26 @@ export function BranchTransactionTable({
                   <tr key={t.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
                     <td className="px-5 py-3"><TypeCell txn={t} showBranch={showBranchColumn} /></td>
                     <td className="px-4 py-3 text-right"><Amount txn={t} /></td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <span className={`inline-flex items-center rounded px-2 py-1 text-xs font-medium ${STATUS_TAG[status.tone]}`}>{status.label}</span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-ink-600">
-                      {t.balance_after != null ? formatBranchMoney(t.balance_after, t.currency) : "—"}
-                    </td>
+                    <td className="whitespace-nowrap px-4 py-3"><MethodTag method={t.payment_method} /></td>
+                    <td className="whitespace-nowrap px-4 py-3"><StatusTag status={status} /></td>
                     <td className="px-4 py-3 text-ink-600">
                       <span className="block max-w-[140px] truncate text-ink-900" title={t.created_by_name ?? "System"}>{t.created_by_name || "System"}</span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 tabular-nums text-ink-900">{dayAndTime(t.created_at)}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right">
-                      <div className="flex justify-end gap-2">
-                        {canDecide && (
-                          <>
-                            <RowActionButton onClick={() => setApproval({ txn: t, mode: "approve" })}>Approve</RowActionButton>
-                            <RowActionButton tone="error" onClick={() => setApproval({ txn: t, mode: "reject" })}>Reject</RowActionButton>
-                          </>
-                        )}
-                        <RowActionButton tone="ink" onClick={() => setDetail(t)}>View</RowActionButton>
-                      </div>
+                    {/* ⋯ menu instead of buttons: View, and Approve / Reject when
+                        it is waiting on this person, as on Thosmamis. */}
+                    <td className="px-3 py-3 text-right">
+                      <ActionsMenu
+                        trigger="dots"
+                        label={`Actions for ${transactionMeta(t.transaction_type).label.toLowerCase()} ${formatBranchMoney(t.amount, t.currency)}`}
+                        items={[
+                          { id: "view", label: "View details", onClick: () => setDetail(t) },
+                          ...(canDecide ? [
+                            { id: "approve", label: "Approve", onClick: () => setApproval({ txn: t, mode: "approve" as const }) },
+                            { id: "reject", label: "Reject", destructive: true, onClick: () => setApproval({ txn: t, mode: "reject" as const }) },
+                          ] : []),
+                        ]}
+                      />
                     </td>
                   </tr>
                 );
@@ -180,30 +175,13 @@ export function BranchTransactionTable({
         {footer}
       </Card>
 
-      <Modal open={!!detail} onClose={() => setDetail(null)} title="Transaction details" size="md"
-        subtitle={detail ? `${transactionMeta(detail.transaction_type).label} · ${formatBranchMoney(detail.amount, detail.currency)}` : undefined}>
-        {detail && (
-          <div className="text-sm">
-            <DetailRow label="Type" value={transactionMeta(detail.transaction_type).label} />
-            <DetailRow label="Branch" value={detail.branch_name || "—"} />
-            {detail.destination_branch_name && <DetailRow label="To branch" value={detail.destination_branch_name} />}
-            <DetailRow label="Amount" value={formatBranchMoney(detail.amount, detail.currency)} />
-            <DetailRow label="Status" value={transactionStatus(detail).label} />
-            {detail.balance_before != null && <DetailRow label="Balance before" value={formatBranchMoney(detail.balance_before, detail.currency)} />}
-            {detail.balance_after != null && <DetailRow label="Balance after" value={formatBranchMoney(detail.balance_after, detail.currency)} />}
-            <DetailRow label="Processed by" value={detail.created_by_name || "System"} />
-            {detail.decided_by_name && <DetailRow label="Decided by" value={detail.decided_by_name} />}
-            {detail.description && <DetailRow label="Description" value={detail.description} />}
-            <DetailRow label="Created" value={new Date(detail.created_at).toLocaleString("en-GB")} />
-            {isHeadOfFinance && isPendingApproval(detail) && (
-              <div className="mt-4 flex gap-2 border-t border-ink-100 pt-4">
-                <Button onClick={() => { setApproval({ txn: detail, mode: "approve" }); setDetail(null); }}>Approve</Button>
-                <Button variant="danger" onClick={() => { setApproval({ txn: detail, mode: "reject" }); setDetail(null); }}>Reject</Button>
-              </div>
-            )}
-          </div>
-        )}
-      </Modal>
+      <BranchTransactionDetailsModal
+        transaction={detail}
+        onClose={() => setDetail(null)}
+        canDecide={Boolean(detail && isHeadOfFinance && isPendingApproval(detail))}
+        onApprove={() => { if (detail) setApproval({ txn: detail, mode: "approve" }); setDetail(null); }}
+        onReject={() => { if (detail) setApproval({ txn: detail, mode: "reject" }); setDetail(null); }}
+      />
 
       <BranchApprovalModal
         open={!!approval}
@@ -213,14 +191,5 @@ export function BranchTransactionTable({
         onDone={() => onRefresh?.()}
       />
     </>
-  );
-}
-
-function DetailRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-4 border-b border-ink-100 py-2.5 last:border-0">
-      <span className="text-ink-500">{label}</span>
-      <span className="max-w-[60%] whitespace-pre-wrap text-right font-medium text-ink-800">{value}</span>
-    </div>
   );
 }

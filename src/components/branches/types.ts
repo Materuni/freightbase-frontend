@@ -30,6 +30,8 @@ export interface BranchTransaction {
   destination_branch_name?: string | null;
   transaction_type: string;
   currency: string;
+  /** cash | bank | mobile | cheque */
+  payment_method?: string;
   amount: string;
   status: string;
   current_status: string;
@@ -41,6 +43,35 @@ export interface BranchTransaction {
   decided_by: string | null;
   decided_by_name?: string | null;
   created_at: string;
+}
+
+/** What a single transaction paid for — only on GET /branch-transactions/<id>/. */
+export interface BranchTransactionSource {
+  kind: string;
+  label: string;
+  id: string;
+  title: string;
+  description?: string;
+  category?: string | null;
+  currency?: string;
+  amount_requested?: string;
+  amount_approved?: string;
+  amount_paid?: string;
+  payment_status?: string;
+  requested_by?: string | null;
+  approved_by?: string | null;
+  approved_at?: string | null;
+}
+
+export interface BranchTransactionDetail extends BranchTransaction {
+  principal_amount: string | null;
+  fee_amount: string | null;
+  source: BranchTransactionSource | null;
+}
+
+const METHOD_LABEL: Record<string, string> = { cash: "Cash", bank: "Bank", mobile: "Mobile", cheque: "Cheque" };
+export function methodLabel(method: string | null | undefined) {
+  return method ? METHOD_LABEL[method] ?? method : "—";
 }
 
 /** What each transaction type is called and which way the money goes. */

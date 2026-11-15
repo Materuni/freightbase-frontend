@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import { Button, Field, Select, TextArea } from "@/components/primitives";
 import { BranchPicker } from "@/components/BranchPicker";
-import { formatBranchMoney, parseApiError, type Branch } from "@/components/branches/types";
+import { formatBranchMoney, parseApiError, type Branch, methodLabel } from "@/components/branches/types";
 import { formatAmountForAPI, maskAmountInput, parseAmountFromDisplay } from "@/lib/amountFormatting";
 
 const CURRENCIES = [
@@ -21,11 +21,14 @@ interface BranchTransactionModalProps {
   onDone: () => void;
 }
 
+const PAYMENT_METHODS = ["cash", "bank", "mobile", "cheque"];
+
 export function BranchTransactionModal({ type, sourceBranchId, branch, onClose, onDone }: BranchTransactionModalProps) {
   const [step, setStep] = useState<"form" | "confirm">("form");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("TZS");
   const [description, setDescription] = useState("");
+  const [method, setMethod] = useState("cash");
   const [destination, setDestination] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,9 +64,9 @@ export function BranchTransactionModal({ type, sourceBranchId, branch, onClose, 
     setError(null);
     try {
       if (type === "deposit") {
-        await api.post(`/api/v1/branches/${sourceBranchId}/deposits/`, { amount: formatAmountForAPI(amount), currency, description });
+        await api.post(`/api/v1/branches/${sourceBranchId}/deposits/`, { amount: formatAmountForAPI(amount), currency, description, payment_method: method });
       } else {
-        await api.post(`/api/v1/branches/${sourceBranchId}/transfers/`, { amount: formatAmountForAPI(amount), currency, description, destination_branch: destination });
+        await api.post(`/api/v1/branches/${sourceBranchId}/transfers/`, { amount: formatAmountForAPI(amount), currency, description, payment_method: method, destination_branch: destination });
       }
       onDone();
     } catch (err) {
@@ -114,6 +117,9 @@ export function BranchTransactionModal({ type, sourceBranchId, branch, onClose, 
               {CURRENCIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
             </Select>
           </div>
+          <Select label="Payment method" value={method} onChange={(e) => setMethod(e.target.value)}>
+            {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{methodLabel(m)}</option>)}
+          </Select>
           <TextArea label="Description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional note for approvers" />
           {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>}
           <div className="flex justify-end gap-3 pt-2">
@@ -128,6 +134,7 @@ export function BranchTransactionModal({ type, sourceBranchId, branch, onClose, 
           </p>
           <div className="rounded-xl border border-ink-100 p-4 text-sm space-y-2">
             <div className="flex justify-between"><span className="text-ink-500">Amount</span><span className="font-bold text-ink-900">{formatBranchMoney(parseAmountFromDisplay(amount), currency)}</span></div>
+            <div className="flex justify-between"><span className="text-ink-500">Method</span><span className="font-medium text-ink-800">{methodLabel(method)}</span></div>
             {type === "transfer" && destination && (
               <div className="flex justify-between"><span className="text-ink-500">Destination</span><span className="font-medium text-ink-800">Selected branch</span></div>
             )}
