@@ -37,6 +37,9 @@ export interface BranchTransaction {
   current_status: string;
   balance_before: string | null;
   balance_after: string | null;
+  /** What it did to the branch balance: in, out, or none (pending, rejected,
+   * a bank/cheque payment, or the reversal of one). From the server. */
+  balance_effect?: "in" | "out" | "none";
   description: string;
   created_by: string | null;
   created_by_name?: string | null;
@@ -86,6 +89,15 @@ const TRANSACTION_META: Record<string, { label: string; direction: "in" | "out" 
 
 export function transactionMeta(type: string) {
   return TRANSACTION_META[type] ?? { label: type.replace(/_/g, " "), direction: "none" as const };
+}
+
+/** What a transaction did to its branch balance. The server says so
+ * (`balance_effect`); the type's direction is only a fallback for an older
+ * response, and only for approved rows. Summing in − out of these over a
+ * branch's whole history gives its balance less what it opened with. */
+export function balanceEffect(txn: Pick<BranchTransaction, "status" | "transaction_type" | "balance_effect">): "in" | "out" | "none" {
+  if (txn.balance_effect) return txn.balance_effect;
+  return txn.status === "Active" ? transactionMeta(txn.transaction_type).direction : "none";
 }
 
 /** Where a transaction stands, in words. */

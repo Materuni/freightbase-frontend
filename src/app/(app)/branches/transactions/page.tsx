@@ -6,8 +6,7 @@ import { DEFAULT_PAGE_SIZE, paginateLocal } from "@/lib/useList";
 import { usePersistedFilters } from "@/lib/persistFilters";
 import { usePermissions } from "@/lib/permissions";
 import { BranchTransactionTable } from "@/components/branches/BranchTransactionTable";
-import { BranchBalancesCard } from "@/components/branches/BranchBalancesCard";
-import { formatBranchMoney, isPendingApproval, transactionMeta, type Branch, type BranchTransaction } from "@/components/branches/types";
+import { balanceEffect, formatBranchMoney, isPendingApproval, transactionMeta, type Branch, type BranchTransaction } from "@/components/branches/types";
 import { IconBuilding } from "@/components/icons";
 import { fetchAllListItems } from "@/lib/fetchAllListItems";
 import { Pagination } from "@/components/Pagination";
@@ -16,6 +15,14 @@ import { Select } from "@/components/primitives";
 import { ListCardHeader } from "@/components/ListCardHeader";
 
 type TabKey = "all" | "pending" | "deposits" | "transfers" | "expenses";
+
+const CURRENCIES = ["TZS", "USD", "ZMW"];
+const BALANCE_FIELD = { TZS: "balance_tzs", USD: "balance_usd", ZMW: "balance_kwacha" } as const;
+
+function signed(n: number, currency: string) {
+  const v = formatBranchMoney(Math.abs(n), currency).replace(`${currency} `, "");
+  return n > 0 ? `+${v}` : n < 0 ? `−${v}` : v;
+}
 
 export default function BranchTransactionsPage() {
   const searchParams = useSearchParams();
@@ -71,19 +78,37 @@ export default function BranchTransactionsPage() {
     return rows;
   }, [txns, tab, branchId, search, filters.currency]);
 
-  // Money in, out and net per currency for the rows in view — approved ones
-  // only, since a pending or rejected request has not moved any balance.
+  // Money in, out and net per currency for the rows in view — only what
+  // actually moved a balance (approved, and not a bank payment or the
+  // reversal of one), by the server's `balance_effect`.
   const totals = useMemo(() => {
-    const byCurrency: Record<string, { in: number; out: number }> = {};
+    // Every currency is listed, even with nothing in it, so a zero reads as
+    // "nothing moved" rather than the currency being forgotten.
+    const shown = filters.currency ? [filters.currency] : CURRENCIES;
+    const byCurrency: Record<string, { in: number; out: number }> = Object.fromEntries(shown.map((c) => [c, { in: 0, out: 0 }]));
     for (const t of filtered) {
-      if (t.status !== "Active") continue;
-      const { direction } = transactionMeta(t.transaction_type);
-      if (direction === "none") continue;
-      const row = (byCurrency[t.currency] ??= { in: 0, out: 0 });
-      row[direction] += Number(t.amount || 0);
+      const effect = balanceEffect(t);
+      const row = byCurrency[t.currency];
+      if (effect === "none" || !row) continue;
+      row[effect] += Number(t.amount || 0);
     }
-    return Object.entries(byCurrency).sort(([a], [b]) => a.localeCompare(b));
-  }, [filtered]);
+    return shown.map((c) => [c, byCurrency[c]] as const);
+  }, [filtered, filters.currency]);
+
+  // The balance only lines up with the net when the net covers every
+  // transaction of the branches in view: the All tab, nothing searched.
+  // Then balance = opening + net, and the opening (money the branch held
+  // before its first recorded transaction) is what tells them apart.
+  const fullHistory = tab === "all" && !search.trim();
+  const balances = useMemo(() => {
+    const inScope = branchId ? branches.filter((b) => b.id === branchId) : branches;
+    return Object.fromEntries(CURRENCIES.map((c) => [
+      c, inScope.reduce((sum, b) => sum + Number(b[BALANCE_FIELD[c as keyof typeof BALANCE_FIELD]] ?? 0), 0),
+    ]));
+  }, [branches, branchId]);
+  // Someone who sees only some branches gets the balance for one branch at a
+  // time, so both sides of the sum cover the same branches.
+  const showBalances = fullHistory && branches.length > 0 && (canViewAll || Boolean(branchId));
 
   const scopeLabel = [
     branchId ? (branches.find((b) => b.id === branchId)?.name ?? "One branch") : "All branches",
@@ -105,8 +130,6 @@ export default function BranchTransactionsPage() {
   return (
     <div>
       <Link href="/branches" className="mb-3 inline-block text-sm font-semibold text-brand-600 hover:text-brand-700">← Branches</Link>
-
-      <div className="mb-6"><BranchBalancesCard /></div>
 
       <BranchTransactionTable
         toolbar={
@@ -140,29 +163,52 @@ export default function BranchTransactionsPage() {
               </Select>
             </FilterField>
           </ListFilterBar>
-          {/* What moved for the rows in view, above the tabs as on Thosmamis:
-              approved money in minus out, per currency, red when more went out. */}
-          {totals.length > 0 && (
-            <div className="px-5 pt-4">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-ink-200 px-4 py-2.5 text-sm">
-                <span className="text-xs text-ink-500" title="Approved money in minus money out, for the branch, tab and filters shown. This is movement, not a balance.">
-                  <span className="font-medium">Net in − out</span>
-                  <span className="text-ink-400"> ({scopeLabel})</span>
-                </span>
-                {totals.map(([currency, t]) => {
-                  const net = t.in - t.out;
-                  return (
-                    <span key={currency} className="tabular-nums" title={`In ${formatBranchMoney(t.in, currency)} · Out ${formatBranchMoney(t.out, currency)}`}>
-                      <span className="text-xs text-ink-500">{currency}</span>{" "}
-                      <span className={`font-semibold ${net < 0 ? "text-error-600" : "text-ink-900"}`}>
-                        {net > 0 ? "+" : net < 0 ? "−" : ""}{formatBranchMoney(Math.abs(net), currency).replace(`${currency} `, "")}
+          {/* Above the tabs, as on Thosmamis: what moved for the rows in view,
+              every currency, and — when the view covers the whole history —
+              how it adds up to the balance: opening + in − out = balance. */}
+          <div className="px-5 pt-4">
+            <div className="overflow-x-auto rounded-xl border border-ink-200">
+              <table className="w-full text-sm tabular-nums">
+                <thead>
+                  <tr className="text-left text-xs text-ink-500">
+                    <th className="px-4 pb-1.5 pt-3 font-medium">
+                      <span title="Approved money that moved a branch balance. Pending and rejected rows, bank and cheque payments, and their reversals are left out.">
+                        Money moved
                       </span>
-                    </span>
-                  );
-                })}
-              </div>
+                      <span className="font-normal text-ink-400"> · {scopeLabel}</span>
+                    </th>
+                    {showBalances && <th className="px-4 pb-1.5 pt-3 text-right font-medium" title="What the branches held before their first recorded transaction: balance − net.">Opening</th>}
+                    <th className="px-4 pb-1.5 pt-3 text-right font-medium">In</th>
+                    <th className="px-4 pb-1.5 pt-3 text-right font-medium">Out</th>
+                    <th className="px-4 pb-1.5 pt-3 text-right font-medium">Net</th>
+                    {showBalances && <th className="px-4 pb-1.5 pt-3 text-right font-medium">Balance now</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {totals.map(([currency, t]) => {
+                    const net = t.in - t.out;
+                    const balance = balances[currency] ?? 0;
+                    const opening = balance - net;
+                    return (
+                      <tr key={currency} className="border-t border-ink-100">
+                        <td className="px-4 py-2 text-xs font-semibold text-ink-700">{currency}</td>
+                        {showBalances && <td className="px-4 py-2 text-right text-ink-500">{signed(opening, currency).replace(/^\+/, "")}</td>}
+                        <td className="px-4 py-2 text-right font-medium text-success-600">{signed(t.in, currency)}</td>
+                        <td className="px-4 py-2 text-right font-medium text-error-600">{signed(-t.out, currency)}</td>
+                        <td className={`px-4 py-2 text-right font-semibold ${net < 0 ? "text-error-600" : net > 0 ? "text-success-600" : "text-ink-900"}`}>{signed(net, currency)}</td>
+                        {showBalances && <td className="px-4 py-2 text-right font-semibold text-ink-900">{signed(balance, currency).replace(/^\+/, "")}</td>}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <p className="border-t border-ink-100 px-4 py-2 text-xs text-ink-400">
+                {showBalances
+                  ? "Opening + in − out = balance now. The opening is what the branches held before their first recorded transaction."
+                  : "Net of the rows in this view only — open the All tab with no search to see it next to the balance."}
+              </p>
             </div>
-          )}
+          </div>
           <ListTabRibbon
             items={[
               { key: "all", label: "All", count: counts.all },
