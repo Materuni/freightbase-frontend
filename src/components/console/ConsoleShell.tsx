@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { consoleApi, useConsole, ROLE_TONE } from "@/lib/console";
-import { IconBuilding, IconCash, IconGrid, IconReport } from "@/components/icons";
+import { IconBuilding, IconCash, IconGrid, IconLayers, IconReport, IconUser, IconUsers } from "@/components/icons";
 
 /** Paths as the browser shows them on console.<domain> (no /console prefix). */
 const visible = (p: string) => (p.startsWith("/console") ? p.slice("/console".length) || "/" : p);
@@ -12,15 +12,21 @@ const NAV = [
   { href: "/", label: "Overview", Icon: IconGrid, capability: null },
   { href: "/workspaces", label: "Workspaces", Icon: IconBuilding, capability: "view_workspaces" },
   { href: "/payments", label: "Payments", Icon: IconCash, capability: "view_payments" },
+  { href: "/users", label: "People", Icon: IconUser, capability: "view_users" },
+  { href: "/plans", label: "Plans & prices", Icon: IconLayers, capability: "manage_plans" },
+  { href: "/team", label: "Console team", Icon: IconUsers, capability: "manage_team" },
   { href: "/activity", label: "Activity log", Icon: IconReport, capability: "view_activity" },
 ];
+
+/** Pages open without a console session. */
+const PUBLIC = ["/login", "/accept-invite"];
 
 export function ConsoleShell({ children }: { children: ReactNode }) {
   const path = visible(usePathname() || "/");
   const router = useRouter();
   const { access, user, clear, set } = useConsole();
   const [hydrated, setHydrated] = useState(false);
-  const onLogin = path === "/login";
+  const onLogin = PUBLIC.includes(path);
 
   useEffect(() => {
     const p = useConsole.persist;

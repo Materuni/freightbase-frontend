@@ -41,7 +41,10 @@ export default function ConsoleLoginPage() {
           {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>}
           <Button type="submit" loading={busy} loadingLabel="Signing in…" className="w-full">Sign in</Button>
         </form>
-        <p className="mt-4 text-center text-xs text-ink-400">Access is given by a founder. Every action is recorded.</p>
+        <p className="mt-4 text-center text-sm text-ink-500">
+          Invited to the team? <a href="/accept-invite" className="font-semibold text-brand-600 hover:text-brand-700">Enter your code</a>
+        </p>
+        <p className="mt-2 text-center text-xs text-ink-400">Access is given by a founder. Every action is recorded.</p>
       </div>
     </div>
   );
