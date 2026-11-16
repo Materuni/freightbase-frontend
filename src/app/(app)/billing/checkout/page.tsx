@@ -35,7 +35,7 @@ const pretty = (digits: string) => digits.replace(/^255/, "0").replace(/(\d{4})(
 function Steps({ at }: { at: 1 | 2 | 3 }) {
   return (
     <ol className="mb-6 flex items-center gap-2 text-xs font-semibold">
-      {["Choose", "Pay", "Done"].map((label, i) => {
+      {["Plan", "Approve", "Confirmed"].map((label, i) => {
         const n = i + 1, done = n < at, on = n === at;
         return (
           <li key={label} className="flex items-center gap-2">
@@ -221,13 +221,30 @@ function CheckoutPage() {
   const step: 1 | 2 | 3 = checkout?.status === "paid" ? 3 : checkout ? 2 : 1;
   const slow = checkout?.status === "pending" && now - startedAt > 75_000;
 
+  // The heading says what is happening, not "Checkout".
+  const planName = checkout?.plan.name || quote?.plan.name || "";
+  const heading = checkout?.status === "paid" ? "You're all set"
+    : checkout?.status === "pending" ? "Approve the payment on your phone"
+    : checkout ? "Let's try that again"
+    : !quote ? "Choose your plan"
+    : quote.plan.code === workspace?.plan && workspace?.status === "active" ? `Renew your ${planName} plan`
+    : quote.plan_change === "scheduled" ? `Switch to ${planName}`
+    : workspace?.status === "trialing" ? `Start your ${planName} plan`
+    : quote.plan_change === "now" && quote.current_plan.code !== quote.plan.code ? `Upgrade to ${planName}`
+    : `Pay for your ${planName} plan`;
+  const subheading = checkout?.status === "paid" ? "Your payment is confirmed and your plan is extended."
+    : checkout?.status === "pending" ? "We're waiting for the mobile money network to confirm."
+    : checkout ? "Nothing was charged. You can pay again below."
+    : "Review your plan, choose how long, and pay securely with mobile money.";
+
   return (
     <div className="mx-auto max-w-5xl">
       <div className="mb-2 flex items-center justify-between gap-4">
         <Link href="/billing" className="text-sm font-medium text-ink-500 hover:text-ink-800">← Billing</Link>
         <span className="flex items-center gap-1.5 text-xs text-ink-500"><IconShield className="h-4 w-4 text-success-600" /> Secure payment{options?.provider_label ? ` · ${options.provider_label}` : ""}</span>
       </div>
-      <h1 className="mb-4 text-2xl font-bold text-ink-900">Checkout</h1>
+      <h1 className="text-2xl font-bold text-ink-900">{heading}</h1>
+      <p className="mb-5 mt-1 text-sm text-ink-500">{subheading}</p>
       <Steps at={step} />
 
       {checkout ? (
