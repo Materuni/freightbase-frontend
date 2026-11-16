@@ -7,6 +7,7 @@ import { usePermissions } from "@/lib/permissions";
 import { api } from "@/lib/api";
 import { apiList } from "@/lib/collections";
 import { UnsavedChangesGuard } from "@/components/UnsavedChangesGuard";
+import { SubscriptionBanner } from "@/components/SubscriptionBanner";
 import { apexUrl, workspaceHandoffUrl } from "@/lib/tenant";
 import { ingestSchemaStatus, useWorkspaceReady, useWorkspaceStatus, useWorkspaceStatusPoll, clearWaitingForSchema, takePendingHandoff } from "@/lib/workspaceStatus";
 import { toggleTheme } from "@/lib/theme";
@@ -727,6 +728,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main data-page-content className="relative flex-1 overflow-y-auto p-4 sm:p-8">
+          <SubscriptionBanner />
           {children}
           <RouteProgress />
         </main>

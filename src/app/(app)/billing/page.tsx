@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { apiList } from "@/lib/collections";
 import { Card, Badge, Button } from "@/components/primitives";
@@ -10,51 +11,61 @@ interface Plan {
   monthly_price: string; currency: string; user_cap: number | null; is_featured: boolean;
 }
 interface Entitlement { code: string; name: string; description: string; enabled: boolean }
+interface PaymentOptions {
+  online: boolean; provider: string; provider_label: string; months: number[]; bank_instructions: string;
+  flow: "push" | "redirect" | ""; needs_phone: boolean; networks: string[];
+}
 interface Subscription {
   id: string; plan: Plan; status: string; is_trial: boolean; is_paid: boolean;
   trial_started_at: string | null; trial_ends_at: string | null; current_period_end: string | null;
   payment_method: string; last_payment_at: string | null; seats_used: number; entitlements: Entitlement[];
+  next_plan: { code: string; name: string } | null; next_plan_at: string | null; payment_options: PaymentOptions;
+}
+interface Payment {
+  id: string; paid_on: string; amount: string; currency: string; method: string; reference: string;
+  months: number; period_start: string | null; period_end: string | null; via: string;
 }
 
-function money(p: Plan) {
-  return `${p.currency} ${Number(p.monthly_price).toLocaleString()}`;
-}
+const fmt = (amount: string | number, currency: string) =>
+  `${currency} ${Number(amount || 0).toLocaleString("en-US", { maximumFractionDigits: currency === "USD" ? 2 : 0 })}`;
+const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—");
+const errorOf = (e: unknown, fallback: string) =>
+  ((e as { response?: { data?: { detail?: string } } })?.response?.data?.detail) ?? fallback;
 
 function daysLeft(iso: string | null) {
   if (!iso) return null;
-  const ms = new Date(iso).getTime() - Date.now();
-  return Math.max(0, Math.ceil(ms / 86400000));
+  return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000));
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  trialing: "Free trial", active: "Active", past_due: "Payment overdue",
-  limited: "Limited access", cancelled: "Cancelled",
-};
-
-export default function Billing() {
+function BillingPage() {
+  const router = useRouter();
   const [sub, setSub] = useState<Subscription | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
+  const [history, setHistory] = useState<Payment[]>([]);
   const [switching, setSwitching] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
-  const load = () => api.get("/api/v1/billing/subscription/").then((r) => setSub(r.data)).catch(() => setSub(null));
+  const load = useCallback(() => {
+    api.get("/api/v1/billing/subscription/").then((r) => setSub(r.data)).catch(() => setSub(null));
+    api.get("/api/v1/billing/payments/").then((r) => setHistory(apiList(r.data))).catch(() => setHistory([]));
+  }, []);
   useEffect(() => {
     load();
     api.get("/api/v1/plans/").then((r) => setPlans(apiList(r.data))).catch(() => setPlans([]));
-  }, []);
+  }, [load]);
 
-  async function changePlan(code: string) {
-    if (!sub || code === sub.plan.code) return;
+  async function trySwitch(code: string) {
     setSwitching(code); setErr(null); setMsg(null);
     try {
       const { data } = await api.post("/api/v1/billing/change-plan/", { plan_code: code });
-      setSub(data);
-      setMsg(`Switched to the ${data.plan.name} plan.`);
-    } catch (e: any) {
-      const d = e.response?.data;
-      setErr(d?.detail ?? "Couldn't change plan.");
-    } finally { setSwitching(null); }
+      setSub(data); setMsg(`Your trial is now on the ${data.plan.name} plan.`);
+    } catch (e) { setErr(errorOf(e, "Couldn't change plan.")); }
+    finally { setSwitching(null); }
+  }
+
+  function openPay(p: Plan) {
+    router.push(`/billing/checkout?plan=${p.code}`);
   }
 
   if (!sub) return (
@@ -64,6 +75,7 @@ export default function Billing() {
     </div>
   );
 
+  const opts = sub.payment_options;
   const trialDays = sub.is_trial ? daysLeft(sub.trial_ends_at) : null;
   const cap = sub.plan.user_cap;
   const seatPct = cap ? Math.min(100, Math.round((sub.seats_used / cap) * 100)) : 0;
@@ -72,7 +84,7 @@ export default function Billing() {
     <div>
       <div className="mb-6">
         <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900"><span className="text-brand-500"><IconCard /></span> Billing</h1>
-        <p className="text-sm text-ink-500">New workspaces start on a Starter trial. Upgrade anytime below.</p>
+        <p className="text-sm text-ink-500">Your plan, what you've paid and paying for the next months.</p>
       </div>
 
       {msg && <p className="mb-4 rounded-lg bg-success-50 px-3 py-2 text-sm text-success-700">{msg}</p>}
@@ -84,7 +96,7 @@ export default function Billing() {
             <div>
               <div className="text-xs font-semibold uppercase tracking-wide text-ink-400">Current plan</div>
               <div className="mt-1 text-2xl font-bold text-ink-900">{sub.plan.name}</div>
-              <div className="mt-1 text-sm text-ink-500">{money(sub.plan)} / month</div>
+              <div className="mt-1 text-sm text-ink-500">{fmt(sub.plan.monthly_price, sub.plan.currency)} / month</div>
             </div>
             <Badge value={sub.status} />
           </div>
@@ -93,8 +105,23 @@ export default function Billing() {
             <div className="mt-4 flex items-center gap-2 rounded-xl border border-warning-100 bg-warning-50 px-4 py-3 text-sm text-warning-700">
               <IconClock className="h-4 w-4 shrink-0" />
               {trialDays > 0
-                ? <span><strong>{trialDays} day{trialDays === 1 ? "" : "s"}</strong> left in your free trial.</span>
-                : <span>Your trial has ended — choose a plan below to keep full access.</span>}
+                ? <span><strong>{trialDays} day{trialDays === 1 ? "" : "s"}</strong> left in your free trial. Pay for a plan below to keep going after it.</span>
+                : <span>Your trial has ended — pay for a plan below to keep full access.</span>}
+            </div>
+          )}
+          {sub.status === "past_due" && (
+            <div className="mt-4 rounded-xl border border-warning-100 bg-warning-50 px-4 py-3 text-sm text-warning-700">
+              Your paid period ended on <strong>{date(sub.current_period_end)}</strong>. Pay now to keep full access.
+            </div>
+          )}
+          {sub.status === "limited" && !sub.is_trial && (
+            <div className="mt-4 rounded-xl border border-error-100 bg-error-50 px-4 py-3 text-sm text-error-700">
+              Your subscription is unpaid. Pay for a plan below to restore full access.
+            </div>
+          )}
+          {sub.next_plan && (
+            <div className="mt-4 rounded-xl border border-ink-100 bg-ink-50 px-4 py-3 text-sm text-ink-700">
+              Moves to <strong>{sub.next_plan.name}</strong> on {date(sub.next_plan_at)}, when the current paid period ends.
             </div>
           )}
 
@@ -102,22 +129,19 @@ export default function Billing() {
             <div className="rounded-xl border border-ink-100 p-3.5">
               <div className="flex items-center gap-1.5 text-xs text-ink-400"><IconUsers className="h-3.5 w-3.5" /> Seats used</div>
               <div className="mt-1 text-lg font-bold text-ink-900">{sub.seats_used}{cap ? ` / ${cap}` : ""}</div>
-              {cap && (
+              {cap ? (
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink-100">
                   <div className="h-full brand-gradient" style={{ width: `${seatPct}%` }} />
                 </div>
-              )}
-              {!cap && <div className="mt-2 text-[11px] text-ink-400">Unlimited</div>}
+              ) : <div className="mt-2 text-[11px] text-ink-400">Unlimited</div>}
             </div>
             <div className="rounded-xl border border-ink-100 p-3.5">
-              <div className="text-xs text-ink-400">Payment method</div>
-              <div className="mt-1 text-sm font-semibold capitalize text-ink-800">{sub.payment_method.replace(/_/g, " ")}</div>
+              <div className="text-xs text-ink-400">Paid until</div>
+              <div className="mt-1 text-sm font-semibold text-ink-800">{sub.status === "active" || sub.status === "past_due" ? date(sub.current_period_end) : "—"}</div>
             </div>
             <div className="rounded-xl border border-ink-100 p-3.5">
               <div className="text-xs text-ink-400">Last payment</div>
-              <div className="mt-1 text-sm font-semibold text-ink-800">
-                {sub.last_payment_at ? new Date(sub.last_payment_at).toLocaleDateString() : "—"}
-              </div>
+              <div className="mt-1 text-sm font-semibold text-ink-800">{date(sub.last_payment_at)}</div>
             </div>
           </div>
         </Card>
@@ -141,33 +165,69 @@ export default function Billing() {
       </div>
 
       <div className="mt-8">
-        <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-400">Available plans</div>
+        <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-400">Plans</div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {plans.map((p) => {
             const current = p.code === sub.plan.code;
             return (
-              <Card key={p.code} className={`p-5 ${current ? "ring-2 ring-brand-500" : ""}`}>
+              <Card key={p.code} className={`flex flex-col p-5 ${current ? "ring-2 ring-brand-500" : ""}`}>
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-bold text-ink-900">{p.name}</span>
                   {p.is_featured && <span className="rounded-full bg-accent-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent-600">Popular</span>}
+                  {current && <span className="ml-auto text-[11px] font-semibold text-brand-600">Current</span>}
                 </div>
-                <div className="mt-1 text-2xl font-bold text-ink-900">{money(p)}<span className="text-sm font-medium text-ink-400"> /mo</span></div>
+                <div className="mt-1 text-2xl font-bold text-ink-900">{fmt(p.monthly_price, p.currency)}<span className="text-sm font-medium text-ink-400"> /mo</span></div>
                 <div className="mt-1 text-xs text-ink-500">{p.user_cap ? `Up to ${p.user_cap} team members` : "Unlimited team members"}</div>
                 {p.description && <p className="mt-2 text-xs text-ink-400">{p.description}</p>}
-                <Button
-                  variant={current ? "subtle" : "primary"} disabled={current || switching === p.code}
-                  onClick={() => changePlan(p.code)} className="mt-4 w-full"
-                >
-                  {current ? "Current plan" : switching === p.code ? "Switching…" : "Switch to this plan"}
-                </Button>
+                <div className="mt-auto space-y-2 pt-4">
+                  <Button className="w-full" onClick={() => openPay(p)}>{current && sub.status === "active" ? "Pay for more months" : "Pay for this plan"}</Button>
+                  {sub.status === "trialing" && !current && (
+                    <Button variant="subtle" className="w-full" disabled={switching === p.code} onClick={() => trySwitch(p.code)}>
+                      {switching === p.code ? "Switching…" : "Try it during the trial"}
+                    </Button>
+                  )}
+                </div>
               </Card>
             );
           })}
         </div>
         <p className="mt-3 text-xs text-ink-400">
-          Plan changes take effect immediately. Payment collection isn't wired up yet — contact your account manager to settle invoices for paid tiers.
+          {opts.online ? `Pay online with ${opts.provider_label}. ` : "Pay by bank transfer or mobile money; we'll record it and extend your plan. "}
+          A cheaper plan paid during a running period starts when that period ends.
         </p>
       </div>
+
+      <div className="mt-8">
+        <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-400">Payment history</div>
+        <Card className="overflow-hidden p-0">
+          {history.length === 0 ? <p className="px-5 py-8 text-center text-sm text-ink-400">No payments yet.</p> : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] text-sm">
+                <thead className="border-b border-ink-200 bg-ink-50">
+                  <tr className="text-left text-xs font-medium text-ink-500">
+                    <th className="px-4 py-3">Paid on</th><th className="px-4 py-3 text-right">Amount</th><th className="px-4 py-3">Covers</th><th className="px-4 py-3">How</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-ink-100">
+                  {history.map((p) => (
+                    <tr key={p.id}>
+                      <td className="whitespace-nowrap px-4 py-3 text-ink-700">{date(p.paid_on)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-ink-900">{fmt(p.amount, p.currency)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-ink-700">{date(p.period_start)} – {date(p.period_end)}</td>
+                      <td className="px-4 py-3 text-ink-700">{p.method}{p.reference ? <span className="block text-xs text-ink-500">{p.reference}</span> : null}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      </div>
+
     </div>
   );
+}
+
+export default function Billing() {
+  return <Suspense fallback={null}><BillingPage /></Suspense>;
 }
