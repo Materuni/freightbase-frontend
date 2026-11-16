@@ -20,7 +20,7 @@ export function SubscriptionBanner() {
     return () => window.removeEventListener(SUBSCRIPTION_LIMITED_EVENT, load);
   }, []);
 
-  if ((status !== "limited" && status !== "past_due") || path === "/billing") return null;
+  if ((status !== "limited" && status !== "past_due") || path.startsWith("/billing")) return null;
   const limited = status === "limited";
   return (
     <div className={`mb-4 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-sm ${
