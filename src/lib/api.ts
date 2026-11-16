@@ -56,6 +56,9 @@ api.interceptors.response.use(
   async (error) => {
     const original = error.config as typeof error.config & { _retry?: boolean };
     const status = error.response?.status;
+    if (status === 402 && error.response?.data?.code === "subscription_limited" && typeof window !== "undefined") {
+      window.dispatchEvent(new Event("shehena:subscription-limited"));
+    }
 
     if (status === 401 && typeof window !== "undefined" && original && !original._retry && !isAuthRequest(original.url) && !(original as any)._onboarding) {
       const refresh = useAuth.getState().refresh;
