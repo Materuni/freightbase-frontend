@@ -301,6 +301,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setReady(true);
   }, [hydrated, access, router]);
 
+  // Signed out but the browser shows the page again: Back restores it from
+  // the back/forward cache without running any code, and another tab may
+  // have signed out. Re-read the stored session then, and leave if it's gone.
+  useEffect(() => {
+    async function recheck() {
+      await useAuth.persist?.rehydrate?.();
+      if (!useAuth.getState().access) {
+        setReady(false);
+        window.location.replace(`${apexUrl()}/login`);
+      }
+    }
+    const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) void recheck(); };
+    const onStorage = (e: StorageEvent) => { if (e.key === null || e.key === "freightbase-auth") void recheck(); };
+    const onVisible = () => { if (document.visibilityState === "visible") void recheck(); };
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("storage", onStorage);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("storage", onStorage);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(QUICK_ACTIONS_KEY) || "null");
@@ -399,7 +423,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       usePermissions.getState().clear();
       useWorkspaceStatus.getState().clear();
       clearWaitingForSchema();
-      window.location.replace(`${apexUrl()}/login`);
+      // replace(): the dashboard leaves the history, so Back can't return to it.
+      window.location.replace(`${apexUrl()}/login?signed_out=1`);
     }
   }
 

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
@@ -22,6 +22,16 @@ export default function LoginPage() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null);
+
+  // Arrived from Sign out: drop this domain's copy of the session too, so
+  // nothing left here can carry the user back into a workspace.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("signed_out") !== "1") return;
+    useAuth.getState().logout();
+    usePermissions.getState().clear();
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
 
   function goToWorkspace(w: Workspace) {
     window.location.href = `${workspaceUrlFromDomain(w.domain)}/handoff?code=${encodeURIComponent(w.code)}`;
