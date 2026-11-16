@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { consoleApi, apiError, money } from "@/lib/console";
-import { Button, Field, PageLoader, Select } from "@/components/primitives";
+import { Button, Field, PageLoader, Select, TextArea } from "@/components/primitives";
 import { Modal, ModalActions } from "@/components/Modal";
 import { maskAmountInput, formatAmountForAPI } from "@/lib/amountFormatting";
 import { ErrorNote, PageTitle, Panel } from "@/components/console/bits";
@@ -16,6 +16,8 @@ const blank = { name: "", code: "", description: "", monthly_price: "", currency
 export default function ConsolePlans() {
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [trial, setTrial] = useState({ saved: 14, value: "14" });
+  const [bank, setBank] = useState({ saved: "", value: "" });
+  const [online, setOnline] = useState({ on: false, provider: "" });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState<Plan | "new" | null>(null);
@@ -27,6 +29,8 @@ export default function ConsolePlans() {
     consoleApi.get("/plans/manage/").then((r) => {
       setPlans(r.data.plans);
       setTrial({ saved: r.data.trial_duration_days, value: String(r.data.trial_duration_days) });
+      setBank({ saved: r.data.bank_instructions ?? "", value: r.data.bank_instructions ?? "" });
+      setOnline({ on: !!r.data.online_payments, provider: r.data.payment_provider ?? "" });
       setError(null);
     }).catch((e) => setError(apiError(e, "Couldn't load plans.")));
   }, []);
@@ -82,6 +86,16 @@ export default function ConsolePlans() {
             onClick={() => quick(() => consoleApi.patch("/settings/trial/", { trial_duration_days: Number(trial.value) }), `New workspaces now get a ${trial.value}-day trial.`)}>
             Save
           </Button>
+        </div>
+      </Panel>
+
+      <Panel title="How workspaces pay"
+        subtitle={online.on ? `Online payment is on (${online.provider}). These bank details are shown too.` : "Online payment is off (set PAYMENT_PROVIDER on the server). Workspaces see these details on their Billing page."}>
+        <TextArea label="Bank transfer / mobile money details" rows={4} placeholder={"Bank: CRDB\nAccount name: Shehena Ltd\nAccount number: …\nM-Pesa Lipa number: …"}
+          value={bank.value} onChange={(e) => setBank((b) => ({ ...b, value: e.target.value }))} />
+        <div className="mt-3">
+          <Button variant="secondary" disabled={bank.value === bank.saved}
+            onClick={() => quick(() => consoleApi.patch("/settings/payments/", { bank_instructions: bank.value }), "Payment details saved.")}>Save</Button>
         </div>
       </Panel>
 
