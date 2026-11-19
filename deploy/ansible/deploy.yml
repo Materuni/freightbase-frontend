@@ -1,24 +1,53 @@
 ---
-# Deploys freightbase-frontend to the shared droplet.
+# Deploys freightbase-frontend to the shared droplet, as one of two
+# environments that run side by side on the same box:
 #
-# The droplet's Traefik proxy and "proxy" docker network are managed by
-# chatbot_platform's playbook; this playbook attaches the app to that network.
-# The UI is multi-tenant by SUBDOMAIN: the router matches the apex host and
+#   production  shehena.co.tz       /opt/freightbase-frontend       :3003
+#               (deployed from the `production` branch; API api.shehena.co.tz)
+#   test        test.shehena.co.tz  /opt/freightbase-frontend-test  :3013
+#               (deployed from `master`; API testapi.shehena.co.tz)
+#
+# The UI is multi-tenant by SUBDOMAIN: each router matches its apex host and
 # every tenant workspace (<tenant>.<domain>) with a wildcard certificate via
 # the "cloudflare" DNS-01 certresolver. The tenant/API domains are baked into
-# the image at build time (NEXT_PUBLIC_* build args) — no env file needed here.
+# the image at BUILD time (NEXT_PUBLIC_* build args, see the CI workflow), so
+# each environment runs its own image — no env file is needed here.
 #
 # Required extra vars (from the GitHub Actions deploy job):
-#   image, ghcr_user, ghcr_token, domain
+#   target_env (production | test), image
+# Optional: ghcr_user + ghcr_token (registry login; skipped when empty)
 
 - name: Deploy freightbase-frontend
   hosts: production
   vars:
-    app_dir: /opt/freightbase-frontend
-    app_domain: "{{ domain | default('shehena.co.tz') }}"
-    legacy_app_domain: shehena.kezmak.co.tz
+    environments:
+      production:
+        app_dir: /opt/freightbase-frontend
+        app_domain: shehena.co.tz
+        host_port: 3003
+        router: freightbase-app
+        # Pre-cutover domain (2026-08-24): 301s onto shehena.co.tz.
+        legacy_domain: shehena.kezmak.co.tz
+        # Lowest: its *.shehena.co.tz pattern also matches test.shehena.co.tz
+        # and the API hosts, which their own routers must win.
+        priority: 10
+      test:
+        app_dir: /opt/freightbase-frontend-test
+        app_domain: test.shehena.co.tz
+        host_port: 3013
+        router: freightbase-app-test
+        legacy_domain: ""
+        priority: 30
+    env_cfg: "{{ environments[target_env] }}"
+    app_dir: "{{ env_cfg.app_dir }}"
+    app_domain: "{{ env_cfg.app_domain }}"
 
   tasks:
+    - name: Refuse an unknown target environment
+      ansible.builtin.assert:
+        that: target_env is defined and target_env in environments
+        fail_msg: "target_env must be one of {{ environments.keys() | list }}, got '{{ target_env | default('') }}'"
+
     - name: Ensure shared proxy network exists
       ansible.builtin.shell: >
         docker network inspect proxy >/dev/null 2>&1
@@ -31,6 +60,21 @@
         path: "{{ app_dir }}"
         state: directory
         mode: "0755"
+
+    - name: Log in to GitHub Container Registry
+      ansible.builtin.command:
+        cmd: docker login ghcr.io -u {{ ghcr_user }} --password-stdin
+        stdin: "{{ ghcr_token }}"
+      changed_when: false
+      when: ghcr_token | default('') | length > 0
+
+    # Pull BEFORE touching anything on the server: if the pull fails, .env
+    # still names the image that is actually running. Tags never move, so an
+    # image already on the box is reused.
+    - name: Pull the new image
+      ansible.builtin.shell: docker image inspect {{ image }} >/dev/null 2>&1 && echo present || docker pull {{ image }}
+      register: pull_out
+      changed_when: "'present' not in pull_out.stdout"
 
     - name: Write environment file
       ansible.builtin.copy:
@@ -45,18 +89,6 @@
         dest: "{{ app_dir }}/docker-compose.yml"
         mode: "0644"
 
-    - name: Log in to GitHub Container Registry
-      ansible.builtin.command:
-        cmd: docker login ghcr.io -u {{ ghcr_user }} --password-stdin
-        stdin: "{{ ghcr_token }}"
-      changed_when: false
-
-    - name: Pull the new image
-      ansible.builtin.command:
-        cmd: docker compose pull
-        chdir: "{{ app_dir }}"
-      changed_when: true
-
     - name: Start / restart services
       ansible.builtin.command:
         cmd: docker compose up -d --remove-orphans
@@ -65,8 +97,9 @@
 
     - name: Wait for frontend to answer
       ansible.builtin.uri:
-        url: http://127.0.0.1:3003/
-        status_code: [200, 301, 302]
+        url: "http://127.0.0.1:{{ env_cfg.host_port }}/"
+        status_code: [200, 301, 302, 307, 308]
+        follow_redirects: none
       register: health
       retries: 30
       delay: 3

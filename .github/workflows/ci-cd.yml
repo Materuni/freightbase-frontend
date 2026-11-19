@@ -1,10 +1,14 @@
 name: CI/CD
 
+# Two environments, one per branch:
+#   master      -> test        https://test.shehena.co.tz  (API testapi.shehena.co.tz)
+#   production  -> production  https://shehena.co.tz       (API api.shehena.co.tz)
+# Promote to production by merging master into production and pushing.
 on:
   push:
-    branches: [master]
+    branches: [master, production]
   pull_request:
-    branches: [master]
+    branches: [master, production]
 
 env:
   # ghcr.io requires lowercase (github.repository would give "Materuni/...")
@@ -37,17 +41,39 @@ jobs:
       - name: Build
         run: npm run build
 
-  # ── Build the production image and push it to GitHub Container Registry ──
+  # ── Build this environment's image and push it to GitHub Container Registry ──
+  # NEXT_PUBLIC_* domains are compiled into the bundle, so test and production
+  # are different images: tagged <sha>-test and <sha>.
   build:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/production')
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+    outputs:
+      image: ${{ steps.target.outputs.image }}
+      target_env: ${{ steps.target.outputs.target_env }}
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Pick environment
+        id: target
+        run: |
+          case "${{ github.ref_name }}" in
+            production)
+              echo "target_env=production" >> "$GITHUB_OUTPUT"
+              echo "image=${{ env.IMAGE }}:${{ github.sha }}" >> "$GITHUB_OUTPUT"
+              echo "domain=shehena.co.tz" >> "$GITHUB_OUTPUT"
+              echo "api_domain=api.shehena.co.tz" >> "$GITHUB_OUTPUT" ;;
+            master)
+              echo "target_env=test" >> "$GITHUB_OUTPUT"
+              echo "image=${{ env.IMAGE }}:${{ github.sha }}-test" >> "$GITHUB_OUTPUT"
+              echo "domain=test.shehena.co.tz" >> "$GITHUB_OUTPUT"
+              echo "api_domain=testapi.shehena.co.tz" >> "$GITHUB_OUTPUT" ;;
+            *) echo "No environment for branch ${{ github.ref_name }}"; exit 1 ;;
+          esac
 
       - uses: docker/setup-buildx-action@v3
 
@@ -64,20 +90,25 @@ jobs:
           context: .
           push: true
           build-args: |
-            NEXT_PUBLIC_BASE_DOMAIN=${{ vars.DOMAIN || 'shehena.co.tz' }}
-            NEXT_PUBLIC_API_BASE_DOMAIN=${{ vars.API_DOMAIN || 'api.shehena.co.tz' }}
-          tags: |
-            ${{ env.IMAGE }}:latest
-            ${{ env.IMAGE }}:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+            NEXT_PUBLIC_BASE_DOMAIN=${{ steps.target.outputs.domain }}
+            NEXT_PUBLIC_API_BASE_DOMAIN=${{ steps.target.outputs.api_domain }}
+          tags: ${{ steps.target.outputs.image }}
+          cache-from: type=gha,scope=${{ steps.target.outputs.target_env }}
+          cache-to: type=gha,mode=max,scope=${{ steps.target.outputs.target_env }}
 
   # ── CD: run the Ansible playbook against the shared DigitalOcean droplet ──
   deploy:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/production')
     runs-on: ubuntu-latest
-    environment: production
+    environment: ${{ needs.build.outputs.target_env }}
+    # One deploy per environment at a time; never cancel one halfway through.
+    concurrency:
+      group: deploy-${{ github.ref_name }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
 
     steps:
       - uses: actions/checkout@v4
@@ -99,7 +130,7 @@ jobs:
           ansible-playbook deploy.yml \
             -i inventory.ini \
             --private-key ~/.ssh/deploy_key \
-            -e image="${{ env.IMAGE }}:${{ github.sha }}" \
+            -e target_env="${{ needs.build.outputs.target_env }}" \
+            -e image="${{ needs.build.outputs.image }}" \
             -e ghcr_user="${{ github.actor }}" \
-            -e ghcr_token="${{ secrets.GITHUB_TOKEN }}" \
-            -e domain="${{ vars.DOMAIN || 'shehena.co.tz' }}"
+            -e ghcr_token="${{ secrets.GITHUB_TOKEN }}"
