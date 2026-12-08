@@ -1,4 +1,6 @@
 "use client";
+import { FuelStatusPill } from "@/components/fuel/format";
+import { invoiceHref } from "@/components/billing/types";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { CurrencyCode } from "@/lib/fxRates";
@@ -9,7 +11,7 @@ import {
   parseNumericValue,
 } from "@/lib/tripFxDisplay";
 import type { CategoryBreakdownRow, CurrencyTotals } from "./useTripFinanceAggregates";
-import { Badge, RowActionButton } from "@/components/primitives";
+import { Badge, Button, RowActionButton } from "@/components/primitives";
 import { IconCash, IconFuel, IconInvoice, IconRevenue, IconTrend } from "@/components/icons";
 import {
   TripDataTable,
@@ -156,22 +158,21 @@ export function TripProfitSnapshot({
   const spend = summary ? actualSpend(summary) : 0;
   const quoted = summary ? parseNumericValue(summary.total_billable) : NaN;
   const variance = summary ? quoted - spend : NaN;
-  const margin = summary?.margin_percent ?? 0;
-
-  const quotedConverted = summary
-    ? convertAmountToView(quoted, tripCurrency, viewCurrency, tripCurrency, effectiveFxRates)
-    : NaN;
-  const spendConverted = summary
-    ? convertAmountToView(spend, tripCurrency, viewCurrency, tripCurrency, effectiveFxRates)
-    : NaN;
-  const varianceConverted = summary
-    ? convertAmountToView(variance, tripCurrency, viewCurrency, tripCurrency, effectiveFxRates)
-    : NaN;
+  // Gross margin = gross profit / billed, from the same figures shown here
+  // (Thosmamis shows it under Gross profit as "12.5% margin").
+  const margin = Number.isFinite(variance) && quoted > 0 ? (variance / quoted) * 100 : null;
+  const view = (amount: number) => convertAmountToView(amount, tripCurrency, viewCurrency, tripCurrency, effectiveFxRates);
+  const show = (amount: number) => {
+    const converted = view(amount);
+    return Number.isFinite(converted) ? formatCurrencyDisplay(converted, viewCurrency) : "—";
+  };
+  const cash = summary ? parseNumericValue(summary.expenses_paid) : 0;
+  const fuel = summary ? parseNumericValue(summary.fuel_cost) : 0;
 
   return (
     <TripDetailSection
       title="Trip profit snapshot"
-      subtitle="Quoted amount vs paid transportation spend"
+      subtitle="What the client is billed vs what the trip has spent"
       icon={<IconTrend className="h-5 w-5" />}
     >
       {summary?.multi_currency_note && (
@@ -179,31 +180,24 @@ export function TripProfitSnapshot({
           {summary.multi_currency_note}
         </div>
       )}
-      <TripMetricGrid>
+      <TripMetricGrid className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <TripMetricTile
-          label="Quoted amount"
-          value={Number.isFinite(quotedConverted) ? formatCurrencyDisplay(quotedConverted, viewCurrency) : "—"}
-          hint="Total client quotation"
+          label="Billed"
+          value={summary ? show(quoted) : "—"}
+          hint="Quotation and additional charges"
           loading={loading}
         />
         <TripMetricTile
-          label="Actual spend"
-          value={Number.isFinite(spendConverted) ? formatCurrencyDisplay(spendConverted, viewCurrency) : "—"}
-          hint="Paid transportation expenses"
+          label="Spent so far"
+          value={summary ? show(spend) : "—"}
+          hint={summary ? `Cash ${show(cash)} · Fuel ${show(fuel)}` : "Paid cash requests and issued fuel"}
           loading={loading}
         />
         <TripMetricTile
-          label="Variance"
-          value={Number.isFinite(varianceConverted) ? formatCurrencyDisplay(varianceConverted, viewCurrency) : "—"}
-          hint="Quotation minus paid spend"
+          label="Gross profit"
+          value={summary ? show(variance) : "—"}
+          hint={margin === null ? "No billed amount yet" : `${margin.toFixed(1)}% margin`}
           tone={variance >= 0 ? "success" : "error"}
-          loading={loading}
-        />
-        <TripMetricTile
-          label="Margin"
-          value={summary ? `${margin.toFixed(1)}%` : "—"}
-          hint="Gross margin vs. quotation"
-          tone={margin >= 20 ? "success" : margin < 0 ? "error" : "neutral"}
           loading={loading}
         />
       </TripMetricGrid>
@@ -293,7 +287,7 @@ export function TripFuelOrdersFinanceSection({
       noPadding
     >
       <div className="border-b border-ink-100 px-6 py-3 text-sm text-ink-600">
-        Total orders: {fuelOrders.length} · Total liters: {totalLiters.toLocaleString()} L · Issued: {issued} · Pending / approval: {pending}
+        Total orders: {fuelOrders.length} · Total liters: {totalLiters.toLocaleString()} L · Paid: {issued} · Pending / approval: {pending}
       </div>
       <TripDataTable columns={FUEL_ORDER_COLUMNS} loading={loading} empty={!loading && fuelOrders.length === 0 ? "No fuel orders for this trip." : undefined}>
         {fuelOrders.map((o) => {
@@ -305,7 +299,7 @@ export function TripFuelOrdersFinanceSection({
               <TripTableCell className="font-medium">
                 <Link href={`/fuel/${o.id}`} className="text-brand-600 hover:text-brand-700">{o.order_number}</Link>
               </TripTableCell>
-              <TripTableCell><Badge value={o.order_status} /></TripTableCell>
+              <TripTableCell><FuelStatusPill status={o.order_status} /></TripTableCell>
               <TripTableCell>{o.provider_name || "—"}</TripTableCell>
               <TripTableCell>{o.vehicle_name || "—"}</TripTableCell>
               <TripTableCell>{o.liters_issued} L</TripTableCell>
@@ -507,15 +501,24 @@ export function TripInvoiceManagementSection({
   viewCurrency,
   tripCurrency,
   effectiveFxRates,
+  onMakeDraft,
+  makingDraft,
 }: {
   invoices: TripInvoiceRow[];
   loading?: boolean;
+  /** Finance / owner / HOD: draft an invoice for what the trip has not yet invoiced. */
+  onMakeDraft?: () => void;
+  makingDraft?: boolean;
 } & FxProps) {
+  const hasDraft = invoices.some((inv) => inv.invoice_status === "draft");
   return (
     <TripDetailSection
-      title="Invoice management"
-      subtitle="Invoices generated for this trip. Unpaid invoices auto-sync when quotation or assignment amounts are updated."
+      title="Invoices & payments"
+      subtitle="Made automatically from the trip's quotation and charges. Send the draft, or record a payment — that sends it too."
       icon={<IconInvoice className="h-5 w-5" />}
+      action={onMakeDraft && !hasDraft ? (
+        <Button variant="secondary" loading={makingDraft} onClick={onMakeDraft}>Invoice the balance</Button>
+      ) : undefined}
       noPadding
     >
       <TripDataTable columns={INVOICE_COLUMNS} loading={loading} empty={!loading && invoices.length === 0 ? "No invoices for this trip yet." : undefined}>
@@ -533,7 +536,7 @@ export function TripInvoiceManagementSection({
               <DualCell amount={out} sourceCurrency={currency} viewCurrency={viewCurrency} tripCurrency={tripCurrency} effectiveFxRates={effectiveFxRates} />
               <TripTableCell><Badge value={inv.invoice_status} /></TripTableCell>
               <TripTableCell align="right">
-                <Link href={`/invoices/${inv.id}`}><RowActionButton>View</RowActionButton></Link>
+                <Link href={invoiceHref(inv.id, "transport")}><RowActionButton>View</RowActionButton></Link>
               </TripTableCell>
             </TripTableRow>
           );

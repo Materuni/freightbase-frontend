@@ -36,7 +36,29 @@ export function formatAmountForAPI(displayValue: string): string {
   return parseAmountFromDisplay(displayValue);
 }
 
+/**
+ * Thousand separators while typing (Thosmamis formatAmountWhileTyping).
+ * formatAmountForDisplay is for finished figures: for USD it always shows two
+ * decimals, so typing "1" became "1.00" with the cursor after the zeros. This
+ * keeps what was typed: commas on the thousands, one decimal point and up to two
+ * decimals. TZS and ZMW stay whole numbers; an unknown currency allows decimals.
+ */
+export function formatAmountWhileTyping(value: string | number, currency: string): string {
+  const raw = String(value ?? "").replace(/[,\s]/g, "");
+  if (!raw) return "";
+  const allowDecimals = currency !== "TZS" && currency !== "ZMW";
+  let cleaned = allowDecimals ? raw.replace(/[^\d.]/g, "") : raw.split(".")[0].replace(/[^\d]/g, "");
+  if (allowDecimals) {
+    const dot = cleaned.indexOf(".");
+    if (dot !== -1) cleaned = cleaned.slice(0, dot + 1) + cleaned.slice(dot + 1).replace(/\./g, "");
+  }
+  const [intRaw, decPart] = cleaned.split(".");
+  const intPart = intRaw.replace(/^0+(?=\d)/, "");
+  const grouped = intPart ? intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : decPart !== undefined ? "0" : "";
+  return decPart === undefined ? grouped : `${grouped}.${decPart.slice(0, 2)}`;
+}
+
 /** Re-apply thousand separators as the user types. Use with `type="text"` + `inputMode="decimal"` — not `type="number"`, which rejects commas. */
 export function maskAmountInput(raw: string, currency: string): string {
-  return formatAmountForDisplay(parseAmountFromDisplay(raw), currency);
+  return formatAmountWhileTyping(raw, currency);
 }

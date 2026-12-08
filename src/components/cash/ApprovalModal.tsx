@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
-import { Button, Field, TextArea, SummaryItem } from "@/components/primitives";
-import { Modal, ModalActions } from "@/components/Modal";
+import { Button, Field, TextArea } from "@/components/primitives";
+import { Modal } from "@/components/Modal";
 import { ConfirmModal } from "@/components/cash/ConfirmModal";
 import { money } from "./money";
 import { formatAmountForAPI, formatAmountForDisplay, maskAmountInput, parseAmountFromDisplay } from "@/lib/amountFormatting";
@@ -89,23 +89,20 @@ export function ApprovalModal({
   return (
     <>
       <Modal open={open && !confirmOpen} onClose={closeAll} title="Approve request"
-        subtitle="Review the summary, then approve or reject. Change the amount only if you are approving less.">
-        <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-4 rounded-lg bg-ink-50 p-4">
-            <SummaryItem label="Request">{request.request_number}</SummaryItem>
-            <SummaryItem label="Requested">{money(request.amount_requested, request.currency)}</SummaryItem>
-            <SummaryItem label="Requested by">{request.requested_by_name}</SummaryItem>
-            <SummaryItem label="Category">{formatCashCategoryLabel(request.category_name) || "—"}</SummaryItem>
-          </div>
-
-          <TextArea
-            label="Notes (optional)"
-            placeholder="Add a note for the requester (optional)"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            rows={3}
-            hint="Saved with your decision. For a rejection this is the reason the requester sees."
-          />
+        subtitle="Review the summary, then approve or reject. Notes apply to both.">
+        <div className="space-y-4">
+          {/* Thosmamis' request summary card. */}
+          <dl className="rounded-xl border border-ink-200 bg-ink-50/90 px-4 py-3 text-sm">
+            <div className="flex items-baseline justify-between gap-4 border-b border-ink-200/80 pb-2">
+              <dt className="text-ink-500">Request</dt>
+              <dd className="font-medium text-ink-900">{request.request_number}</dd>
+            </div>
+            <div className="grid grid-cols-1 gap-x-8 gap-y-2 pt-2 sm:grid-cols-2">
+              <div className="flex items-baseline justify-between gap-3"><dt className="text-ink-500">Amount</dt><dd className="font-semibold tabular-nums text-ink-900">{money(request.amount_requested, request.currency)}</dd></div>
+              <div className="flex items-baseline justify-between gap-3"><dt className="text-ink-500">Requested by</dt><dd className="truncate font-medium text-ink-900">{request.requested_by_name}</dd></div>
+              <div className="flex items-baseline justify-between gap-3 sm:col-span-2"><dt className="shrink-0 text-ink-500">Category</dt><dd className="truncate text-right font-medium text-ink-900">{formatCashCategoryLabel(request.category_name) || "—"}</dd></div>
+            </div>
+          </dl>
 
           <Field
             label="Approved amount"
@@ -114,16 +111,24 @@ export function ApprovalModal({
             inputMode="decimal"
             value={amount}
             onChange={(e) => setAmount(maskAmountInput(e.target.value, request.currency))}
-            hint={`Defaults to the requested ${money(request.amount_requested, request.currency)}.`}
+            hint={approvingLess ? `Less than the ${money(request.amount_requested, request.currency)} requested.` : undefined}
+          />
+
+          <TextArea
+            label="Notes (optional)"
+            placeholder="For a rejection, the reason the requester sees"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={2}
           />
 
           {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{error}</p>}
 
-          <ModalActions>
+          <div className="flex flex-col-reverse gap-2 border-t border-ink-100 pt-4 sm:flex-row sm:justify-end">
             <Button type="button" variant="ghost" onClick={closeAll}>Cancel</Button>
-            <Button type="button" variant="danger" onClick={() => openConfirm("reject")}>Reject</Button>
-            <Button type="button" onClick={() => openConfirm("approve")}>Approve</Button>
-          </ModalActions>
+            <Button type="button" variant="secondary" className="!border-error-100 !text-error-600 hover:!bg-error-50" onClick={() => openConfirm("reject")}>Reject request</Button>
+            <Button type="button" onClick={() => openConfirm("approve")}>Approve request</Button>
+          </div>
         </div>
       </Modal>
 
@@ -133,10 +138,10 @@ export function ApprovalModal({
         onConfirm={submitDecision}
         title={decision === "reject" ? "Reject request" : "Approve request"}
         subtitle={decision === "reject"
-          ? `${request.request_number} will not proceed to payment.`
+          ? "The request will not proceed to payment."
           : lastLevel
-            ? `${request.request_number} will be ready for payment.`
-            : `${request.request_number} will move to the next approver.`}
+            ? "The request will be ready for payment."
+            : "The request will move to the next approver."}
         question={decision === "reject"
           ? "Reject this request? The requester will be notified and it will not proceed to payment."
           : lastLevel

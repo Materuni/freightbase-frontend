@@ -57,7 +57,7 @@ export function CancelRequestModal({
   return (
     <>
       <Modal open={open && !confirmOpen} onClose={closeAll} title="Cancel request"
-        subtitle={`${request.request_number} — withdraw this request before it is approved.`} tone="danger">
+        subtitle="Withdraw this request before it is approved." tone="danger">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -82,7 +82,6 @@ export function CancelRequestModal({
         onClose={() => setConfirmOpen(false)}
         onConfirm={submitCancel}
         title="Confirm cancellation"
-        subtitle={request.request_number}
         question="Cancel this request and remove it from the approval queue?"
         confirmLabel="Cancel request"
         variant="danger"

@@ -18,6 +18,22 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(destination, 308);
   }
 
+  // The Platform console: console.<domain>/... is served from /console/...
+  // and /console/... is not reachable from any other host.
+  const path = request.nextUrl.pathname;
+  if (hostname.startsWith("console.")) {
+    const rewritten = request.nextUrl.clone();
+    rewritten.pathname = path.startsWith("/console") ? path : `/console${path === "/" ? "" : path}`;
+    const consoleResponse = NextResponse.rewrite(rewritten);
+    consoleResponse.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+    return consoleResponse;
+  }
+  if (path === "/console" || path.startsWith("/console/")) {
+    const home = request.nextUrl.clone();
+    home.pathname = "/";
+    return NextResponse.redirect(home);
+  }
+
   const response = NextResponse.next();
   if (PRIVATE_OR_AUTH_ROUTE.test(request.nextUrl.pathname)) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");

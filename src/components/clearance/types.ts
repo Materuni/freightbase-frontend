@@ -42,6 +42,8 @@ export interface ClearanceActionPermissions {
   can_submit_to_hod: boolean;
   can_update_status: boolean;
   can_edit_file: boolean;
+  /** Finance / owner / admin: record the agreed quote, agency fee, debt note and rate. */
+  can_edit_financials: boolean;
   can_update_declaration_refs: boolean;
   can_upload_documents: boolean;
   pending_transfer_id: string | null;
@@ -71,7 +73,10 @@ export interface ClearanceRoutingPolicy {
 
 export interface ClearanceFileDetail {
   id: string;
-  file_number: string;
+  /** Number within the year; show `file_ref` ("406/2026"), not this. */
+  file_number: number;
+  file_year: number;
+  file_ref: string;
   client: string;
   client_name: string;
   description: string;
@@ -86,6 +91,7 @@ export interface ClearanceFileDetail {
   priority: string;
   file_status: string;
   opened_date: string | null;
+  vessel_arrived_on?: string | null;
   latest_clearance_status: string | null;
   file_reference_pad: string;
   file_reference_tansad: string;
@@ -113,13 +119,20 @@ export interface ClearanceFileDetail {
   transfer_candidates: ClearanceTransferCandidate[];
   routing_policy: ClearanceRoutingPolicy;
   status_department_type: string;
+  /** Audit: who opened / last changed the file (blank on files made before this was recorded). */
+  created_by: string | null;
+  created_by_name: string | null;
+  updated_by_name: string | null;
   created_at: string;
   updated_at: string;
 }
 
 export interface ClearanceFile {
   id: string;
-  file_number: string;
+  /** Number within the year; show `file_ref` ("406/2026"), not this. */
+  file_number: number;
+  file_year: number;
+  file_ref: string;
   description: string;
   client: string;
   client_name: string;
@@ -132,6 +145,7 @@ export interface ClearanceFile {
   file_status: string;
   latest_clearance_status: string | null;
   opened_date: string | null;
+  vessel_arrived_on?: string | null;
   current_stage_name: string | null;
   assigned_to_email: string | null;
   assigned_to_name: string | null;

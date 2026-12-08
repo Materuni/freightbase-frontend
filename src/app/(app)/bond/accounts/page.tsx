@@ -32,7 +32,7 @@ export default function BondAccounts() {
           { name: "taxpayer_tin", label: "Taxpayer TIN" },
           { name: "valid_from", label: "Valid from", type: "date", required: true },
           { name: "valid_to", label: "Valid to", type: "date", required: true },
-          { name: "guarantee_amount", label: "Guarantee amount", type: "number" },
+          { name: "guarantee_amount", label: "Guarantee amount", type: "money" },
         ]}
       />
     </div>

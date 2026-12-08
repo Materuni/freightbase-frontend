@@ -1,6 +1,9 @@
 export interface Trip {
   id: string;
+  /** Number within the year, as shown: "001/2026". */
   reference: string;
+  trip_number: number;
+  trip_year: number;
   client: string;
   client_name: string;
   vehicle: string | null;
@@ -8,6 +11,8 @@ export interface Trip {
   driver: string | null;
   driver_name: string | null;
   truck_count?: number;
+  /** Plate of each truck on the trip (with its trailer). */
+  truck_names?: string[];
   origin: string;
   destination: string;
   direction: string;
@@ -27,6 +32,9 @@ export interface Trip {
   description: string;
   cancellation_reason: string;
   special_instructions: string;
+  /** Audit: who created / last changed the trip (blank on trips made before this was recorded). */
+  created_by_name: string | null;
+  updated_by_name: string | null;
   status: string;
   created_at: string;
   updated_at: string;
@@ -151,9 +159,11 @@ export interface FuelOrder {
   id: string;
   order_number: string;
   liters_issued: string;
+  liters_requested?: string | null;
   total_cost: string;
   order_status: string;
   provider_name?: string | null;
+  requested_by_name?: string | null;
   vehicle_name?: string | null;
   currency?: string;
   created_at?: string;

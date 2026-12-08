@@ -60,7 +60,7 @@ export function BranchBalancesCard() {
 
   return (
     <Card className="overflow-hidden p-0">
-      <div className={`flex flex-wrap items-center gap-3 px-5 py-3 ${expanded ? "border-b border-ink-100" : ""}`}>
+      <div className={`flex items-center gap-3 px-5 py-3 ${expanded ? "border-b border-ink-100" : ""}`}>
         <button
           type="button"
           onClick={() => setExpanded((current) => !current)}
@@ -94,18 +94,6 @@ export function BranchBalancesCard() {
           </span>
         </button>
 
-        {expanded && !loading && rows.length > 6 && (
-          <label className="relative block w-full sm:w-56">
-            <span className="sr-only">Search branches</span>
-            <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search branches…"
-              className="h-9 w-full rounded-xl border border-ink-200 bg-ink-50 pl-9 pr-3 text-xs text-ink-800 outline-none transition placeholder:text-ink-400 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10"
-            />
-          </label>
-        )}
       </div>
 
       <div id="branch-balances-content" hidden={!expanded}>
@@ -124,20 +112,26 @@ export function BranchBalancesCard() {
 
         {!loading && rows.length > 0 && (
           <>
-          <div className="grid grid-cols-1 border-b border-ink-100 bg-ink-50/70 sm:grid-cols-3 sm:divide-x sm:divide-ink-100">
-            <Total currency="TZS" value={totals.tzs} tone="brand" />
-            <Total currency="USD" value={totals.usd} tone="accent" />
-            <Total currency="ZMW" value={totals.zmw} tone="ink" />
-          </div>
-
+          {rows.length > 6 && (
+          <div className="border-b border-ink-100 px-5 py-2.5"><label className="relative block w-full sm:w-64">
+            <span className="sr-only">Search branches</span>
+            <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search branches…"
+              className="h-9 w-full rounded-xl border border-ink-200 bg-ink-50 pl-9 pr-3 text-xs text-ink-800 outline-none transition placeholder:text-ink-400 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10"
+            />
+          </label></div>
+          )}
           <div className="max-h-72 overflow-auto">
-            <table className="w-full min-w-[620px] text-sm">
+            <table className="w-full min-w-[440px] text-sm">
               <thead className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm dark:bg-ink-100/95">
                 <tr className="border-b border-ink-100 text-left text-ink-400">
-                  <th className="px-5 py-2.5">Branch</th>
-                  <th className="px-4 py-2.5 text-right">TZS</th>
-                  <th className="px-4 py-2.5 text-right">USD</th>
-                  <th className="px-5 py-2.5 text-right">ZMW</th>
+                  <th className="w-full px-5 py-2.5">Branch</th>
+                  <th className="whitespace-nowrap px-4 py-2.5 text-right"><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-brand-500" />TZS</span></th>
+                  <th className="whitespace-nowrap px-4 py-2.5 text-right"><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-accent-500" />USD</span></th>
+                  <th className="whitespace-nowrap pl-4 pr-5 py-2.5 text-right"><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-ink-400" />ZMW</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink-100">
@@ -150,6 +144,17 @@ export function BranchBalancesCard() {
                   </tr>
                 ))}
               </tbody>
+              {/* The totals sit under their own columns, at the foot of the table. */}
+              {!query && (
+                <tfoot className="sticky bottom-0 z-10 bg-ink-50/95 backdrop-blur-sm">
+                  <tr className="border-t border-ink-200">
+                    <td className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-ink-500">Total</td>
+                    <TotalCell value={totals.tzs} currency="TZS" tone="brand" />
+                    <TotalCell value={totals.usd} currency="USD" tone="accent" />
+                    <TotalCell value={totals.zmw} currency="ZMW" tone="ink" last />
+                  </tr>
+                </tfoot>
+              )}
             </table>
             {visibleRows.length === 0 && (
               <p className="px-5 py-8 text-center text-sm text-ink-400">No branches match “{query}”.</p>
@@ -162,17 +167,12 @@ export function BranchBalancesCard() {
   );
 }
 
-function Total({ currency, value, tone }: { currency: string; value: number; tone: "brand" | "accent" | "ink" }) {
-  const dot = tone === "brand" ? "bg-brand-500" : tone === "accent" ? "bg-accent-500" : "bg-ink-400";
+function TotalCell({ value, currency, tone, last = false }: { value: number; currency: string; tone: "brand" | "accent" | "ink"; last?: boolean }) {
+  const color = value < 0 ? "text-error-600" : tone === "brand" ? "text-brand-700" : tone === "accent" ? "text-accent-700" : "text-ink-800";
   return (
-    <div className="flex items-center justify-between gap-3 px-5 py-3 sm:block">
-      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-ink-400">
-        <span className={`h-2 w-2 rounded-full ${dot}`} /> Total {currency}
-      </div>
-      <div className={`mt-0.5 truncate text-base font-bold tabular-nums ${amountClass(value)}`} title={formatAmount(value, currency)}>
-        {formatAmount(value, currency)}
-      </div>
-    </div>
+    <td className={`${last ? "pl-4 pr-5" : "px-4"} whitespace-nowrap py-3 text-right text-sm font-bold tabular-nums ${color}`}>
+      {formatAmount(value, currency)}
+    </td>
   );
 }
 
@@ -192,7 +192,7 @@ function PreviewTotal({ currency, value, tone }: { currency: string; value: numb
 
 function BalanceCell({ value, currency, last = false }: { value: string | number | undefined; currency: string; last?: boolean }) {
   return (
-    <td className={`${last ? "px-5" : "px-4"} py-3 text-right font-semibold tabular-nums ${amountClass(value)}`}>
+    <td className={`${last ? "pl-4 pr-5" : "px-4"} whitespace-nowrap py-3 text-right font-semibold tabular-nums ${amountClass(value)}`}>
       {formatAmount(value, currency)}
     </td>
   );

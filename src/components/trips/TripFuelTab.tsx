@@ -1,4 +1,5 @@
 "use client";
+import { FuelStatusPill } from "@/components/fuel/format";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
@@ -41,6 +42,7 @@ const ORDER_COLUMNS = [
   { key: "liters", label: "Liters" },
   { key: "cost", label: "Cost", align: "right" as const },
   { key: "status", label: "Status" },
+  { key: "date", label: "Date" },
 ];
 
 export function TripFuelTab({
@@ -272,7 +274,8 @@ export function TripFuelTab({
               </TripTableCell>
               <TripTableCell>{f.liters_issued} L</TripTableCell>
               <TripTableCell align="right">{money(f.total_cost)}</TripTableCell>
-              <TripTableCell><Badge value={f.order_status} /></TripTableCell>
+              <TripTableCell><FuelStatusPill status={f.order_status} /></TripTableCell>
+              <TripTableCell className="whitespace-nowrap">{formatDate(f.created_at)}</TripTableCell>
             </TripTableRow>
           ))}
         </TripDataTable>

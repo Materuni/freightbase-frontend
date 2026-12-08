@@ -21,12 +21,31 @@ export function host(): string {
   return typeof window !== "undefined" ? window.location.hostname : "";
 }
 
-/** The tenant subdomain label, or null on the apex. e.g. acme.localhost -> "acme" */
+/** The Platform console's own subdomain: console.<domain>. Not a workspace. */
+export const CONSOLE_LABEL = "console";
+
+/** True on console.<domain> (console.localhost in dev). */
+export function isConsoleHost(): boolean {
+  const h = host();
+  return h === `${CONSOLE_LABEL}.${BASE}`;
+}
+
+/** The tenant subdomain label, or null on the apex. e.g. acme.localhost -> "acme"
+ * The console host is not a workspace: it counts as the apex, so its API
+ * calls go to the platform API (api.<domain>), where the console lives. */
 export function subdomain(): string | null {
   const h = host();
   if (!h || h === BASE || h === `www.${BASE}`) return null;
-  if (h.endsWith(`.${BASE}`)) return h.slice(0, -(BASE.length + 1)).split(".")[0];
+  if (h.endsWith(`.${BASE}`)) {
+    const label = h.slice(0, -(BASE.length + 1)).split(".")[0];
+    return label === CONSOLE_LABEL ? null : label;
+  }
   return null;
+}
+
+/** The Platform console's address, e.g. https://console.shehena.co.tz */
+export function consoleUrl(): string {
+  return `${APP_SCHEME}://${CONSOLE_LABEL}.${BASE}${APP_SUFFIX}`;
 }
 
 /** API base for the current host — the matching subdomain on the API domain. */
@@ -78,6 +97,13 @@ export function workspaceSubdomainFromDomain(value?: string | null): string | nu
     candidate = hostname.slice(0, -(API_BASE.length + 1)).split(".")[0];
   } else if (hostname.endsWith(`.${BASE}`)) {
     candidate = hostname.slice(0, -(BASE.length + 1)).split(".")[0];
+  } else if (BASE === "localhost" && hostname.includes(".")) {
+    // Local dev against a remote DB (start_dev_with_remote_db.sh): the
+    // backend returns deployed domains such as "acme.api.shehena.co.tz".
+    // Keep the first label so the workspace opens at acme.localhost, which
+    // the backend's dev-only LocalhostAliasTenantMiddleware maps back.
+    // Never reached in production, where BASE is the real domain.
+    candidate = hostname.split(".")[0];
   }
 
   if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(candidate)) return null;

@@ -15,6 +15,7 @@ import { usePersistedFilters } from "@/lib/persistFilters";
 import { BranchPicker } from "@/components/BranchPicker";
 import type { Choice, Department, JobCategory, TeamMember } from "./types";
 import { PLATFORM_NAME } from "@/lib/brand";
+import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/components/ListCardHeader";
 
 type ListTab = "all" | "active" | "invited" | "suspended";
 
@@ -99,19 +100,18 @@ export default function TeamUsersPage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">
-            <span className="text-brand-500"><IconUsers /></span> Users
-          </h1>
-          <p className="text-sm text-ink-500">Invite staff by email. They set their name and password when they accept.</p>
-        </div>
-        <Button onClick={() => setInviteOpen(true)}>+ Invite member</Button>
-      </div>
-
       {actionErr && <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{actionErr}</p>}
 
       <Card className="overflow-hidden">
+        <div className={LIST_CARD_HEADER}>
+          <div>
+            <h1 className={LIST_CARD_TITLE}>
+              <span className="text-brand-500"><IconUsers /></span> Users
+            </h1>
+            <p className={LIST_CARD_SUBTITLE}>Invite staff by email. They set their name and password when they accept.</p>
+          </div>
+          <Button onClick={() => setInviteOpen(true)}>+ Invite member</Button>
+        </div>
       <ListFilterBar
         embedded
         searchValue={searchInput}

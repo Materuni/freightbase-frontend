@@ -1,4 +1,6 @@
 "use client";
+import { parseAmountFromDisplay } from "@/lib/amountFormatting";
+import { AmountInput } from "@/components/finance/AmountInput";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -11,6 +13,8 @@ import { EmployeeSelect } from "@/components/finance/EmployeeSelect";
 import { errText, money } from "@/components/finance/formatters";
 import { formatDisplayLabel } from "@/lib/textFormatting";
 import type { Loan } from "@/components/finance/types";
+import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/components/ListCardHeader";
+import { usePaymentKey } from "@/lib/paymentKey";
 
 const LEVELS = ["guarantor", "hod", "accountant", "management"] as const;
 
@@ -24,6 +28,7 @@ export default function LoansPage() {
   const [act, setAct] = useState<{ loan: Loan; level: typeof LEVELS[number]; action: "approve" | "reject" } | null>(null);
   const [comment, setComment] = useState("");
   const [payLoan, setPayLoan] = useState<Loan | null>(null);
+  const payKey = usePaymentKey(payLoan?.id ?? null);
   const [branch, setBranch] = useState<string | null>(null);
 
   const load = () =>
@@ -36,7 +41,7 @@ export default function LoansPage() {
   async function create() {
     setBusy(true); setError(null);
     try {
-      await api.post("/api/v1/loans/", { ...form, loan_term_months: Number(form.loan_term_months) });
+      await api.post("/api/v1/loans/", { ...form, amount: parseAmountFromDisplay(form.amount), loan_term_months: Number(form.loan_term_months) });
       setCreateOpen(false);
       load();
     } catch (e) { setError(errText(e, "Could not create loan.")); }
@@ -58,7 +63,7 @@ export default function LoansPage() {
     if (!payLoan || !branch) { setError("Pick a branch."); return; }
     setBusy(true); setError(null);
     try {
-      await api.post(`/api/v1/loans/${payLoan.id}/pay/`, { branch, payment_method: "cash" });
+      await api.post(`/api/v1/loans/${payLoan.id}/pay/`, { branch, payment_method: "cash", idempotency_key: payKey });
       setPayLoan(null);
       load();
     } catch (e) { setError(errText(e, "Disbursement failed.")); }
@@ -67,15 +72,16 @@ export default function LoansPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-end justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-ink-900">Staff loans</h1>
-          <p className="text-sm text-ink-500">Four-stage approval: guarantor → HOD → accountant → management.</p>
-        </div>
-        <Button onClick={() => setCreateOpen(true)}>New loan</Button>
-      </div>
       {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
-      <Card className="overflow-x-auto p-0">
+      <Card className="overflow-hidden p-0">
+        <div className={LIST_CARD_HEADER}>
+          <div>
+            <h1 className={LIST_CARD_TITLE}>Staff loans</h1>
+            <p className={LIST_CARD_SUBTITLE}>Four-stage approval: guarantor → HOD → accountant → management.</p>
+          </div>
+          <Button onClick={() => setCreateOpen(true)}>New loan</Button>
+        </div>
+        <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
             <tr>
@@ -112,13 +118,14 @@ export default function LoansPage() {
             {!loading && items.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-ink-400">No loans yet.</td></tr>}
           </tbody>
         </table>
+        </div>
       </Card>
 
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Request loan">
         <div className="space-y-3">
           <EmployeeSelect value={form.employee} onChange={(employee) => setForm({ ...form, employee })} />
           <EmployeeSelect label="Guarantor" value={form.guarantor} onChange={(guarantor) => setForm({ ...form, guarantor })} />
-          <Field label="Amount" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+          <AmountInput label="Amount" currency={form.currency || "TZS"} value={form.amount} onValueChange={(amount) => setForm({ ...form, amount })} />
           <Select label="Currency" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
             <option>TZS</option><option>USD</option><option>ZMW</option>
           </Select>

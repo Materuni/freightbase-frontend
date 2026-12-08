@@ -4,18 +4,40 @@ import Link from "next/link";
 import { DEFAULT_PAGE_SIZE, useList, usePagedList } from "@/lib/useList";
 import { stripFilterParams, usePersistedFilters } from "@/lib/persistFilters";
 import { useTabCounts, type TabCountSpec } from "@/lib/useTabCounts";
-import { Button, Card, Badge, Select } from "@/components/primitives";
+import { Button, Card, Select } from "@/components/primitives";
 import { IconFile } from "@/components/icons";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { downloadPostFile } from "@/lib/download";
 import { Pagination } from "@/components/Pagination";
+import { NumberedCell } from "@/components/NumberedCell";
 import { ListFilterBar, ListTabRibbon, countActiveFilters, filterFieldClass, FilterDateRange, FilterField } from "@/components/ListFiltersCollapse";
 import type { ClearanceFile, ClearanceStatusCatalogItem } from "@/components/clearance/types";
-import { formatClearanceDate, titleCase } from "@/components/clearance/format";
+import { FILE_STATUS_WORDS, fileStatusLabel, formatClearanceDate, titleCase } from "@/components/clearance/format";
 import { formatClientName, toClientSelectOption } from "@/lib/textFormatting";
+import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/components/ListCardHeader";
 
 type ListTab = "all" | "my";
 const CLEARANCE_FILTERS_KEY = "shehena.clearance.filters.v1";
+
+/** Where the file sits in the workflow, in plain words (no badge, dot or
+ * background), with the person it is with on a second line when there is
+ * one. The colour of the words changes only for files nobody has picked up
+ * yet (amber), closed (green) and deleted (red). */
+const STATUS_TONE = { waiting: "text-warning-700", done: "text-success-700", gone: "text-error-600" } as const;
+
+function StatusWords({ value, person }: { value: string; person?: string | null }) {
+  const words = FILE_STATUS_WORDS[value];
+  const label = fileStatusLabel(value);
+  const who = words?.withPerson && person ? `${words.withPerson} ${person}` : "";
+  // Cut to a fixed width like the client name and the clearance status, so a
+  // long name never widens the column; the full text is in the hover title.
+  return (
+    <div className="w-[130px]" title={who ? `${label} — ${who}` : label}>
+      <span className={`block truncate ${words?.tone ? STATUS_TONE[words.tone] : "text-ink-700"}`}>{label}</span>
+      {who && <span className="block truncate text-xs text-ink-500">{who}</span>}
+    </div>
+  );
+}
 
 function truncate(value: string | null | undefined, max = 28) {
   if (!value) return "—";
@@ -75,6 +97,12 @@ export default function ClearanceFilesPage() {
   }, [search, filters]);
   const tabCounts = useTabCounts("/api/v1/clearance-files/", tabCountSpecs, sharedCountParams, filtersReady);
 
+  // The file's own year (the "2026" of 406/2026), newest first.
+  const yearOptions = useMemo(() => {
+    const now = new Date().getFullYear();
+    return Array.from({ length: 5 }, (_, i) => String(now - i));
+  }, []);
+
   const catalogOptions = useMemo(
     () => catalog.map((s) => ({
       value: s.id,
@@ -107,32 +135,31 @@ export default function ClearanceFilesPage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-900">
-            <span className="text-brand-500"><IconFile /></span>
-            Clearance files
-          </h1>
-          <p className="text-sm text-ink-500">Manage clearance files and transfers</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" className="border border-ink-200" disabled={exporting || loading} onClick={exportPdf}>
-            {exporting ? "Exporting…" : "Export clearance"}
-          </Button>
-          <Link href="/clearance/create"><Button>+ Create file</Button></Link>
-        </div>
-      </div>
-
       {(exportError || error) && (
         <p className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700">{exportError || error}</p>
       )}
 
       <Card className="overflow-visible">
+        <div className={LIST_CARD_HEADER}>
+          <div>
+            <h1 className={LIST_CARD_TITLE}>
+              <span className="text-brand-500"><IconFile /></span>
+              Clearance files
+            </h1>
+            <p className={LIST_CARD_SUBTITLE}>Manage clearance files and transfers</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" className="border border-ink-200" disabled={exporting || loading} onClick={exportPdf}>
+              {exporting ? "Exporting…" : "Export clearance"}
+            </Button>
+            <Link href="/clearance/create"><Button>+ Create File</Button></Link>
+          </div>
+        </div>
       <ListFilterBar
         embedded
         searchValue={searchInput}
         onSearchChange={setSearchInput}
-        searchPlaceholder="Search file #, BL, client…"
+        searchPlaceholder="Search file number (406/2026), BL, client…"
         activeFilterCount={countActiveFilters(filters)}
         onClear={clearFilters}
         defaultOpen={countActiveFilters(filters) > 0}
@@ -158,6 +185,12 @@ export default function ClearanceFilesPage() {
           <input value={filters.container_or_chasis ?? ""} onChange={(e) => setFilter("container_or_chasis", e.target.value)}
             placeholder="Search container…" className={filterFieldClass} />
         </FilterField>
+        <FilterField label="Year">
+          <Select value={filters.file_year ?? ""} onChange={(e) => setFilter("file_year", e.target.value)}>
+            <option value="">All years</option>
+            {yearOptions.map((y) => <option key={y} value={y}>{y}</option>)}
+          </Select>
+        </FilterField>
         <FilterField label="File type">
           <Select value={filters.file_type ?? ""} onChange={(e) => setFilter("file_type", e.target.value)}>
             <option value="">All</option>
@@ -167,15 +200,9 @@ export default function ClearanceFilesPage() {
         <FilterField label="Status">
           <Select value={filters.file_status ?? ""} onChange={(e) => setFilter("file_status", e.target.value)}>
             <option value="">All</option>
-            <option value="Opened">Opened</option>
-            <option value="Not Assigned">Not Assigned</option>
-            <option value="Sent">Sent</option>
-            <option value="Assigned">Assigned</option>
-            <option value="Submitted">Submitted</option>
-            <option value="Pending">Pending</option>
-            <option value="Pending_under_finance">Pending under finance</option>
-            <option value="Pending_under_md">Pending under MD</option>
-            <option value="Closed">Closed</option>
+            {Object.entries(FILE_STATUS_WORDS).filter(([key]) => key !== "Delete").map(([key, words]) => (
+              <option key={key} value={key}>{words.label}</option>
+            ))}
           </Select>
         </FilterField>
         <SearchableSelect
@@ -208,7 +235,6 @@ export default function ClearanceFilesPage() {
             <thead>
               <tr className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
                 <th className="whitespace-nowrap px-4 py-3">File</th>
-                <th className="whitespace-nowrap px-4 py-3">Client</th>
                 <th className="whitespace-nowrap px-4 py-3">BL</th>
                 <th className="whitespace-nowrap px-4 py-3">Status</th>
                 <th className="whitespace-nowrap px-4 py-3">Clearance status</th>
@@ -218,35 +244,31 @@ export default function ClearanceFilesPage() {
             </thead>
             <tbody>
               {loading && (
-                <tr><td colSpan={7} className="px-4 py-10 text-center text-ink-400">Loading clearance files…</td></tr>
+                <tr><td colSpan={6} className="px-4 py-10 text-center text-ink-400">Loading clearance files…</td></tr>
               )}
               {!loading && items.length === 0 && (
-                <tr><td colSpan={7} className="px-4 py-10 text-center text-ink-400">
+                <tr><td colSpan={6} className="px-4 py-10 text-center text-ink-400">
                   {error ? "Couldn't load clearance files." : "No clearance files match."}
                 </td></tr>
               )}
               {!loading && items.map((r) => {
                 const clearanceStatus = titleCase(r.latest_clearance_status) || "—";
-                const clientLabel = formatClientName(r.client_name) || r.client_name || "—";
                 return (
                   <tr key={r.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50/60">
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <Link href={`/clearance/${r.id}`} className="font-semibold text-brand-600 hover:text-brand-700" title={r.file_number}>
-                        {r.file_number}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3 text-ink-700" title={clientLabel}>
-                      {truncate(clientLabel, 28)}
+                    <td className="px-4 py-3">
+                      <NumberedCell href={`/clearance/${r.id}`} number={r.file_ref} client={r.client_name} icon={<IconFile />} />
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-ink-600" title={r.bl_number}>
                       {truncate(r.bl_number, 16)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3"><Badge value={r.file_status} /></td>
-                    <td className="whitespace-nowrap px-4 py-3 text-ink-600" title={clearanceStatus}>
-                      {truncate(clearanceStatus, 22)}
+                    <td className="whitespace-nowrap px-4 py-3"><StatusWords value={r.file_status} person={r.assigned_to_name} /></td>
+                    {/* The latest clearance status is what people open this list
+                        for: it carries the weight, in dark semibold words. */}
+                    <td className={`whitespace-nowrap px-4 py-3 ${r.latest_clearance_status ? "font-semibold text-ink-900" : "text-ink-400"}`} title={clearanceStatus}>
+                      {truncate(clearanceStatus, 28)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-medium tabular-nums text-ink-800">{formatClearanceDate(r.opened_date)}</td>
-                    <td className="whitespace-nowrap px-4 py-3 font-medium tabular-nums text-ink-800">{formatClearanceDate(r.created_at)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 tabular-nums text-ink-600">{formatClearanceDate(r.opened_date)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 tabular-nums text-ink-600">{formatClearanceDate(r.created_at)}</td>
                   </tr>
                 );
               })}

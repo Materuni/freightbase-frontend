@@ -22,6 +22,7 @@ import {
   type CurrencyCode,
   type FxFieldConfig,
 } from "@/lib/fxRates";
+import { useDefaultExchangeRate } from "@/lib/exchangeRate";
 import { Button, Card, Field, Radio, Select, TextArea } from "@/components/primitives";
 import { SearchableSelect, type SearchableOption } from "@/components/SearchableSelect";
 import { fetchAllListItems } from "@/lib/fetchAllListItems";
@@ -158,6 +159,13 @@ export function CreateTripForm() {
   const [clientsLoading, setClientsLoading] = useState(true);
 
   const fxFieldConfigs = useMemo(() => determineFxFieldConfigs(currency), [currency]);
+  // Pre-fill blank USD/TZS rates from Settings → Exchange rate. The trip saves
+  // its own copy in fx_rates, so a later change to the default never alters it.
+  const defaultTzsPerUsd = useDefaultExchangeRate();
+  useEffect(() => {
+    if (defaultTzsPerUsd) setFxRates((prev) => buildFxRatesState(currency, prev, defaultTzsPerUsd));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [defaultTzsPerUsd]);
   const fxRateSummary = useMemo(
     () => formatFxRatesSummary(currency, buildFxRatesPayload(currency, fxRates, fxFieldConfigs), fxFieldConfigs),
     [currency, fxRates, fxFieldConfigs],
@@ -284,7 +292,7 @@ export function CreateTripForm() {
   function handleCurrencyChange(next: string) {
     const nextCurrency = next as CurrencyCode;
     setCurrency(nextCurrency);
-    setFxRates(buildFxRatesState(nextCurrency, fxRates));
+    setFxRates(buildFxRatesState(nextCurrency, fxRates, defaultTzsPerUsd));
     setDisplayTotalQuotation(totalQuotation ? formatAmountForDisplay(totalQuotation, nextCurrency) : "");
     setAssignments((rows) => {
       let updated = rows.map((r) => ({
@@ -701,7 +709,7 @@ export function CreateTripForm() {
           <>
             <div>
               <h2 className="text-lg font-semibold text-ink-900">Trip information</h2>
-              <p className="text-sm text-ink-500">Enter the basic information about the trip. The trip reference is assigned automatically when you submit.</p>
+              <p className="text-sm text-ink-500">Enter the basic information about the trip. The trip number (for example 001/2026) is assigned automatically when you submit.</p>
             </div>
 
             <FormSection title="Route details" description="Choose the client, route and direction of travel.">
@@ -777,6 +785,7 @@ export function CreateTripForm() {
                   <p className="mb-3 text-xs text-ink-400">
                     Provide the current rate for each conversion shown. Example: if 1 USD equals 2,700 TZS,
                     type <span className="font-semibold text-ink-600">2700</span> in the &quot;1 USD = TZS&quot; field.
+                    {defaultTzsPerUsd ? <> Pre-filled from the workspace default (1 USD = {defaultTzsPerUsd.toLocaleString()} TZS); this trip keeps its own rate.</> : null}
                   </p>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {fxFieldConfigs.map((config) => {
@@ -1156,8 +1165,8 @@ export function CreateTripForm() {
               <h3 className="mb-4 text-base font-semibold text-ink-900">Trip information</h3>
               <dl className="grid grid-cols-1 gap-4 md:grid-cols-2 text-sm">
                 <div>
-                  <dt className="text-ink-500">Trip reference</dt>
-                  <dd className="font-medium text-ink-900">Auto-generated on submit (TR{departureYear}###)</dd>
+                  <dt className="text-ink-500">Trip number</dt>
+                  <dd className="font-medium text-ink-900">Given on submit (next number/{departureYear})</dd>
                 </div>
                 <div>
                   <dt className="text-ink-500">Client</dt>

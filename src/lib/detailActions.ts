@@ -1,6 +1,10 @@
+import type { ReactNode } from "react";
+
 export interface DetailActionItem {
   id: string;
   label: string;
+  /** Small icon shown before the label in the Actions list. */
+  icon?: ReactNode;
   shortLabel?: string;
   onClick: () => void;
   disabled?: boolean;

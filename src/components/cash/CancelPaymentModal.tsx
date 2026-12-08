@@ -56,8 +56,8 @@ export function CancelPaymentModal({
   return (
     <Modal open={open} onClose={onClose} title={single ? "Cancel this payment" : "Cancel payment"} tone="danger"
       subtitle={single
-        ? `${request.request_number} — reverse one disbursement tranche.`
-        : `${request.request_number} — reverse money that has already been paid.`}>
+        ? "Reverse one disbursement tranche."
+        : "Reverse money that has already been paid."}>
       <form onSubmit={submit} className="space-y-4">
         <p className="text-sm leading-relaxed text-ink-600">
           {single

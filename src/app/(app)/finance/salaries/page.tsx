@@ -13,6 +13,7 @@ import { ConfirmModal } from "@/components/cash/ConfirmModal";
 import { PaySalaryModal } from "@/components/finance/PaySalaryModal";
 import { currentPeriod, errText, money, MONTHS } from "@/components/finance/formatters";
 import type { Salary } from "@/components/finance/types";
+import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/components/ListCardHeader";
 
 type ListTab = "all" | "my" | "unpaid" | "pending";
 
@@ -127,21 +128,20 @@ export default function SalariesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-ink-900">Salaries</h1>
-          <p className="text-sm text-ink-500">Approve, pay, and export the monthly payroll run.</p>
-        </div>
-        {canSeeAll && (
-          <Link href="/finance/projected-eom" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
-            Projected end of month →
-          </Link>
-        )}
-      </div>
-
       {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
 
       <Card className="overflow-x-auto p-0">
+        <div className={LIST_CARD_HEADER}>
+          <div>
+            <h1 className={LIST_CARD_TITLE}>Salaries</h1>
+            <p className={LIST_CARD_SUBTITLE}>Approve, pay, and export the monthly payroll run.</p>
+          </div>
+          {canSeeAll && (
+            <Link href="/finance/projected-eom" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
+              Projected end of month →
+            </Link>
+          )}
+        </div>
       <ListFilterBar searchValue={searchInput} onSearchChange={setSearchInput} searchPlaceholder="Search employee…"
         embedded
         activeFilterCount={countActiveFilters({ month: month !== period.month ? month : "", year: year !== period.year ? year : "" })}

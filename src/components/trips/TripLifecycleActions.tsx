@@ -5,14 +5,18 @@ import { usePermissions } from "@/lib/permissions";
 import { Button, TextArea } from "@/components/primitives";
 import { Modal, ModalActions, ModalQuestion } from "@/components/Modal";
 import type { Trip } from "./types";
+import { ActionsMenu } from "@/components/DetailActions";
+import type { DetailActionItem } from "@/lib/detailActions";
 import { lifecycleActions, lifecycleActionLabel } from "./formatters";
 
 interface TripLifecycleActionsProps {
   trip: Trip;
   onUpdated: (trip: Trip) => void;
+  /** Secondary items for the Actions menu (Finance, Fuel, Trucks…); Cancel trip is added last. */
+  menuItems?: DetailActionItem[];
 }
 
-export function TripLifecycleActions({ trip, onUpdated }: TripLifecycleActionsProps) {
+export function TripLifecycleActions({ trip, onUpdated, menuItems = [] }: TripLifecycleActionsProps) {
   const isOwnerOrHOD = usePermissions((s) => s.isOwnerOrHOD);
   const actions = lifecycleActions(trip).filter((a) => a !== "cancel" || isOwnerOrHOD);
 
@@ -24,7 +28,6 @@ export function TripLifecycleActions({ trip, onUpdated }: TripLifecycleActionsPr
   const [error, setError] = useState<string | null>(null);
   const [fuelGateError, setFuelGateError] = useState<string | null>(null);
 
-  if (actions.length === 0) return null;
 
   async function runTransition(action: ReturnType<typeof lifecycleActions>[number]) {
     setBusy(true);
@@ -66,16 +69,27 @@ export function TripLifecycleActions({ trip, onUpdated }: TripLifecycleActionsPr
 
   return (
     <>
-      <div className="flex flex-wrap gap-2">
-        {actions.map((action) => (
+      {/* As on Thosmamis: the next status step stays visible, everything else
+          (pages, cancel) sits in the Actions menu. */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {actions.filter((a) => a !== "cancel").map((action) => (
           <Button
             key={action}
-            variant={action === "cancel" ? "danger" : action === "complete" ? "primary" : "ghost"}
+            // Each next status step (start, mark delivered, complete) is the page's primary action.
+            variant="primary"
             onClick={() => openAction(action)}
           >
             {lifecycleActionLabel(action)}
           </Button>
         ))}
+        <ActionsMenu
+          items={[
+            ...menuItems,
+            ...(actions.includes("cancel")
+              ? [{ id: "cancel", label: "Cancel trip", destructive: true, onClick: () => openAction("cancel") }]
+              : []),
+          ]}
+        />
       </div>
 
       <Modal

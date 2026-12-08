@@ -1,4 +1,6 @@
 "use client";
+import { parseAmountFromDisplay } from "@/lib/amountFormatting";
+import { AmountInput } from "@/components/finance/AmountInput";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { apiList } from "@/lib/collections";
@@ -8,6 +10,7 @@ import { Modal } from "@/components/Modal";
 import { EmployeeSelect } from "@/components/finance/EmployeeSelect";
 import { errText, money } from "@/components/finance/formatters";
 import type { Fine } from "@/components/finance/types";
+import { LIST_CARD_HEADER, LIST_CARD_SUBTITLE, LIST_CARD_TITLE } from "@/components/ListCardHeader";
 
 export default function FinesPage() {
   const canManage = usePermissions((s) => s.isHeadOfFinance || s.isOwnerOrAdmin);
@@ -28,7 +31,7 @@ export default function FinesPage() {
   async function create() {
     setBusy(true); setError(null);
     try {
-      await api.post("/api/v1/fines/", { ...form, fine_term_months: Number(form.fine_term_months) });
+      await api.post("/api/v1/fines/", { ...form, amount: parseAmountFromDisplay(form.amount), fine_term_months: Number(form.fine_term_months) });
       setOpen(false);
       load();
     } catch (e) { setError(errText(e, "Could not create fine.")); }
@@ -44,15 +47,16 @@ export default function FinesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-end justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Staff fines</h1>
-          <p className="text-sm text-ink-500">Deducted from salary. Pause or cancel a fine without a manual pay action.</p>
-        </div>
-        {canManage && <Button onClick={() => setOpen(true)}>New fine</Button>}
-      </div>
       {error && <p className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">{error}</p>}
-      <Card className="overflow-x-auto p-0">
+      <Card className="overflow-hidden p-0">
+        <div className={LIST_CARD_HEADER}>
+          <div>
+            <h1 className={LIST_CARD_TITLE}>Staff fines</h1>
+            <p className={LIST_CARD_SUBTITLE}>Deducted from salary. Pause or cancel a fine without a manual pay action.</p>
+          </div>
+          {canManage && <Button onClick={() => setOpen(true)}>New fine</Button>}
+        </div>
+        <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-ink-200 bg-ink-50 text-left text-xs font-medium text-ink-500">
             <tr>
@@ -87,11 +91,12 @@ export default function FinesPage() {
             {!loading && items.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-ink-400">No fines.</td></tr>}
           </tbody>
         </table>
+        </div>
       </Card>
       <Modal open={open} onClose={() => setOpen(false)} title="Create fine">
         <div className="space-y-3">
           <EmployeeSelect value={form.employee} onChange={(employee) => setForm({ ...form, employee })} />
-          <Field label="Amount" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+          <AmountInput label="Amount" currency={form.currency || "TZS"} value={form.amount} onValueChange={(amount) => setForm({ ...form, amount })} />
           <Select label="Currency" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
             <option>TZS</option><option>USD</option><option>ZMW</option>
           </Select>

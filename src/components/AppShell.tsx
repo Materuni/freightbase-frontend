@@ -8,7 +8,8 @@ import { api } from "@/lib/api";
 import { safeAppPath } from "@/lib/navigation";
 import { apiList } from "@/lib/collections";
 import { UnsavedChangesGuard } from "@/components/UnsavedChangesGuard";
-import { workspaceUrlFromDomain, apexUrl, workspaceHandoffUrl } from "@/lib/tenant";
+import { SubscriptionBanner } from "@/components/SubscriptionBanner";
+import { apexUrl, workspaceHandoffUrl } from "@/lib/tenant";
 import { ingestSchemaStatus, useWorkspaceReady, useWorkspaceStatus, useWorkspaceStatusPoll, clearWaitingForSchema, takePendingHandoff } from "@/lib/workspaceStatus";
 import { toggleTheme } from "@/lib/theme";
 import { PLATFORM_NAME } from "@/lib/brand";
@@ -16,7 +17,7 @@ import { RouteProgress } from "@/components/RouteProgress";
 import { LogoMark } from "@/components/Logo";
 import {
   IconGrid, IconUsers, IconTruck, IconFile, IconInvoice, IconFuel,
-  IconSearch, IconBell, IconSun, IconMoon, IconChevronDown, IconCheck, IconCard, IconShield, IconCash, IconMail, IconReport, IconBuilding, IconLayers,
+  IconSearch, IconUser, IconLogout, IconBell, IconSun, IconMoon, IconChevronDown, IconCheck, IconCard, IconShield, IconCash, IconMail, IconReport, IconBuilding, IconLayers,
   IconPlus,
 } from "@/components/icons";
 
@@ -66,7 +67,8 @@ const NAV: NavEntry[] = [
   { label: "Clearance Management", Icon: IconFile, tourId: "clearance", subItems: [
     { href: "/clearance", label: "All Files" },
     { href: "/clearance/create", label: "Create File" },
-    { href: "/clearance/control", label: "Workflow Control" },
+    { href: "/clearance/billing", label: "Billing" },
+    { href: "/clearance/statuses", label: "Manage Statuses" },
   ] },
   { label: "Cash Management", Icon: IconCash, tourId: "cash", subItems: [
     { href: "/cash", label: "All Requests" },
@@ -84,13 +86,14 @@ const NAV: NavEntry[] = [
   { label: "Transportation", Icon: IconTruck, tourId: "transport", subItems: [
     { href: "/trips", label: "All Trips" },
     { href: "/trips/create", label: "Create Trip" },
+    { href: "/trips/billing", label: "Billing" },
     { href: "/vehicles", label: "Vehicles" },
     { href: "/drivers", label: "Drivers" },
     { href: "/vehicles/compliance", label: "Fleet Compliance" },
   ] },
   { label: "Fuel Management", Icon: IconFuel, subItems: [
     { href: "/fuel", label: "Fuel Orders" },
-    { href: "/fuel?action=create", label: "Create Order" },
+    { href: "/fuel/create", label: "Create Order" },
     { href: "/fuel/ledger", label: "Fuel Control Centre" },
   ] },
   { label: "Letters Management", Icon: IconMail, subItems: [
@@ -166,14 +169,13 @@ const QUICK_ACTION_CATALOG: QuickAction[] = [
   { id: "trip", href: "/trips/create", label: "New trip", description: "Plan a vehicle movement", Icon: IconTruck },
   { id: "cash", href: "/cash/create", label: "Cash request", description: "Request an operational payment", Icon: IconCash },
   { id: "vehicle", href: "/vehicles?action=create", label: "Add vehicle", description: "Register a fleet vehicle", Icon: IconTruck },
-  { id: "fuel", href: "/fuel?action=create", label: "Fuel order", description: "Create a fuel request", Icon: IconFuel },
+  { id: "fuel", href: "/fuel/create", label: "Fuel order", description: "Create a fuel request", Icon: IconFuel },
   { id: "letter", href: "/letters?action=create", label: "New letter", description: "Prepare company correspondence", Icon: IconMail },
   { id: "bond", href: "/bond?action=create", label: "Bond file", description: "Open an in-bond file", Icon: IconShield },
   { id: "branch", href: "/branches?action=create", label: "Add branch", description: "Create a company branch", Icon: IconBuilding, require: (p: Perm) => p.isOwnerOrHOD },
   { id: "team", href: "/team", label: "Invite teammate", description: "Add someone to the workspace", Icon: IconUsers, require: (p: Perm) => p.isOwnerOrHOD },
 ];
 
-interface Workspace { tenant_id: string; tenant_name: string; domain: string; role: string; code: string; is_current: boolean; }
 interface Notif { id: string; title: string; body: string; level: string; link: string; read_at: string | null; created_at: string; }
 
 function timeAgo(iso: string) {
@@ -284,8 +286,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [quickActionsEditing, setQuickActionsEditing] = useState(false);
   const [quickActionIds, setQuickActionIds] = useState<string[]>(DEFAULT_QUICK_ACTIONS);
   const [query, setQuery] = useState("");
-  const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null);
-  const [wsLoading, setWsLoading] = useState(false);
   const [notifs, setNotifs] = useState<Notif[] | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -302,6 +302,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (!access) { router.replace("/login"); return; }
     setReady(true);
   }, [hydrated, access, router]);
+
+  // Signed out but the browser shows the page again: Back restores it from
+  // the back/forward cache without running any code, and another tab may
+  // have signed out. Re-read the stored session then, and leave if it's gone.
+  useEffect(() => {
+    async function recheck() {
+      await useAuth.persist?.rehydrate?.();
+      if (!useAuth.getState().access) {
+        setReady(false);
+        window.location.replace(`${apexUrl()}/login`);
+      }
+    }
+    const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) void recheck(); };
+    const onStorage = (e: StorageEvent) => { if (e.key === null || e.key === "freightbase-auth") void recheck(); };
+    const onVisible = () => { if (document.visibilityState === "visible") void recheck(); };
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("storage", onStorage);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("storage", onStorage);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -360,15 +384,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     document.title = tenantName ? `${tenantName} · ${PLATFORM_NAME}` : PLATFORM_NAME;
   }, [tenantName]);
 
-  useEffect(() => {
-    if (!userMenuOpen || workspaces !== null) return;
-    setWsLoading(true);
-    api.get("/api/v1/auth/workspaces/")
-      .then((r) => setWorkspaces(apiList<Workspace>(r.data?.workspaces)))
-      .catch(() => setWorkspaces([]))
-      .finally(() => setWsLoading(false));
-  }, [userMenuOpen, workspaces]);
-
   const loadNotifs = () => {
     api.get("/api/v1/notifications/")
       .then((r) => { setNotifs(apiList<Notif>(r.data)); setUnreadCount(Number(r.data?.unread_count || 0)); })
@@ -411,7 +426,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       usePermissions.getState().clear();
       useWorkspaceStatus.getState().clear();
       clearWaitingForSchema();
-      window.location.replace(`${apexUrl()}/login`);
+      // replace(): the dashboard leaves the history, so Back can't return to it.
+      window.location.replace(`${apexUrl()}/login?signed_out=1`);
     }
   }
 
@@ -421,11 +437,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     e.preventDefault();
     const hit = Object.entries(ROUTE_KEYWORDS).find(([kw]) => query.toLowerCase().includes(kw));
     if (hit) { router.push(hit[1]); setQuery(""); }
-  }
-
-  function switchTo(w: Workspace) {
-    if (w.is_current) { setUserMenuOpen(false); return; }
-    window.location.href = `${workspaceUrlFromDomain(w.domain)}/handoff?code=${encodeURIComponent(w.code)}`;
   }
 
   const availableQuickActions = QUICK_ACTION_CATALOG.filter((action) => !action.require || action.require(perm));
@@ -483,6 +494,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </nav>
 
+        {/* Who is signed in, as at the foot of Thosmamis' sidebar. */}
+        <div className="border-t border-ink-100 px-4 py-3">
+          <div className="flex items-center gap-2.5 px-1" title={displayName ?? email ?? undefined}>
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">
+              {displayName?.[0]?.toUpperCase() ?? email?.[0]?.toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-semibold text-ink-800">{displayName ?? email ?? "Account"}</div>
+            </div>
+          </div>
+        </div>
       </aside>
 
       <div className="flex flex-1 flex-col overflow-hidden">
@@ -659,66 +681,48 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
                 <span className="hidden min-w-0 text-left sm:block">
                   <span className="block max-w-44 truncate text-sm font-semibold leading-4 text-ink-800">{displayName ?? "Account"}</span>
-                  {email && <span className="mt-0.5 block max-w-44 truncate text-[11px] leading-4 text-ink-400">{email}</span>}
                 </span>
                 <IconChevronDown className="hidden h-4 w-4 text-ink-400 sm:block" />
               </button>
               {userMenuOpen && (
+                /* Only what belongs to the person: their account (salaries, loans and
+                   advances live there) and signing out. The workspace is shown, not
+                   offered -- no switching or creating from here. */
                 <div className="absolute right-0 z-[110] mt-2 w-72 rounded-2xl border border-ink-100 bg-white p-1.5 shadow-lift">
-                  <Link href="/account" onClick={() => setUserMenuOpen(false)}
-                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
-                    My account
-                  </Link>
-                  <Link href="/account/salaries" onClick={() => setUserMenuOpen(false)}
-                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
-                    My salaries
-                  </Link>
-                  <Link href="/account/loans" onClick={() => setUserMenuOpen(false)}
-                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
-                    My loans
-                  </Link>
-                  <Link href="/account/guarantor-loans" onClick={() => setUserMenuOpen(false)}
-                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
-                    Guarantor loans
-                  </Link>
-                  <Link href="/account/advances" onClick={() => setUserMenuOpen(false)}
-                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
-                    My advances
-                  </Link>
-                  <Link href="/finance/people" onClick={() => setUserMenuOpen(false)}
-                    className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
-                    Leave & payroll profile
-                  </Link>
+                  {/* Who is signed in: name, email and role. */}
+                  <div className="flex items-center gap-2.5 px-3 py-2.5">
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">
+                      {displayName?.[0]?.toUpperCase() ?? email?.[0]?.toUpperCase()}
+                    </div>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-ink-800">{displayName ?? "Account"}</span>
+                      {email && <span className="block truncate text-xs text-ink-500">{email}</span>}
+                    </span>
+                    {perm.role ? <span className="shrink-0 rounded-md bg-ink-100 px-1.5 py-0.5 text-[11px] font-medium capitalize text-ink-600">{perm.role}</span> : null}
+                  </div>
                   <div className="my-1 h-px bg-ink-100" />
-
-                  <div className="px-3 pb-1.5 pt-2 text-[11px] font-bold uppercase tracking-wider text-ink-400">Your workspaces</div>
-                  {wsLoading && <div className="px-3 py-2 text-sm text-ink-400">Loading…</div>}
-                  {workspaces?.map((w) => (
-                    <button key={w.tenant_id} onClick={() => switchTo(w)}
-                      className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition ${
-                        w.is_current ? "bg-brand-50 text-brand-700" : "text-ink-700 hover:bg-ink-50"}`}>
-                      <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-ink-100 text-[10px] font-bold text-ink-600">
-                        {w.tenant_name.slice(0, 2).toUpperCase()}
-                      </div>
-                      <span className="flex-1 truncate">
-                        <span className="block truncate font-medium">{w.tenant_name}</span>
-                        <span className="block text-[11px] capitalize text-ink-400">{w.role}</span>
-                      </span>
-                      {w.is_current && <IconCheck className="h-4 w-4 shrink-0 text-brand-600" />}
-                    </button>
-                  ))}
-                  {workspaces && workspaces.length === 0 && !wsLoading && (
-                    <div className="px-3 py-2 text-sm text-ink-400">No other workspaces.</div>
-                  )}
-
-                  <a href={`${apexUrl()}/register`} className="mt-1 block rounded-xl px-3 py-2 text-sm font-medium text-brand-600 hover:bg-brand-50">
-                    + Create new workspace
-                  </a>
+                  <Link href="/account" onClick={() => setUserMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
+                    <IconUser className="h-4 w-4 text-ink-400" />
+                    Profile
+                  </Link>
                   <div className="my-1 h-px bg-ink-100" />
                   <button onClick={signOut}
-                    className="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-error-600 hover:bg-error-50">
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-error-600 hover:bg-error-50">
+                    <IconLogout className="h-4 w-4" />
                     Sign out
                   </button>
+                  <div className="my-1 h-px bg-ink-100" />
+                  {/* The workspace, shown not offered: no switching or creating here. */}
+                  <div className="flex items-center gap-2.5 px-3 py-2">
+                    <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-brand-50 text-[10px] font-bold text-brand-700">
+                      {(tenantName ?? "W").slice(0, 2).toUpperCase()}
+                    </div>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[11px] font-medium text-ink-400">Workspace</span>
+                      <span className="block truncate text-sm font-medium text-ink-800">{tenantName ?? "—"}</span>
+                    </span>
+                  </div>
                 </div>
               )}
             </div>
@@ -726,6 +730,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main data-page-content className="relative flex-1 overflow-y-auto p-4 sm:p-8">
+          <SubscriptionBanner />
           {children}
           <RouteProgress />
         </main>
