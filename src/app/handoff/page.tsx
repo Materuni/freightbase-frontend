@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
+import { safeAppPath } from "@/lib/navigation";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
 import { useWorkspaceStatus, type WorkspaceStatusPayload } from "@/lib/workspaceStatus";
@@ -60,8 +61,7 @@ function HandoffExchange() {
       `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ""}`,
     );
 
-    const next = handoff.next;
-    const destination = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+    const destination = safeAppPath(handoff.next) || "/dashboard";
     const controller = new AbortController();
     const slowTimer = window.setTimeout(() => setState("slow"), 10_000);
     setState("loading");

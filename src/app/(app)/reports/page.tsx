@@ -99,19 +99,35 @@ export default function Reports() {
       const [header, ...rows] = parseCsv(text).filter((r) => r.length > 1 || r[0] !== "");
       const win = window.open("", "_blank");
       if (!win) { setErr("Allow pop-ups to print a report."); return; }
-      win.document.write(`<!doctype html><html><head><title>${j.report_name}</title><style>
+      win.opener = null;
+      const doc = win.document;
+      doc.title = j.report_name;
+      const style = doc.createElement("style");
+      style.textContent = `
         body{font-family:sans-serif;padding:24px;color:#111}
         h1{font-size:18px;margin-bottom:4px} p{color:#666;font-size:12px;margin-top:0}
         table{width:100%;border-collapse:collapse;margin-top:16px}
         th,td{border:1px solid #ddd;padding:6px 10px;text-align:left;font-size:12px}
         th{background:#eff3f3}
-      </style></head><body>
-        <h1>${j.report_name}</h1>
-        <p>Generated ${new Date(j.created_at).toLocaleString()} · ${j.row_count} rows</p>
-        <table><thead><tr>${header.map((h) => `<th>${h}</th>`).join("")}</tr></thead>
-        <tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>
-      </body></html>`);
-      win.document.close();
+      `;
+      doc.head.append(style);
+      const title = doc.createElement("h1");
+      title.textContent = j.report_name;
+      const summary = doc.createElement("p");
+      summary.textContent = `Generated ${new Date(j.created_at).toLocaleString()} · ${j.row_count} rows`;
+      const table = doc.createElement("table");
+      const heading = table.createTHead().insertRow();
+      for (const value of header) {
+        const cell = doc.createElement("th");
+        cell.textContent = value;
+        heading.append(cell);
+      }
+      const body = table.createTBody();
+      for (const values of rows) {
+        const row = body.insertRow();
+        for (const value of values) row.insertCell().textContent = value;
+      }
+      doc.body.replaceChildren(title, summary, table);
       win.focus();
       win.print();
     } catch { setErr("Couldn't prepare that report for printing."); }

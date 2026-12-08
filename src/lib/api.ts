@@ -42,6 +42,14 @@ function forceLogout() {
 
 api.interceptors.request.use((config) => {
   config.baseURL = apiBase();
+  // Validate before attaching credentials, including explicit onboarding tokens.
+  const url = config.url || "";
+  if (/[\\\u0000-\u0020\u007f]/.test(url)) throw new Error("Invalid API URL");
+  const target = new URL(url, config.baseURL);
+  if (target.origin !== new URL(config.baseURL).origin || target.username || target.password || target.pathname.startsWith("//")) {
+    throw new Error("External API URLs are not allowed");
+  }
+  config.url = `${target.pathname}${target.search}`;
   // Public auth calls must not receive a leftover workspace token. Onboarding
   // calls provide their short-lived onboarding token explicitly.
   if (!isAuthRequest(config.url) && !(config as any)._onboarding) {
