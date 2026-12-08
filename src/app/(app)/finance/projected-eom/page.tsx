@@ -59,7 +59,13 @@ export default function ProjectedEomPage() {
         setError(parsed.detail || "PDF unavailable.");
         return;
       }
-      window.open(URL.createObjectURL(r.data), "_blank");
+      const blob = r.data as Blob;
+      if (blob.type.split(";")[0].toLowerCase() !== "application/pdf" || await blob.slice(0, 5).text() !== "%PDF-") {
+        throw new Error("Invalid PDF response");
+      }
+      const url = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
+      window.open(url, "_blank", "noopener,noreferrer");
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (e) { setError(errText(e, "PDF preview failed.")); }
   }
 

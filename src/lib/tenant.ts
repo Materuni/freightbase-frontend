@@ -56,6 +56,9 @@ export function apiBase(): string {
 
 /** Full URL of a tenant's workspace app, given just its subdomain label. */
 export function workspaceUrl(sub: string): string {
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(sub) || ["api", "www"].includes(sub)) {
+    throw new Error("Invalid workspace subdomain");
+  }
   return `${APP_SCHEME}://${sub}.${BASE}${APP_SUFFIX}`;
 }
 
@@ -103,7 +106,7 @@ export function workspaceSubdomainFromDomain(value?: string | null): string | nu
     candidate = hostname.split(".")[0];
   }
 
-  if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(candidate)) return null;
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(candidate)) return null;
   if (["api", "www"].includes(candidate)) return null;
   return candidate;
 }

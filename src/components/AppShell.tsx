@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth, useAuthHydrated } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
 import { api } from "@/lib/api";
+import { safeAppPath } from "@/lib/navigation";
 import { apiList } from "@/lib/collections";
 import { UnsavedChangesGuard } from "@/components/UnsavedChangesGuard";
 import { SubscriptionBanner } from "@/components/SubscriptionBanner";
@@ -409,7 +410,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       loadNotifs();
     }
     setNotifOpen(false);
-    if (n.link) router.push(n.link);
+    const destination = safeAppPath(n.link);
+    if (destination) router.push(destination);
   }
 
   async function markAllRead() {
